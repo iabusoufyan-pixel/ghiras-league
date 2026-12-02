@@ -193,6 +193,9 @@ body{background:var(--bg)}
 .brand img{width:58px;height:56px;object-fit:contain;background:#fff;border-radius:14px;padding:3px;flex:none}
 .brand h1{font-size:clamp(26px,6vw,36px);font-weight:900;margin:0;line-height:1.1;letter-spacing:-.02em}
 .brand small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.oasis-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.oasis-links a{flex:1 1 140px;text-align:center;font-weight:800;font-size:14px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--accent);color:var(--accent);text-decoration:none}
+.oasis-links a:first-child{background:var(--accent);color:var(--surface)}
 .hpill{font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .hero-meta{font-size:13px;color:var(--muted);margin-top:12px;position:relative}
 .progress{margin-top:6px}
@@ -434,6 +437,7 @@ body.scrap #root{max-width:none;padding:0}
 .scrap .gbtn{display:inline-flex;align-items:center;gap:6px;color:#fff;border:1.5px solid rgba(255,255,255,.55);background:transparent;font-family:var(--display);font-weight:700;font-size:14px;padding:8px 14px;min-height:40px;text-decoration:none;cursor:pointer}
 .scrap .gbtn.dark{color:var(--ink);border-color:var(--ink)}
 .scrap .sc-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding:10px 16px 14px;background:var(--paper);filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));clip-path:polygon(0 0,100% 0,100% calc(100% - 4px),90% 100%,78% calc(100% - 5px),63% 100%,48% calc(100% - 4px),33% 100%,18% calc(100% - 5px),6% 100%,0 calc(100% - 3px))}
+.scrap .sc-btns{display:flex;gap:8px;flex:none}
 .scrap .sc-top .row{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:528px;margin:0 auto}
 .scrap .sc-logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
 .scrap .sc-logo img{width:44px;height:42px;object-fit:contain}
@@ -867,7 +871,7 @@ function hero(){
   const done=S.matches.length,total=S.fixtures.length,ld=lastDay();
   const sc=scorers(),top=sc[0],goals=S.matches.reduce((s,m)=>s+m.ga+m.gb,0),lead=table()[0];
   const prog=DAYS().map(d=>`<div><div class="pday">${S.fixtures.filter(f=>f.day===d).sort((x,y)=>x.slot-y.slot).map(f=>`<span class="${matchAt(d,f.slot)?'on':''}"></span>`).join('')}</div><div class="plabel">${ar(d)}</div></div>`).join('');
-  return `<header class="hero" style="--ndays:${nDays()}"><div class="hero-top"><span class="lj-title"><small>لوحة اللجنة</small><b>مسيرة الدوري</b></span>
+  return `<header class="hero" style="--ndays:${nDays()}"><div class="hero-top"><span class="lj-title"><small>لوحة اللجنة</small><b>مسيرة الدوري</b></span><a class="hpill" href="/oasis.html" style="text-decoration:none">🌴 لعبة الواحات</a>
   <span class="hpill">${ld?dayLabel(ld):'قبل الانطلاق'}</span></div>
   <div class="hero-meta num">${ar(done)} من ${ar(total)} ${noun(total,'match')}</div>
   <div class="progress" aria-label="تقدم الدوري">${prog}</div>
@@ -1419,7 +1423,7 @@ function scrapView(){
   const tag=(i)=>`<span class="tape ${i%2?'r':''} ${i%3===2?'g':''}"></span>`;
   /* header + hero */
   const hpoll=fanPolls().find(p=>p.open);
-  let html=`<header class="sc-top"><div class="row"><a class="sc-logo" href="#top"><img src="${LOGO}" alt="شعار غراس" width="44" height="42"><span>دوري غراس<small>تنظيم فريق غراس التطوعي</small></span></a><a class="ybtn" href="#sc-index" data-act="scjump" data-k="index"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>الفهرس</a></div></header>
+  let html=`<header class="sc-top"><div class="row"><a class="sc-logo" href="#top"><img src="${LOGO}" alt="شعار غراس" width="44" height="42"><span>دوري غراس<small>تنظيم فريق غراس التطوعي</small></span></a><span class="sc-btns"><a class="ybtn" href="/oasis.html">🌴 الواحات</a><a class="ybtn" href="#sc-index" data-act="scjump" data-k="index"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>الفهرس</a></span></div></header>
   <main class="sc-wrap" id="top">${status()}
   <section class="sc-hero">${TROPHY}
     ${nd?`<div class="kicker">الجولة ${N2(nd)}${S.dayDates[nd]?' · '+esc(S.dayDates[nd]):''}</div>`:`<div class="kicker">اكتملت جولات الدوري</div>`}
@@ -1472,7 +1476,7 @@ function scrapView(){
   // challenges
   body+=ch('challenges','التحديات','نفّذ التحدي واكسب لفريقك',`<div class="sc-players">${(S.challenges||[]).map(c=>`<div class="sc-pl"><span class="nm">${esc(c.title)}</span><b class="num rw">${money(c.reward)}</b></div>`).join('')}</div>`,true,'challenges');
   /* index */
-  const idx=`<section class="sc-index sheet" id="sc-index">${tag(1)}<div class="paper kraft"><h2>الفهرس</h2><div class="sc-idx">${chs.map(([id,t],i)=>`<a href="#sc-${id}" data-act="scjump" data-k="${id}"><span class="num">${ar(String(i+1).padStart(2,'0'))}</span>${t.replace(/<[^>]+>/g,'')}${saved.includes(id)?' <i>محفوظ</i>':''}</a>`).join('')}</div></div></section>`;
+  const idx=`<section class="sc-index sheet" id="sc-index">${tag(1)}<div class="paper kraft"><h2>الفهرس</h2><div class="sc-idx">${chs.map(([id,t],i)=>`<a href="#sc-${id}" data-act="scjump" data-k="${id}"><span class="num">${ar(String(i+1).padStart(2,'0'))}</span>${t.replace(/<[^>]+>/g,'')}${saved.includes(id)?' <i>محفوظ</i>':''}</a>`).join('')}<a href="/oasis.html"><span class="num">🌴</span>لعبة الواحات</a><a href="/oasis-rules.pdf" target="_blank" rel="noopener"><span class="num">📄</span>قواعد لعبة الواحات</a></div></div></section>`;
   /* hidden poster stage for sharing images */
   const keep=ui.pday;ui.pday=Math.max(1,ld);
   let stage=withPid('standings',pTable);
@@ -1495,6 +1499,7 @@ function fanView(){
   if(!ui.sdayPicked||!ui.sday||ui.sday>Math.max(1,ld))ui.sday=Math.max(1,ld);
   const keep=ui.pday;
   const head=`<header class="fan-top"><span class="brand"><img src="${LOGO}" alt="شعار غراس" width="52" height="50"><span><h1>دوري غراس</h1><small>تنظيم فريق غراس التطوعي</small></span></span><span class="hpill">${ld?dayLabel(ld):'قبل الانطلاق'}</span></header>
+  <div class="oasis-links"><a href="/oasis.html">🌴 لعبة الواحات</a><a href="/oasis-rules.pdf" target="_blank" rel="noopener">📄 قواعد الواحات</a></div>
   ${ld?`<div class="fan-facts"><div><small>المتصدر</small><b>${esc(T(lead.id).name)}</b><span class="num">${count(lead.pts,'point')}</span></div><div><small>الهداف</small><b>${esc(sc[0]?sc[0].name:'—')}</b><span class="num">${count(sc[0]?sc[0].g:0,'goal')}</span></div><div><small>الجولة القادمة</small><b>${nd?dayLabel(nd).replace('الجولة ',''):'—'}</b><span>${nd&&S.dayDates[nd]?esc(S.dayDates[nd]):'من '+(nDays()===1?'جولة واحدة':nDays()===2?'جولتين':ar(nDays())+' '+(nDays()<=10?'جولات':'جولة'))}</span></div></div>`:''}
   <nav class="fan-nav" aria-label="أقسام الصفحة">${SECTIONS.filter(([k])=>k!=='next'||nd).filter(([k])=>k!=='results'||ld).filter(([k])=>k!=='report'||paperRounds().length).filter(([k])=>k!=='poll'||fanPolls().length).map(([k,l])=>`<a href="#sec-${k}" data-act="jump" data-k="${k}">${l}</a>`).join('')}</nav>`;
   let html='';
