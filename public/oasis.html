@@ -1,17 +1,25 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
+<meta property="og:title" content="لعبة الواحات — فريق غراس">
+<meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
-/* مزامنة لعبة الواحات عبر خادم موقع الدوري (/api/oasis): يقرأ الجميع، وتكتب اللجنة بمفتاح جلستها من صفحة الدوري */
+/* مزامنة لعبة الواحات عبر خادم موقع غراس (/api/oasis): يقرأ الجميع، وتكتب اللجنة بمفتاح جلستها */
 if (!window.claude) (function () {
   const subs = { "game/current": [], "game/settings": [] }, last = {};
   let ver = null, polling = false;
   const KEY = { "game/current": "g", "game/settings": "s" };
   const token = () => { try { return localStorage.getItem("ghiras-token") || ""; } catch (e) { return ""; } };
-  const emit = (path, raw, errCb) => {
-    const snap = { exists: raw != null, data: () => ({ data: raw }) };
-    subs[path].forEach(([cb]) => { try { cb(snap); } catch (e) {} });
+  const post = async (url, body) => { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; };
+  window.OASIS = {
+    token,
+    async login(pin) { const { status, j } = await post("/api/state", { action: "login", pin }); if (status === 200 && j.token) { try { localStorage.setItem("ghiras-token", j.token); } catch (e) {} return { ok: true }; } return { ok: false, error: j.error || "تعذّر الدخول" }; },
+    logout() { const t = token(); try { localStorage.removeItem("ghiras-token"); } catch (e) {} if (t) post("/api/state", { action: "logout", token: t }).catch(() => {}); },
+    committee: (body) => post("/api/oasis", { ...body, token: token() }),
+    async famGet(key) { const r = await fetch("/api/oasis?fam=" + encodeURIComponent(key), { cache: "no-store" }); let j = {}; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; },
+    famSave: (key, plan) => post("/api/oasis", { action: "plan", key, plan }),
   };
+  const emit = (path, raw) => { const snap = { exists: raw != null, data: () => ({ data: raw }) }; subs[path].forEach(([cb]) => { try { cb(snap); } catch (e) { console.error(e); } }); };
   async function poll(first) {
     if (polling) return; polling = true;
     try {
@@ -32,9 +40,9 @@ if (!window.claude) (function () {
         async set(doc) {
           const t = token();
           if (!t) { const e = new Error("view only"); e.code = "invalid_argument"; throw e; }
-          const r = await fetch("/api/oasis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: t, kind: KEY[path], data: doc.data }) });
-          if (r.status === 401) { const e = new Error("view only"); e.code = "invalid_argument"; throw e; }
-          if (!r.ok) throw new Error(r.status);
+          const { status } = await post("/api/oasis", { token: t, kind: KEY[path], data: doc.data });
+          if (status === 401) { const e = new Error("view only"); e.code = "invalid_argument"; throw e; }
+          if (status !== 200) throw new Error(status);
           last[path] = doc.data;
         }
       };
@@ -66,6 +74,11 @@ button:disabled { opacity: .45; cursor: not-allowed }
 .back { font-weight: 700; color: var(--brown); text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--paper) }
 .top h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: 24px; color: var(--brown) }
 .top .meta { color: var(--muted); font-weight: 700 }
+#auth button, #auth input { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--paper) }
+#auth { display: inline-flex; gap: 6px; align-items: center }
+.plan-list { display: grid; gap: 6px } .plan-list button { text-align: start; display: flex; justify-content: space-between; gap: 8px }
+.plan-list button.on { outline: 3px dashed var(--brown) }
+.links { display: grid; gap: 8px } .links .ln { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper) } .links code { direction: ltr; font-size: 12px; word-break: break-all }
 .sync { margin-inline-start: auto; font-size: 12px; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap }
 .tabs button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--brown); color: #fff; border-color: var(--brown) }
@@ -123,7 +136,7 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; ba
 
 <div class="top">
   <h1>لعبة الواحات</h1>
-  <a class="back" href="/">↩ دوري غراس</a> <a class="back" href="/oasis-rules.pdf" target="_blank" rel="noopener">📄 قواعد اللعبة</a>
+  <a class="back" href="/">↩ الفعاليات</a> <a class="back" href="/oasis-rules.pdf" target="_blank" rel="noopener">📄 قواعد اللعبة</a>
   <span class="meta" id="meta"></span>
   <nav class="tabs" role="tablist" aria-label="الأوضاع">
     <button role="tab" data-view="ref" aria-selected="true">الحَكَم</button>
@@ -132,7 +145,7 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; ba
     <button role="tab" data-view="map" aria-selected="false">الخريطة</button>
     <button role="tab" data-view="set" aria-selected="false">الإعداد</button>
   </nav>
-  <span class="sync" id="sync">يعمل على هذا الجهاز</span>
+  <span class="sync" id="sync">يعمل على هذا الجهاز</span><span id="auth"></span>
 </div>
 
 <main id="app"></main>
@@ -355,6 +368,15 @@ function buildBase(kind, fams) {
 
 const cityTarget = fams => Math.max(4, ...(fams || []).map(f => membersOf(f || {}).length));
 const membersOf = f => (Array.isArray(f.members) ? f.members : String(f.members || "").split("\n")).map(x => x.trim()).filter(Boolean);
+// يحدّث أسماء مدن الأسرة على الخريطة من قائمة أعضائها دون إعادة بناء، ويحفظ توزيع من بقي منهم
+function syncNames(q) {
+  const f = S.families[q], mem = membersOf(f), cities = nodes().filter(n => n.fam === q && n.kind === "city");
+  const keep = new Set(cities.map(c => c.name).filter(n => mem.includes(n)));
+  const free = mem.filter(m => !keep.has(m)); let extra = 0;
+  cities.forEach(c => { if (!keep.has(c.name)) c.name = free.shift() || `مدينة ${f.name}${extra++ ? " " + AR(extra) : ""}`; else keep.delete(c.name); });
+  const cap = nodes().find(n => n.fam === q && n.kind === "capital"); if (cap && f.capital) cap.name = f.capital;
+  return free.length; // أعضاء بلا مدن: يلزم إعادة البناء
+}
 function buildLayout(kind, fams) {
   const m = buildBase(kind, fams);
   const tight = !!m.tiles;
@@ -479,7 +501,7 @@ async function push(kind) {
   if (writing[kind]) { pending[kind] = true; return; }
   writing[kind] = true;
   try { await ref.set({ data: JSON.stringify(kind === "g" ? G : S) }); setSync("محفوظ ومتزامن"); }
-  catch (e) { setSync(e && e.code === "invalid_argument" ? "للعرض فقط — للتعديل ادخل «دخول اللجنة» في صفحة الدوري" : "تعذّر الحفظ، يعمل محليًا"); }
+  catch (e) { setSync(e && e.code === "invalid_argument" ? (window.OASIS ? "للعرض فقط — اضغط «دخول اللجنة» للتعديل" : "للعرض فقط — لا تملك صلاحية التعديل") : "تعذّر الحفظ، يعمل محليًا"); }
   writing[kind] = false;
   if (pending[kind]) { pending[kind] = false; push(kind); }
 }
@@ -601,7 +623,7 @@ function mapSVG(opt = {}) {
   });
   M.nodes.forEach(n => {
     const x = n.x, y = n.y, ow = ownOf(n.id), col = ow < 0 ? T.neu : S.families[ow].color;
-    const isT = g && g.battle && g.battle.target === n.id, isPick = (picked && picked.id === n.id && !mini) || (editing && (selNode === n.id || linkFrom === n.id));
+    const isT = g && g.battle && g.battle.target === n.id, isPick = (picked && picked.id === n.id && !mini) || (opt.sel === n.id) || (editing && (selNode === n.id || linkFrom === n.id));
     const prot = g && g.protected.includes(n.id);
     const r = M.tiles ? (n.kind === "capital" ? 30 : 22) : n.kind === "capital" || n.big ? 46 : n.kind === "neutral" ? 40 : 32;
     if (M.tiles) {
@@ -609,7 +631,7 @@ function mapSVG(opt = {}) {
         : `<circle class="ring" cx="${x}" cy="${yy}" r="${r}" fill="${tint(col, .55)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 4}"/>` + (n.kind === "capital" ? `<path d="M${x - 12} ${yy - 40} l5 -11 l7 7 l7 -7 l5 11 z" fill="${col}"/>` : "");
       const sel = isT ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#c0392b" stroke-width="6" stroke-dasharray="8 6"/>` : isPick ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="4" stroke-dasharray="4 5"/>` : "";
       o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${sel}${mark}` + (prot ? `<text x="${x}" y="${yy + 9}" text-anchor="middle" font-size="22">🛡</text>` : "") +
-        (mini ? "" : `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="17" font-weight="800" fill="${ow < 0 ? T.zoneInk : shade(col, .25)}">${esc(n.name)}</text>`) + `</g>`);
+        (mini || n.hide ? "" : `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="17" font-weight="800" fill="${ow < 0 ? T.zoneInk : shade(col, .25)}">${esc(n.name)}</text>`) + `</g>`);
       return;
     }
     let shape;
@@ -623,7 +645,7 @@ function mapSVG(opt = {}) {
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
     o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${ring}${shape}` +
       (prot ? `<text x="${x}" y="${y + 9}" text-anchor="middle" font-size="26">🛡</text>` : "") +
-      (mini ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
+      (mini || n.hide ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
   });
   M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</text>`));
@@ -721,18 +743,89 @@ function mapView() {
     <div class="card"><h2>أسماء المواقع</h2><div class="names">${nodes().map(n => `<div><label for="nm-${n.id}">${n.kind === "neutral" ? "واحة" : n.kind === "capital" ? `قلعة — الأسرة ${AR(n.fam + 1)}` : `مدينة — الأسرة ${AR(n.fam + 1)}`}</label><input id="nm-${n.id}" data-nm="${n.id}" value="${esc(n.name)}"></div>`).join("")}</div></div></div>`;
 }
 
+/* ───── توزيع الأسر لأفرادها (رابط خاص لكل أسرة) ───── */
+const FAMKEY = window.OASIS ? new URLSearchParams(location.search).get("f") : null;
+let famInfo = null, PQ = -1, srvPlan = null, sReady = false, plan = null, planSel = null, planLocked = false, planMsg = "", planLoaded = false;
+function famCard() {
+  const fi = famInfo;
+  const body = !fi ? "" : fi.error ? `<p class="hint" style="color:var(--bad)">${esc(fi.error)}</p>` : `<div class="links">${fi.keys.map((k, q) => {
+    const url = location.origin + "/oasis.html?f=" + k, pl = fi.plans && fi.plans[q];
+    return `<div class="ln"><b style="color:${S.families[q].color}">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</b><span class="hint">${pl ? "✔ حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
+    <p class="hint">التوزيع الآن: <b>${fi.locked ? "مقفل" : "مفتوح للأسر"}</b>${fi.msg ? " — " + esc(fi.msg) : ""}</p>`;
+  return `<div class="card"><h2>روابط الأسر: توزيع الأفراد على المدن</h2>
+    <p class="hint">أرسل لكل أسرة رابطها في قروبها. تختار الأسرة مكان كل فرد في مدنها، ولا ترى أي أسرة توزيع غيرها. عند بدء الليلة اضغط «تطبيق وقفل» فيظهر التوزيع على الخريطة للجميع.</p>
+    <div class="row"><button id="famLinks">إظهار الروابط وحالة التوزيع</button><button class="gold" id="plansApply">تطبيق التوزيعات على الخريطة وقفلها</button><button id="plansUnlock">فتح التوزيع للأسر</button><button class="bad" id="famLinksNew">روابط جديدة (تُبطل القديمة)</button></div>${body}</div>`;
+}
+async function famLoad(reset) {
+  const a = await OASIS.committee({ action: "keys", reset: !!reset }), b = await OASIS.committee({ action: "plans" });
+  famInfo = a.status === 200 && b.status === 200 ? { keys: a.j.keys, plans: b.j.plans, locked: b.j.locked } : { error: (a.j.error || b.j.error || "تعذّر الاتصال") };
+  render();
+}
+async function plansApply() {
+  const b = await OASIS.committee({ action: "plans" }); if (b.status !== 200) { famInfo = { error: b.j.error || "تعذّر الاتصال" }; return render(); }
+  let n = 0;
+  b.j.plans.forEach((pl, q) => { if (!pl) return; Object.entries(pl).forEach(([id, name]) => { const c = byId(id); if (c && c.fam === q && c.kind === "city") { c.name = name; n++; } }); });
+  push("s"); await OASIS.committee({ action: "lock", locked: true });
+  await famLoad(); famInfo.msg = `طُبّق ${AR(n)} موقعًا وقُفل التوزيع`; render();
+}
+function planMap() {
+  const m = JSON.parse(JSON.stringify(S.map));
+  m.nodes.forEach(n => { if (n.kind !== "city") return; if (n.fam !== PQ) n.hide = true; else if (plan && plan[n.id] != null) n.name = plan[n.id]; });
+  return m;
+}
+function planInit(srv) {
+  const own = nodes().filter(n => n.fam === PQ && n.kind === "city"), mem = membersOf(S.families[PQ]);
+  plan = {}; own.forEach(c => plan[c.id] = c.name);
+  if (srv && own.every(c => srv[c.id] != null) && new Set(Object.values(srv)).size === Object.keys(srv).length && mem.every(m => Object.values(srv).includes(m) || !own.some(c => c.name === m))) own.forEach(c => plan[c.id] = srv[c.id]);
+}
+async function planStart() {
+  const { status, j } = await OASIS.famGet(FAMKEY);
+  if (status !== 200) { planMsg = j.error || "تعذّر فتح رابط الأسرة"; planLoaded = true; return render(); }
+  PQ = j.q; planLocked = j.locked; srvPlan = j.plan; planLoaded = true; render();
+}
+async function planSave() {
+  planMsg = "يحفظ…"; render();
+  const { status, j } = await OASIS.famSave(FAMKEY, plan);
+  if (status === 423) { planLocked = true; planMsg = "التوزيع مقفل، بدأت اللعبة"; }
+  else planMsg = status === 200 ? "حُفظ التوزيع ✔" : (j.error || "تعذّر الحفظ، حاول مرة أخرى");
+  render();
+}
+function planView() {
+  if (!planLoaded) return `<div class="panel"><div class="card"><p class="hint">جارٍ التحميل…</p></div></div>`;
+  if (PQ < 0) return `<div class="panel"><div class="card"><h2>رابط الأسرة</h2><p class="hint">${esc(planMsg)}</p></div></div>`;
+  if (!sReady) return `<div class="panel"><div class="card"><p class="hint">جارٍ تحميل الخريطة…</p></div></div>`;
+  const f = S.families[PQ], own = nodes().filter(n => n.fam === PQ && n.kind === "city");
+  if (!plan || own.some(c => plan[c.id] == null) || Object.keys(plan).length !== own.length) planInit(plan || srvPlan);
+  const list = own.map(c => `<button data-plan="${c.id}" class="${planSel === c.id ? "on" : ""}" ${planLocked ? "disabled" : ""}><span>${esc(plan[c.id] || "")}</span><span class="hint">${planSel === c.id ? "← اختر مدينة أخرى للتبديل" : ""}</span></button>`).join("");
+  return `<div class="layout"><div class="mapbox">${mapSVG({ map: planMap(), game: { owners: {}, protected: [], battle: null, log: [] }, sel: planSel })}</div><div class="panel">
+    <div class="card"><h2 style="color:${f.color}">أسرة ${esc(f.name)}: وزّعوا أفرادكم</h2>
+    <p class="hint">${planLocked ? "التوزيع مقفل الآن، بدأت اللعبة." : "اضغط مدينة ثم مدينة أخرى (على الخريطة أو في القائمة) ليتبادل صاحباهما مكانيهما. فكّروا: المدن على خطوط المواجهة (الخط الأحمر) أكثر عرضة للهجوم."}</p>
+    <p class="hint">لا ترى أسرتكم توزيع الأسر الأخرى، ولا يرون توزيعكم. يظهر للجميع عند بدء الليلة.</p>
+    <div class="plan-list">${list}</div><p class="hint" aria-live="polite"><b>${esc(planMsg)}</b></p></div></div></div>`;
+}
+function planClick(id) {
+  if (planLocked || !plan || plan[id] == null) return;
+  if (!planSel) { planSel = id; return render(); }
+  if (planSel !== id) { const t = plan[planSel]; plan[planSel] = plan[id]; plan[id] = t; planSel = null; planSave(); } else { planSel = null; render(); }
+}
+function authUI() {
+  const el = document.getElementById("auth"); if (!el || !window.OASIS || FAMKEY) return;
+  el.innerHTML = OASIS.token() ? `<button id="logout">خروج اللجنة</button>` : authOpen ? `<input id="pin" type="password" placeholder="رمز اللجنة" aria-label="رمز اللجنة" size="10"><button id="login">دخول</button>` : `<button id="loginOpen">دخول اللجنة</button>`;
+}
+let authOpen = false;
 function setView() {
   const fam = S.families.map((f, q) => `<div class="card"><h2>الأسرة ${AR(q + 1)}</h2>
     <label for="fn${q}">اسم الديار</label><input id="fn${q}" data-f="${q}" data-k="name" value="${esc(f.name)}">
     <label for="fcap${q}">اسم القلعة</label><input id="fcap${q}" data-f="${q}" data-k="capital" value="${esc(f.capital || "")}">
     <label for="fc${q}">اللون</label><input id="fc${q}" type="color" data-f="${q}" data-k="color" value="${esc(f.color)}">
-    <label for="fm${q}">الأعضاء (اسم في كل سطر، ولكل عضو مدينة)</label><textarea id="fm${q}" data-f="${q}" data-k="members" style="min-height:150px">${esc(f.members || "")}</textarea></div>`).join("");
+    <label for="fm${q}">الأعضاء (اسم في كل سطر، ولكل عضو مدينة)</label><textarea id="fm${q}" data-f="${q}" data-k="members" style="min-height:150px">${esc(f.members || "")}</textarea><p class="hint" id="mh${q}">تتحدّث الخريطة تلقائيًا</p></div>`).join("");
   return `<div class="panel">
     <div class="card"><h2>الليلة</h2><div class="row">
       <label for="wk">الأسبوع</label><select id="wk">${[1, 2, 3, 4].map(w => `<option value="${w}" ${w === G.week ? "selected" : ""}>الأسبوع ${AR(w)}</option>`).join("")}</select>
       <button id="newNight">ليلة جديدة (الخريطة من البداية)</button></div>
       ${confirmReset ? `<div class="confirm">تبدأ الخريطة من جديد للأسبوع المختار، وتبقى نقاط الموسم المعتمدة. <div class="row" style="margin-top:6px"><button class="bad" id="yesReset">نعم، ابدأ</button><button id="noReset">إلغاء</button></div></div>` : ""}
       <p class="hint">في الأسبوع ٤ تُحتل القلعة بإجابتين فقط. ولتغيير شكل الخريطة أو إضافة مدن وواحات افتح تبويب «الخريطة».</p></div>
+    ${window.OASIS ? famCard() : ""}
     <div class="set-grid">${fam}</div>
     <div class="card"><h2>مدن الأعضاء</h2><p class="hint">بعد تعديل الأعضاء أو أسماء القلاع، أعد بناء الخريطة لتصير لكل عضو مدينة باسمه في ديار أسرته.</p>
       <button id="rebuild">إعادة بناء الخريطة بأسماء الأعضاء</button>
@@ -742,6 +835,8 @@ function setView() {
 }
 
 function render() {
+  authUI();
+  if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = planView(); return; }
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
   document.getElementById("meta").textContent = `الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}`;
   const app = document.getElementById("app");
@@ -789,6 +884,13 @@ function delNode(id) {
 }
 
 /* ───── الأحداث ───── */
+document.getElementById("auth").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "loginOpen") { authOpen = true; authUI(); const i = document.getElementById("pin"); if (i) i.focus(); }
+  else if (t.id === "logout") { OASIS.logout(); setSync("خرجت — للعرض فقط"); authUI(); }
+  else if (t.id === "login") { const r = await OASIS.login(document.getElementById("pin").value); if (r.ok) { authOpen = false; setSync("دخلت — التعديل متاح ويُحفظ للجميع"); authUI(); } else setSync(r.error); }
+});
+document.getElementById("auth").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pin") document.getElementById("login").click(); });
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.dataset.view; picked = null; selNode = null; linkFrom = null; render(); });
 const app = document.getElementById("app");
 function nodeClick(id) {
@@ -816,8 +918,14 @@ app.addEventListener("click", e => {
     if (tool === "move" && id) { selNode = id; render(); }
     return;
   }
-  const n = e.target.closest(".node"); if (n && view === "ref") return nodeClick(n.dataset.id);
+  const n = e.target.closest(".node"); if (n && FAMKEY) return planClick(n.dataset.id); if (n && view === "ref") return nodeClick(n.dataset.id);
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.plan) return planClick(t.dataset.plan);
+  if (t.dataset.copy) { (navigator.clipboard ? navigator.clipboard.writeText(t.dataset.copy) : Promise.reject()).then(() => { t.textContent = "نُسخ ✔"; }, () => { t.textContent = "انسخه يدويًا"; }); return; }
+  if (t.id === "famLinks") return famLoad(false);
+  if (t.id === "famLinksNew") return famLoad(true);
+  if (t.id === "plansApply") return plansApply();
+  if (t.id === "plansUnlock") return OASIS.committee({ action: "lock", locked: false }).then(() => famLoad(false));
   if (t.dataset.hit) return hit(+t.dataset.hit);
   if (t.dataset.own !== undefined) return commit(() => { G.owners[picked.id] = +t.dataset.own; addLog(`الحَكَم: ${nameOf(picked.id)} ← ${+t.dataset.own < 0 ? "محايد" : S.families[+t.dataset.own].name}`); picked = null; });
   if (t.id === "undoMap") return undoMap();
@@ -850,11 +958,11 @@ app.addEventListener("click", e => {
     undo.push(JSON.stringify(G)); G = freshGame(G.week, G.season); push("s"); push("g"); render();
   }
 });
-app.addEventListener("keydown", e => { const n = e.target.closest(".node"); if (n && view === "ref" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); nodeClick(n.dataset.id); } });
+app.addEventListener("keydown", e => { const n = e.target.closest(".node"); if (n && (view === "ref" || FAMKEY) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); FAMKEY ? planClick(n.dataset.id) : nodeClick(n.dataset.id); } });
 let saveT = null;
 app.addEventListener("input", e => {
   const el = e.target, d = el.dataset;
-  if (d.f !== undefined) S.families[+d.f][d.k] = el.value;
+  if (d.f !== undefined) { S.families[+d.f][d.k] = el.value; if (d.k === "members" || d.k === "capital" || d.k === "name") { const left = syncNames(+d.f); const h = document.getElementById("mh" + d.f); if (h) h.textContent = left ? `${AR(left)} بلا مدينة — اضغط «إعادة بناء الخريطة» بالأسفل` : "تتحدّث الخريطة تلقائيًا"; } }
   else if (d.b !== undefined) S.bank[d.b] = el.value;
   else if (d.nm !== undefined) { const n = byId(d.nm); if (n) n.name = el.value; }
   else if (el.id === "nodeName" && selNode) { const n = byId(selNode); if (n) n.name = el.value; const twin = document.getElementById("nm-" + selNode); if (twin) twin.value = el.value; }
@@ -867,15 +975,18 @@ app.addEventListener("change", e => { if (e.target.id === "who" && G.battle) { G
 render();
 
 /* ───── المزامنة بين الأجهزة ───── */
+if (FAMKEY) planStart();
 claude.use("db").then(d => {
-  if (!d) { setSync("يعمل على هذا الجهاز فقط"); return; }
+  if (!d) { sReady = true; setSync("يعمل على هذا الجهاز فقط"); return; }
   gameRef = d.doc("game/current"); setRef = d.doc("game/settings");
   const timer = setTimeout(() => setSync("بطيء في الاتصال… يعمل محليًا"), 10000);
   let firstG = true, firstS = true;
   setRef.onSnapshot(snap => {
+    sReady = true;
     if (snap.exists) { try { const s = migrate(JSON.parse(snap.data().data)); if (!drag && (firstS || view !== "map" && view !== "set")) { S = s; local("oasis-settings", S); render(); } } catch (e) {} }
     else if (firstS) push("s");
     firstS = false;
+    if (FAMKEY) render();
   }, () => {});
   gameRef.onSnapshot(snap => {
     clearTimeout(timer);

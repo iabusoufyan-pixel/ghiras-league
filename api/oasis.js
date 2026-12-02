@@ -1,7 +1,12 @@
-// واجهة لعبة «الواحات»: حالة الليلة وإعدادات الخريطة، يقرؤها الجميع وتكتبها اللجنة فقط
-// GET  /api/oasis                → {v, g, s} آخر نسخة من حالة اللعبة (g) والإعدادات (s)
+// واجهة لعبة «الواحات»
+// GET  /api/oasis                → {v, g, s} حالة اللعبة (g) والإعدادات (s) — للجميع
 // GET  /api/oasis?since=N        → {same:true} إن لم يتغير شيء منذ النسخة N
-// POST /api/oasis {token, kind:"g"|"s", data} → حفظ (بمفتاح جلسة اللجنة نفسه من صفحة الدوري)
+// GET  /api/oasis?fam=KEY        → {q, plan, locked} توزيع أسرة واحدة (بمفتاح رابطها الخاص)
+// POST /api/oasis {token, kind:"g"|"s", data}       → حفظ (للجنة)
+// POST /api/oasis {action:"plan", key, plan}         → حفظ توزيع الأسرة لأفرادها على مدنها (برابط الأسرة)
+// POST /api/oasis {token, action:"keys", reset?}     → روابط الأسر الأربع (للجنة)
+// POST /api/oasis {token, action:"plans"}            → توزيعات الأسر كلها (للجنة)
+// POST /api/oasis {token, action:"lock", locked}     → قفل التوزيع أو فتحه (للجنة)
 
 import crypto from "node:crypto";
 import { redis } from "./state.js";
@@ -9,12 +14,24 @@ import { redis } from "./state.js";
 const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const PIN = process.env.COMMITTEE_PIN || "";
 const MAX_BYTES = 400 * 1024;
-const KEY = { g: "ghiras:oasis:g", s: "ghiras:oasis:s", v: "ghiras:oasis:v" };
+const P = "ghiras:oasis:";
+const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock" };
+const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`;
 
 const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 async function validSession(token) {
   if (!PIN || typeof token !== "string" || token.length < 20) return false;
   return (await redis(["GET", `ghiras:sess:${sha(token)}`])) === sha(PIN);
+}
+async function famOf(k) {
+  if (typeof k !== "string" || !/^[A-Za-z0-9_-]{10,40}$/.test(k)) return -1;
+  const q = await redis(["GET", keyFam(k)]);
+  return q == null ? -1 : Number(q);
+}
+function validPlan(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+  const e = Object.entries(p);
+  return e.length <= 30 && e.every(([k, v]) => /^[A-Za-z0-9_]{1,20}$/.test(k) && typeof v === "string" && v.length <= 60);
 }
 
 async function readBody(req) {
@@ -30,10 +47,16 @@ export default async function handler(req, res) {
   if (!REDIS_URL) return res.status(503).json({ error: "قاعدة البيانات غير مربوطة بعد في Vercel" });
   try {
     if (req.method === "GET") {
-      const since = req.query && req.query.since;
-      if (since != null && since !== "") {
+      const q = req.query || {};
+      if (q.fam != null) {
+        const f = await famOf(String(q.fam));
+        if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
+        const [plan, locked] = await redis(["MGET", planKey(f), KEY.lock]);
+        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1" });
+      }
+      if (q.since != null && q.since !== "") {
         const v = Number((await redis(["GET", KEY.v])) || 0);
-        if (v === Number(since)) return res.status(200).json({ same: true, v });
+        if (v === Number(q.since)) return res.status(200).json({ same: true, v });
       }
       const [g, s, v] = await redis(["MGET", KEY.g, KEY.s, KEY.v]);
       return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null });
@@ -44,7 +67,41 @@ export default async function handler(req, res) {
     }
     let body;
     try { body = await readBody(req); } catch { return res.status(400).json({ error: "طلب غير صالح" }); }
-    if (!(await validSession(body.token))) return res.status(401).json({ error: "للتعديل: ادخل بـ«دخول اللجنة» في صفحة الدوري" });
+
+    if (body.action === "plan") {
+      const f = await famOf(body.key);
+      if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
+      if ((await redis(["GET", KEY.lock])) === "1") return res.status(423).json({ error: "التوزيع مقفل، بدأت اللعبة" });
+      if (!validPlan(body.plan)) return res.status(400).json({ error: "توزيع غير صالح" });
+      await redis(["SET", planKey(f), JSON.stringify(body.plan)]);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (!(await validSession(body.token))) return res.status(401).json({ error: "للتعديل: ادخل برمز اللجنة" });
+
+    if (body.action === "keys") {
+      const keys = [];
+      for (let q = 0; q < 4; q++) {
+        let k = await redis(["GET", famKey(q)]);
+        if (!k || body.reset) {
+          if (k) await redis(["DEL", keyFam(k)]);
+          k = crypto.randomBytes(12).toString("base64url");
+          await redis(["SET", famKey(q), k]);
+          await redis(["SET", keyFam(k), String(q)]);
+        }
+        keys.push(k);
+      }
+      return res.status(200).json({ keys });
+    }
+    if (body.action === "plans") {
+      const r = await redis(["MGET", planKey(0), planKey(1), planKey(2), planKey(3), KEY.lock]);
+      return res.status(200).json({ plans: r.slice(0, 4).map((p) => (p ? JSON.parse(p) : null)), locked: r[4] === "1" });
+    }
+    if (body.action === "lock") {
+      await redis(["SET", KEY.lock, body.locked ? "1" : "0"]);
+      return res.status(200).json({ ok: true, locked: !!body.locked });
+    }
+
     if (body.kind !== "g" && body.kind !== "s") return res.status(400).json({ error: "نوع غير معروف" });
     if (typeof body.data !== "string" || Buffer.byteLength(body.data) > MAX_BYTES) return res.status(413).json({ error: "بيانات غير صالحة" });
     try { JSON.parse(body.data); } catch { return res.status(400).json({ error: "بيانات غير صالحة" }); }
