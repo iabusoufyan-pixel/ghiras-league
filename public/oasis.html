@@ -76,6 +76,12 @@ button:disabled { opacity: .45; cursor: not-allowed }
 .top .meta { color: var(--muted); font-weight: 700 }
 #auth button, #auth input { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--paper) }
 #auth { display: inline-flex; gap: 6px; align-items: center }
+.atk { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 6px 0 }
+.atk button { display: grid; text-align: start; gap: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; font: inherit }
+.atk button small { color: var(--muted); font-size: 11.5px }
+.atk button.on { background: var(--brown); color: #fff; border-color: var(--brown) } .atk button.on small { color: #f3e6c8 }
+.atk button:disabled { opacity: .45; cursor: default; text-decoration: line-through }
+h3.sub { margin: 10px 0 2px; font-size: 15px; color: var(--brown) }
 .plan-list { display: grid; gap: 6px } .plan-list button { text-align: start; display: flex; justify-content: space-between; gap: 8px }
 .plan-list button.on { outline: 3px dashed var(--brown) }
 .links { display: grid; gap: 8px } .links .ln { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper) } .links code { direction: ltr; font-size: 12px; word-break: break-all }
@@ -440,6 +446,8 @@ function relax(m, fams) {
   m.nodes.forEach(n => { n.x = Math.round(n.x); n.y = Math.round(n.y); });
 }
 
+const leaderOf = f => (f.leader || "").trim() || String(f.capital || "").replace(/^قلعة\s*/, "").trim() || "القائد";
+const attackersOf = q => { const f = S.families[q]; return [leaderOf(f), ...membersOf(f)]; };
 function defaultSettings() {
   return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "sand", map: buildLayout("classic", FAM_DEF), bank: { ...BANK_DEF } };
 }
@@ -476,7 +484,7 @@ function adj() { const A = {}; nodes().forEach(n => A[n.id] = new Set()); S.map.
 const edgeKind = (a, b) => { const x = byId(a), y = byId(b); return x && y && x.fam >= 0 && y.fam >= 0 && x.fam !== y.fam ? "front" : "road"; };
 function freshGame(week = 1, season = { 1: null, 2: null, 3: null, 4: null }) {
   const owners = {}; nodes().forEach(n => owners[n.id] = n.fam);
-  const g = { week, round: 1, turn: 0, owners, protected: [], battle: null, log: [], season, qi: { 1: 0, 2: 0, 3: 0, 4: 0 }, showAns: false, rev: 0 };
+  const g = { week, round: 1, turn: 0, owners, protected: [], battle: null, log: [], season, qi: { 1: 0, 2: 0, 3: 0, 4: 0 }, showAns: false, rev: 0, done: { 0: [], 1: [], 2: [], 3: [] }, pre: "" };
   g.order = orderFor(g); return g;
 }
 const own = (g, id) => (g.owners[id] ?? (byId(id) ? byId(id).fam : -1));
@@ -511,10 +519,28 @@ function addLog(t) { G.log.unshift(`ج${AR(G.round)}: ${t}`); G.log = G.log.slic
 
 /* ───── منطق اللعب ───── */
 const current = () => G.order[G.turn];
+/* ───── تنظيم الهجوم: كل فرد يهاجم من مدينته، والقائد من القلعة، وبالتناوب ───── */
+const doneOf = q => { G.done = G.done || {}; return (G.done[q] = G.done[q] || []); };
+// قاعدة انطلاق المهاجم: مدينته باسمه (والقائد قلعته) إن بقيت لأسرته، وإلا لا قاعدة له فيهاجم من أي موقع للأسرة
+function homeOf(q, who) {
+  if (!who) return null;
+  const f = S.families[q];
+  const n = who === leaderOf(f) ? nodes().find(x => x.kind === "capital" && x.fam === q) : nodes().find(x => x.kind === "city" && x.fam === q && x.name === who);
+  return n && own(G, n.id) === q ? n.id : null;
+}
+// المدى: من قاعدته أو من أي موقع لأسرته ملاصق لها (خطوة للأمام)، فإن لم يجد هدفًا هاجم من أي موقع للأسرة
+function targetsFor(q, who) {
+  const A = adj(), home = homeOf(q, who), mine = nodes().filter(n => own(G, n.id) === q).map(n => n.id);
+  const from = bases => { const t = new Set(); bases.forEach(b => (A[b] || new Set()).forEach(x => { if (own(G, x) !== q && !G.protected.includes(x)) t.add(x); })); return t; };
+  if (!home) return from(mine);
+  const near = [home, ...[...(A[home] || [])].filter(x => own(G, x) === q)];
+  const t = from(near); return t.size ? t : from(mine);
+}
 function canTarget(id) {
   const f = current(); if (own(G, id) === f) return "هذا الموقع لأسرتك";
+  if (!G.pre) return "اختر المهاجم أولًا من اللوحة";
   if (G.protected.includes(id)) return "هذا الموقع احتُلّ في هذه الجولة، فلا يُهاجَم الآن";
-  if (![...(adj()[id] || [])].some(n => own(G, n) === f)) return "ليس مجاورًا لأي موقع للأسرة";
+  if (!targetsFor(f, G.pre).has(id)) return `ليس في مدى ${G.pre}: يهاجم من موقعه أو من موقع لأسرته ملاصق له`;
   return "";
 }
 const phaseOf = b => (b.counter ? "counter" : b.def < 0 || b.progress < 2 ? "solo" : "race");
@@ -526,14 +552,11 @@ function defenderLabel(b) {
   if (n.kind === "city" && n.fam === b.def && membersOf(fam).includes(n.name)) return n.name;
   return `ممثل أسرة ${fam.name}`;
 }
-// مدينة العضو المهاجم: مدينته باسمه إن بقيت لأسرته، وإلا أول مدينة للأسرة، وإلا قلعتها
-function cityOfMember(fam, who) {
-  const mine = nodes().filter(n => own(G, n.id) === fam);
-  return (mine.find(n => n.kind === "city" && n.name === who) || mine.find(n => n.kind === "city") || mine.find(n => n.kind === "capital") || {}).id;
-}
+// ما يُخاطر به المهاجم في الهجوم المرتد: قاعدته (مدينته، أو القلعة للقائد)، ومن لا قاعدة له يُصد فقط
+const cityOfMember = (fam, who) => homeOf(fam, who);
 function startBattle(id) {
   const why = canTarget(id); if (why) { picked = { id, why }; render(); return; }
-  commit(() => { G.battle = { att: current(), target: id, def: own(G, id), progress: 0, need: needFor(G, id), who: "" }; picked = null; });
+  commit(() => { G.battle = { att: current(), target: id, def: own(G, id), progress: 0, need: needFor(G, id), who: G.pre, home: homeOf(current(), G.pre) }; picked = null; });
 }
 function hit(pts) {
   commit(() => {
@@ -547,6 +570,7 @@ function miss() { commit(() => {
     const tgt = cityOfMember(b.att, b.who);
     addLog(`${S.families[b.att].name}${who} أخطأ في السؤال الأول على ${nameOf(b.target)}، فبدأ هجوم مرتد`);
     if (tgt) { b.counter = { by: defenderLabel(b), target: tgt }; return; }
+    addLog(`${b.who || "المهاجم"} بلا مدينة، فصُدّ الهجوم فقط`);
   } else addLog(`${S.families[b.att].name}${who} أخطأ، فصُدّ الهجوم على ${nameOf(b.target)}`);
   endTurnInner();
 }); }
@@ -555,7 +579,10 @@ function counterSaved() { commit(() => { const b = G.battle, c = b.counter; addL
 function raceLost() { commit(() => { const b = G.battle, d = defenderLabel(b); addLog(d === nameOf(b.target) ? `صاحب المدينة ${d} أسرع، فصدّ الهجوم عنها` : `${d} أسرع، فصُدّ الهجوم على ${nameOf(b.target)}`); endTurnInner(); }); }
 function raceNone() { commit(() => { addLog("سؤال سرعة: لم يُصب أحد، سؤال آخر"); }); }
 function defended(ok) { commit(() => { const b = G.battle; if (ok) { addLog(`${S.families[b.def].name} صدّت الهجوم على ${nameOf(b.target)}`); endTurnInner(); } else b.phase = "attack"; }); }
-function endTurnInner() { G.battle = null; G.turn++; if (G.turn >= 4) { G.round++; G.turn = 0; G.protected = []; G.order = orderFor(G); } }
+function endTurnInner() {
+  const b = G.battle;
+  if (b && b.who) { const d = doneOf(b.att); if (!d.includes(b.who)) d.push(b.who); if (attackersOf(b.att).every(a => d.includes(a))) { G.done[b.att] = []; addLog(`أسرة ${S.families[b.att].name} أتمّت دورة الهجوم، تبدأ دورة جديدة`); } }
+  G.pre = ""; G.battle = null; G.turn++; if (G.turn >= 4) { G.round++; G.turn = 0; G.protected = []; G.order = orderFor(G); } }
 function ranking() {
   const sc = [0, 1, 2, 3].map(f => ({ f, s: scoreOf(G, f) })).sort((a, b) => b.s - a.s);
   let rank = 0; return sc.map((x, i) => { if (i === 0 || x.s < sc[i - 1].s) rank = i; return { ...x, rank }; });
@@ -629,7 +656,7 @@ function mapSVG(opt = {}) {
     if (M.tiles) {
       const yy = y - 16, mark = n.kind === "neutral" && ow < 0 ? `<path d="M${x} ${yy - r} L${x + r} ${yy} L${x} ${yy + r} L${x - r} ${yy} Z" fill="#fff" stroke="${col}" stroke-width="4"/>`
         : `<circle class="ring" cx="${x}" cy="${yy}" r="${r}" fill="${tint(col, .55)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 4}"/>` + (n.kind === "capital" ? `<path d="M${x - 12} ${yy - 40} l5 -11 l7 7 l7 -7 l5 11 z" fill="${col}"/>` : "");
-      const sel = isT ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#c0392b" stroke-width="6" stroke-dasharray="8 6"/>` : isPick ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="4" stroke-dasharray="4 5"/>` : "";
+      const sel = isT ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#c0392b" stroke-width="6" stroke-dasharray="8 6"/>` : isPick ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="4" stroke-dasharray="4 5"/>` : opt.home === n.id ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="6"/>` : opt.hl && opt.hl.has(n.id) ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#1f9d55" stroke-width="7" stroke-dasharray="10 6"/>` : "";
       o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${sel}${mark}` + (prot ? `<text x="${x}" y="${yy + 9}" text-anchor="middle" font-size="22">🛡</text>` : "") +
         (mini || n.hide ? "" : `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="17" font-weight="800" fill="${ow < 0 ? T.zoneInk : shade(col, .25)}">${esc(n.name)}</text>`) + `</g>`);
       return;
@@ -640,7 +667,9 @@ function mapSVG(opt = {}) {
       (n.kind === "neutral" ? `<path d="M${x} ${y - 16} L${x + 16} ${y} L${x} ${y + 16} L${x - 16} ${y} Z" fill="#fff"/>` : "") +
       (n.kind === "capital" ? `<path d="M${x - 16} ${y - 56} l6 -14 l10 9 l10 -9 l6 14 z" fill="${col}"/>` : "");
     const ring = isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>` :
-      isPick ? `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="4" stroke-dasharray="4 5"/>` : "";
+      isPick ? `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="4" stroke-dasharray="4 5"/>` :
+      opt.home === n.id ? `<circle cx="${x}" cy="${y}" r="${r + 11}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="6"/>` :
+      opt.hl && opt.hl.has(n.id) ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#1f9d55" stroke-width="7" stroke-dasharray="10 6"/>` : "";
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
     o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${ring}${shape}` +
@@ -676,7 +705,10 @@ function refPanel() {
   if (!b) {
     const none = countOf(G, f) === 0;
     battle = `<div class="card"><h2>الدور الآن</h2><div class="turn"><span class="dot" style="background:${fam.color}"></span><b>${esc(famName(f))}</b></div>
-      <p class="hint">اضغط على الموقع الذي تريد الأسرة مهاجمته في الخريطة. المطلوب: واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}. يختار العضو المهاجم: أول سؤالين له وحده، وما بعدهما سؤال سرعة بينه وبين صاحب المدينة (والقلعة تدافع عنها الأسرة كلها).</p>
+      <h3 class="sub">١) من يهاجم؟</h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
+        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${done ? "هاجم في هذه الدورة" : home ? (i === 0 ? "من القلعة" : "من مدينته") + ` • ${AR(t)} هدف` : `بلا مدينة • من أي موقع للأسرة`}</small></button>`; }).join("")}</div>
+      <p class="hint">لا يهاجم أحد مرتين حتى يهاجم الجميع (القائد معهم). ${AR(doneOf(f).length)} من ${AR(attackersOf(f).length)} هاجموا في هذه الدورة.</p>
+      ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">الأهداف المسموحة لـ${esc(G.pre)} محاطة بدائرة خضراء${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}.</p>` : ""}
       ${none ? `<div class="banner">هذه الأسرة خسرت كل مواقعها: فعّل «تعديل المالك» وأعطها أقرب واحة محايدة خالية.</div>` : ""}
       ${picked && picked.why ? `<div class="banner">${esc(nameOf(picked.id))}: ${esc(picked.why)}</div>` : ""}
       <div class="row" style="margin-top:8px"><button id="skip">تجاوز الدور</button></div></div>`;
@@ -686,12 +718,12 @@ function refPanel() {
     battle = `<div class="card"><h2>معركة</h2>
       <div class="turn"><span class="dot" style="background:${atk.color}"></span><b>${esc(atk.name)}</b><span class="hint">تهاجم</span><b>${esc(nameOf(b.target))}</b></div>
       <div class="prog" aria-label="التقدم">${steps}</div><div class="hint">${AR(b.progress)} من ${AR(b.need)} ${def ? `• المدافع: ${esc(defenderLabel(b))}` : "• موقع محايد: كل الأسئلة للمهاجم وحده"}</div>
-      <label for="who">العضو المهاجم</label><select id="who" ${b.counter ? "disabled" : ""}><option value="">— اختر —</option>${membersOf(atk).map(n => `<option ${b.who === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-      ${!b.who ? `<div class="banner">اختر العضو المهاجم أولًا؛ فمدينته هي التي تُهاجَم إن أخطأ في السؤال الأول.</div>`
+      <div class="hint">المهاجم: <b>${esc(b.who || "—")}</b> ${b.home ? `من ${esc(nameOf(b.home))}` : "(بلا مدينة: لا هجوم مرتد عليه)"}</div>
+      ${!b.who ? `<div class="banner">ألغِ المعركة واختر المهاجم أولًا.</div>`
       : phaseOf(b) === "solo" ? `<div class="phase">السؤال ${AR(b.progress + 1)}: ${esc(b.who)} يجيب وحده</div>
         <div class="row"><button class="big ok" data-hit="1">إجابة صحيحة +١</button>${b.progress === 0 ? `<button class="big gold" data-hit="2">تحدٍّ ناجح +٢</button>` : ""}</div>
-        <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button></div>
-        ${b.progress === 0 && def ? `<p class="hint">الخطأ في السؤال الأول عقوبته هجوم مرتد على مدينة ${esc(b.who)}، وفي السؤال الثاني يُصد الهجوم فقط.</p>` : ""}`
+        <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def && b.home ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button></div>
+        ${b.progress === 0 && def ? `<p class="hint">${b.home ? `الخطأ في السؤال الأول عقوبته هجوم مرتد على ${esc(nameOf(b.home))}` : `${esc(b.who)} بلا مدينة، فالخطأ يصدّ الهجوم فقط`}، وفي السؤال الثاني يُصد الهجوم فقط.</p>` : ""}`
       : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة بين ${esc(b.who)} و${esc(defenderLabel(b))}</div>
         <div class="row"><button class="big ok" data-hit="1">${esc(b.who)} أسرع ✓</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
         <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`
@@ -817,6 +849,7 @@ function setView() {
   const fam = S.families.map((f, q) => `<div class="card"><h2>الأسرة ${AR(q + 1)}</h2>
     <label for="fn${q}">اسم الديار</label><input id="fn${q}" data-f="${q}" data-k="name" value="${esc(f.name)}">
     <label for="fcap${q}">اسم القلعة</label><input id="fcap${q}" data-f="${q}" data-k="capital" value="${esc(f.capital || "")}">
+    <label for="fl${q}">القائد (يهاجم من القلعة)</label><input id="fl${q}" data-f="${q}" data-k="leader" value="${esc(f.leader || "")}" placeholder="${esc(leaderOf({ capital: f.capital }))}">
     <label for="fc${q}">اللون</label><input id="fc${q}" type="color" data-f="${q}" data-k="color" value="${esc(f.color)}">
     <label for="fm${q}">الأعضاء (اسم في كل سطر، ولكل عضو مدينة)</label><textarea id="fm${q}" data-f="${q}" data-k="members" style="min-height:150px">${esc(f.members || "")}</textarea><p class="hint" id="mh${q}">تتحدّث الخريطة تلقائيًا</p></div>`).join("");
   return `<div class="panel">
@@ -840,7 +873,8 @@ function render() {
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
   document.getElementById("meta").textContent = `الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}`;
   const app = document.getElementById("app");
-  if (view === "ref") app.innerHTML = `<div class="layout"><div class="mapbox">${mapSVG()}</div><div class="panel">${refPanel()}</div></div>`;
+  const hlOpt = !G.battle && G.pre && !editMode ? { hl: targetsFor(current(), G.pre), home: homeOf(current(), G.pre) } : G.battle && G.battle.home ? { home: G.battle.home } : {};
+  if (view === "ref") app.innerHTML = `<div class="layout"><div class="mapbox">${mapSVG(hlOpt)}</div><div class="panel">${refPanel()}</div></div>`;
   else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
   else if (view === "q") app.innerHTML = qView();
   else if (view === "map") app.innerHTML = mapView();
@@ -921,6 +955,7 @@ app.addEventListener("click", e => {
   const n = e.target.closest(".node"); if (n && FAMKEY) return planClick(n.dataset.id); if (n && view === "ref") return nodeClick(n.dataset.id);
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.plan) return planClick(t.dataset.plan);
+  if (t.dataset.att) { G.pre = G.pre === t.dataset.att ? "" : t.dataset.att; picked = null; push("g"); render(); return; }
   if (t.dataset.copy) { (navigator.clipboard ? navigator.clipboard.writeText(t.dataset.copy) : Promise.reject()).then(() => { t.textContent = "نُسخ ✔"; }, () => { t.textContent = "انسخه يدويًا"; }); return; }
   if (t.id === "famLinks") return famLoad(false);
   if (t.id === "famLinksNew") return famLoad(true);
@@ -970,7 +1005,7 @@ app.addEventListener("input", e => {
   if (view === "map") rerenderEditorMap();
   clearTimeout(saveT); saveT = setTimeout(() => push("s"), 600);
 });
-app.addEventListener("change", e => { if (e.target.id === "who" && G.battle) { G.battle.who = e.target.value; push("g"); render(); return; } if (e.target.id === "wk") { G.week = +e.target.value; push("g"); } if (e.target.id === "tf") toolFam = +e.target.value; });
+app.addEventListener("change", e => { if (e.target.id === "wk") { G.week = +e.target.value; push("g"); } if (e.target.id === "tf") toolFam = +e.target.value; });
 
 render();
 
