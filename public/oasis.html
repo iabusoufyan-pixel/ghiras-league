@@ -386,18 +386,22 @@ function syncNames(q) {
 }
 // الخريطة المرتّبة: لكل أسرة صف أمامي (قرب الوسط) وصف خلفي والقلعة، والواحات المحايدة صف في الوسط، بلا طرق
 function buildClean(fams) {
-  const nodes = [], n = cityTarget(fams), F = Math.ceil(n / 2), Rn = n - F;
-  const spread = (a, b, k) => Array.from({ length: k }, (_, i) => k === 1 ? (a + b) / 2 : a + (b - a) * i / (k - 1));
-  const QS = [[1, -1], [1, 1], [-1, 1], [-1, -1]], labels = [];
-  QS.forEach(([sx, sy], q) => {
-    const X = x => sx > 0 ? x : W - x, yF = sy < 0 ? 430 : 770, yR = sy < 0 ? 270 : 930, mem = membersOf(fams[q] || {}), fname = (fams[q] || {}).name || "";
-    nodes.push({ id: `F${q}cap`, kind: "capital", fam: q, name: (fams[q] || {}).capital || `قلعة ${q + 1}`, x: Math.round(X(1465)), y: yR, lp: "below" });
-    const xs = [...spread(930, 1490, F), ...spread(960, 1300, Rn)];
-    xs.forEach((x, k) => nodes.push({ id: `F${q}S${k}`, kind: "city", fam: q, slot: k, front: k < F, name: mem[k] || `مدينة ${fname}${k - mem.length ? " " + AR(k - mem.length + 1) : ""}`, x: Math.round(X(x)), y: k < F ? yF : yR }));
-    labels[q] = [X(1200), sy < 0 ? 112 : 1090];
+  // أقواس حول الوسط: الصف الأمامي قريب، والخلفي أبعد، والقلعة في الزاوية؛ وفي الوسط الواحة الكبرى: قلعتها وأربعة آبار
+  const nodes = [], n = cityTarget(fams), F = Math.ceil(n / 2), Rn = n - F, labels = [], KX = 1.35;
+  const at = (deg, r) => [CX + KX * r * Math.cos(deg * Math.PI / 180), CY + r * Math.sin(deg * Math.PI / 180)];
+  const fan = (c, half, k) => Array.from({ length: k }, (_, i) => k === 1 ? c : c - half + 2 * half * i / (k - 1));
+  [-45, 45, 135, 225].forEach((c, q) => {
+    const f = fams[q] || {}, mem = membersOf(f), top = c < 0 || c > 180;
+    const [cx, cy] = at(c, 640);
+    nodes.push({ id: `F${q}cap`, kind: "capital", fam: q, name: f.capital || `قلعة ${q + 1}`, x: Math.round(cx), y: Math.round(cy), lp: top ? "below" : "above" });
+    const fr = fan(c, 30, F).map(d => at(d, 330)), rr = fan(c, 22, Rn).map(d => at(d, 480));
+    // الترتيب من الأقرب للوسط الأفقي إلى الأبعد ليتطابق المقابل مع المقابل
+    [...fr, ...rr].forEach(([x, y], k) => nodes.push({ id: `F${q}S${k}`, kind: "city", fam: q, slot: k, front: k < F, name: mem[k] || `مدينة ${f.name || ""}${k - mem.length ? " " + AR(k - mem.length + 1) : ""}`, x: Math.round(x), y: Math.round(y) }));
+    labels[q] = [CX + Math.sign(Math.cos(c * Math.PI / 180)) * 520, top ? 64 : H - 26];
   });
-  [530, 710, 890, 1070].forEach((x, i) => nodes.push({ id: `N${i}`, kind: "neutral", fam: -1, name: NEU_DEF[i], x, y: CY }));
-  return { layout: "clean", nodes, edges: [], labels, front: F };
+  nodes.push({ id: "C0", kind: "capital", fam: -1, center: true, name: "قلعة الواحة الكبرى", x: CX, y: CY, lp: "below" });
+  [-45, 45, 135, 225].forEach((c, i) => { const [x, y] = at(c, 150); nodes.push({ id: `N${i}`, kind: "neutral", fam: -1, well: true, name: ["بئر الأمل", "بئر الصبر", "بئر النور", "بئر الوفاء"][i], x: Math.round(x), y: Math.round(y) }); });
+  return { layout: "clean", v: 2, nodes, edges: [], labels, front: F };
 }
 function buildLayout(kind, fams) {
   if (kind === "clean") return buildClean(fams);
@@ -466,7 +470,7 @@ function relax(m, fams) {
 const leaderOf = f => (f.leader || "").trim() || String(f.capital || "").replace(/^قلعة\s*/, "").trim() || "القائد";
 const attackersOf = q => { const f = S.families[q]; return [leaderOf(f), ...membersOf(f)]; };
 function defaultSettings() {
-  return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "sand", map: buildLayout("clean", FAM_DEF), bank: { ...BANK_DEF } };
+  return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "sand", map: buildLayout("clean", FAM_DEF), bank: { ...BANK_DEF }, mapV: 2 };
 }
 function migrate(s) { // من النسخة الأولى (بلا خريطة مخزّنة)
   if (s && s.map && s.map.nodes) {
@@ -486,7 +490,7 @@ function migrate(s) { // من النسخة الأولى (بلا خريطة مخ�
       s.eqCities = 1;
     }
     // ترقية ٤: الخريطة المرتّبة بالأهداف الموزونة
-    if (!s.cleanMap) { s.map = buildLayout("clean", FAM_DEF.map((f, i) => ({ ...f, ...s.families[i] }))); s.cleanMap = 1; }
+    if (s.mapV !== 2) { s.map = buildLayout("clean", FAM_DEF.map((f, i) => ({ ...f, ...s.families[i] }))); s.mapV = 2; }
     return s;
   }
   const d = defaultSettings(); if (!s || !s.families) return d;
@@ -508,9 +512,10 @@ function freshGame(week = 1, season = { 1: null, 2: null, 3: null, 4: null }) {
 }
 const own = (g, id) => (g.owners[id] ?? (byId(id) ? byId(id).fam : -1));
 function countOf(g, f) { return nodes().filter(n => own(g, n.id) === f).length; }
-function scoreOf(g, f) { return nodes().reduce((s, n) => s + (own(g, n.id) === f ? (n.kind === "capital" || n.big ? 2 : 1) : 0), 0); }
+const valueOf = n => n.center ? 5 : n.kind === "capital" ? (S.map.layout === "clean" ? 3 : 2) : n.big ? 2 : 1;
+function scoreOf(g, f) { return nodes().reduce((s, n) => s + (own(g, n.id) === f ? valueOf(n) : 0), 0); }
 function orderFor(g) { return [0, 1, 2, 3].sort((a, b) => countOf(g, a) - countOf(g, b) || a - b); }
-function needFor(g, id) { const n = byId(id); return n.big ? 3 : n.kind === "neutral" ? 2 : n.kind === "capital" ? (g.week === 4 ? 2 : 4) : 3; }
+function needFor(g, id) { const n = byId(id); return n.big ? 3 : n.kind === "neutral" ? 2 : n.center ? 4 : n.kind === "capital" ? (g.week === 4 ? 2 : 4) : 3; }
 const nameOf = id => (byId(id) || { name: "—" }).name;
 const famName = f => f < 0 ? "محايد" : `الأسرة ${AR(f + 1)} — ${S.families[f].name}`;
 
@@ -544,6 +549,7 @@ const doneOf = q => { G.done = G.done || {}; return (G.done[q] = G.done[q] || []
 function homeOf(q, who) {
   if (!who) return null;
   const f = S.families[q];
+  if (S.map.layout === "clean" && who === leaderOf(f)) return null; // القائد يهاجم من قلعته، وخسارة سؤاله الأول صدٌّ فقط
   const n = who === leaderOf(f) ? nodes().find(x => x.kind === "capital" && x.fam === q) : nodes().find(x => x.kind === "city" && x.fam === q && x.name === who);
   return n && own(G, n.id) === q ? n.id : null;
 }
@@ -552,14 +558,29 @@ function homeOf(q, who) {
 // والقائد يهاجم القلاع، والواحات المحايدة للجميع، ومن خسر مدينته يستطيع استعادتها
 function slotTargets(q, who) {
   const f = S.families[q], t = new Set(), F = S.map.front || 4, ok = n => n && own(G, n.id) !== q && !G.protected.includes(n.id);
-  nodes().forEach(n => { if (n.kind === "neutral" && ok(n)) t.add(n.id); });
-  if (who === leaderOf(f)) { nodes().forEach(n => { if (n.kind === "capital" && n.fam !== q && ok(n)) t.add(n.id); }); return t; }
-  const me = nodes().find(n => n.kind === "city" && n.fam === q && n.name === who); if (!me) return t;
-  if (ok(me)) t.add(me.id);
-  const want = me.front ? [me.slot, (me.slot + 1) % F] : [me.slot];
-  nodes().forEach(n => { if (n.kind === "city" && n.fam !== q && want.includes(n.slot) && ok(n)) t.add(n.id); });
+  const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  const leader = who === leaderOf(f);
+  const memberT = me => {
+    const r = new Set(); if (!me) return r;
+    if (ok(me)) r.add(me.id); // يستعيد مدينته
+    for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, me.front ? 2 : 1).forEach(n => r.add(n.id));
+    const w = nodes().filter(n => n.well && ok(n)).sort((a, b) => d2(a, me) - d2(b, me))[0]; if (w) r.add(w.id);
+    return r;
+  };
+  if (leader) nodes().filter(n => n.kind === "city" && n.fam === q).forEach(me => memberT(me).forEach(id => t.add(id)));
+  else memberT(nodes().find(n => n.kind === "city" && n.fam === q && n.name === who)).forEach(id => t.add(id));
+  // الحصار (للقائد): قلعة الأسرة لمن احتلّت أسرتُه مدينة منها، وقلعة الواحة الكبرى لمن تملك أسرتُه بئرين
+  // والأفراد يستعيدون قلعتهم إذا سقطت ليفكّوا أسر قائدهم
+  nodes().forEach(n => {
+    if (n.kind !== "capital" || !ok(n)) return;
+    if (n.fam === q) { t.add(n.id); return; }
+    if (!leader) return;
+    if (n.center) { if (nodes().filter(w => w.well && own(G, w.id) === q).length >= 2) t.add(n.id); }
+    else if (nodes().some(c => c.kind === "city" && c.fam === n.fam && own(G, c.id) === q)) t.add(n.id);
+  });
   return t;
 }
+const captive = q => S.map.layout === "clean" && (() => { const c = nodes().find(n => n.kind === "capital" && n.fam === q); return c && own(G, c.id) !== q; })();
 function targetsFor(q, who) {
   if (S.map.layout === "clean") return slotTargets(q, who);
   const A = adj(), home = homeOf(q, who), mine = nodes().filter(n => own(G, n.id) === q).map(n => n.id);
@@ -580,7 +601,7 @@ const phaseOf = b => (b.counter ? "counter" : b.def < 0 || b.progress < 2 ? "sol
 function defenderLabel(b) {
   if (b.def < 0) return "";
   const n = byId(b.target), fam = S.families[b.def];
-  if (n.kind === "capital") return `أسرة ${fam.name} كاملة`;
+  if (n.kind === "capital") return `أسرة ${fam.name} كاملة`; // ومنها قلعة الواحة الكبرى إذا ملكتها أسرة
   if (n.kind === "city" && n.fam === b.def && membersOf(fam).includes(n.name)) return n.name;
   return `ممثل أسرة ${fam.name}`;
 }
@@ -613,7 +634,7 @@ function raceNone() { commit(() => { addLog("سؤال سرعة: لم يُصب أ
 function defended(ok) { commit(() => { const b = G.battle; if (ok) { addLog(`${S.families[b.def].name} صدّت الهجوم على ${nameOf(b.target)}`); endTurnInner(); } else b.phase = "attack"; }); }
 function endTurnInner() {
   const b = G.battle;
-  if (b && b.who) { const d = doneOf(b.att); if (!d.includes(b.who)) d.push(b.who); if (attackersOf(b.att).every(a => d.includes(a))) { G.done[b.att] = []; addLog(`أسرة ${S.families[b.att].name} أتمّت دورة الهجوم، تبدأ دورة جديدة`); } }
+  if (b && b.who) { const d = doneOf(b.att); if (!d.includes(b.who)) d.push(b.who); if (attackersOf(b.att).every((a, i) => d.includes(a) || (i === 0 && captive(b.att)))) { G.done[b.att] = []; addLog(`أسرة ${S.families[b.att].name} أتمّت دورة الهجوم، تبدأ دورة جديدة`); } }
   G.pre = ""; G.battle = null; G.turn++; if (G.turn >= 4) { G.round++; G.turn = 0; G.protected = []; G.order = orderFor(G); } }
 function ranking() {
   const sc = [0, 1, 2, 3].map(f => ({ f, s: scoreOf(G, f) })).sort((a, b) => b.s - a.s);
@@ -656,7 +677,7 @@ function mapSVG(opt = {}) {
   if (M.layout === "fortress") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="330" ry="250" fill="none" stroke="${T.neu}" stroke-width="3" stroke-dasharray="10 9" opacity=".6"/>`);
   if (M.layout === "wadi") o.push(`<path d="M0 ${CY} C 300 ${CY - 70}, 500 ${CY + 70}, 800 ${CY} S 1300 ${CY - 70}, 1600 ${CY}" fill="none" stroke="#7fb3c9" stroke-width="70" opacity=".35" stroke-linecap="round"/>`);
   else if (M.sea || M.road || M.tiles || M.rivers || M.ranges || M.layout === "fortress" || M.layout === "mixed" || M.layout === "star") { if (M.layout === "star") o.push(`<circle cx="${CX}" cy="${CY}" r="150" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/>`); }
-  else if (M.layout === "clean") {}
+  else if (M.layout === "clean") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="${215 * 1.35}" ry="215" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/><text x="${CX}" y="${CY - 150}" text-anchor="middle" font-size="20" font-weight="800" fill="${T.zoneInk}">الواحة الكبرى</text>`);
   else if (M.layout === "ring") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="${340 * 1.42}" ry="340" fill="none" stroke="${T.neu}" stroke-width="3" stroke-dasharray="10 9" opacity=".6"/>`);
   else o.push(`<ellipse cx="${CX}" cy="${CY}" rx="285" ry="205" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/><text x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="22" font-weight="700" fill="${T.zoneInk}">الواحات المحايدة</text>`);
   // لوحة الخلايا: كل موقع خلية سداسية بلون مالكه
@@ -722,7 +743,7 @@ function scoreTable() {
   const r = ranking(); const rk = {}; r.forEach(x => rk[x.f] = x.rank);
   return `<table><tr><th>الأسرة</th><th>المواقع</th><th>النقاط</th><th>المركز</th></tr>` +
     [0, 1, 2, 3].map(f => `<tr><td class="n"><span class="dot" style="background:${S.families[f].color}"></span> ${esc(S.families[f].name)}</td><td>${AR(countOf(G, f))}</td><td><b>${AR(scoreOf(G, f))}</b></td><td>${AR(rk[f] + 1)}</td></tr>`).join("") +
-    `</table><p class="hint">المدينة والواحة = ١ • القلعة = ٢</p>`;
+    `</table><p class="hint">${S.map.layout === "clean" ? "المدينة والبئر = ١ • قلعة الأسرة = ٣ • قلعة الواحة الكبرى = ٥" : "المدينة والواحة = ١ • القلعة = ٢"}</p>`;
 }
 function seasonTable() {
   const tot = [0, 1, 2, 3].map(f => [1, 2, 3, 4].reduce((s, w) => s + (G.season[w] ? G.season[w][f] : 0), 0));
@@ -740,9 +761,10 @@ function refPanel() {
     const none = countOf(G, f) === 0;
     battle = `<div class="card"><h2>الدور الآن</h2><div class="turn"><span class="dot" style="background:${fam.color}"></span><b>${esc(famName(f))}</b></div>
       <h3 class="sub">١) من يهاجم؟</h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
-        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القلاع" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
+        const cap = i === 0 && captive(f);
+        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
       <p class="hint">لا يهاجم أحد مرتين حتى يهاجم الجميع (القائد معهم). ${AR(doneOf(f).length)} من ${AR(attackersOf(f).length)} هاجموا في هذه الدورة.</p>
-      ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} محاطة بدائرة خضراء${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}.</p>` : ""}
+      ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} محاطة بدائرة خضراء${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: ${S.map.layout === "clean" ? `بئر ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)} • قلعة الواحة ٤` : `واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}`}.</p>` : ""}
       ${none ? `<div class="banner">هذه الأسرة خسرت كل مواقعها: فعّل «تعديل المالك» وأعطها أقرب واحة محايدة خالية.</div>` : ""}
       ${picked && picked.why ? `<div class="banner">${esc(nameOf(picked.id))}: ${esc(picked.why)}</div>` : ""}
       <div class="row" style="margin-top:8px"><button id="skip">تجاوز الدور</button></div></div>`;
