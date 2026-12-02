@@ -196,6 +196,7 @@ body{background:var(--bg)}
 .oasis-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .oasis-links a{flex:1 1 140px;text-align:center;font-weight:800;font-size:14px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--accent);color:var(--accent);text-decoration:none}
 .oasis-links a:first-child{background:var(--accent);color:var(--surface)}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
 .hpill{font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .hero-meta{font-size:13px;color:var(--muted);margin-top:12px;position:relative}
 .progress{margin-top:6px}
@@ -879,7 +880,7 @@ function hero(){
   </header>`;
 }
 const TABS=[['table','الترتيب'],['matches','المباريات'],['scorers','الهدافون'],['squads','التشكيلات'],['challenges','التحديات'],['polls','التصويت'],['news','الأخبار'],['reports','التقارير'],['money','الخزينة والسوق'],['posts','المنشورات']];
-function tabs(){return `<nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join('')}</nav>`}
+function tabs(){return `<nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join('')}<a class="tab tab-oasis" href="/oasis.html">🌴 لعبة الواحات</a></nav>`}
 function status(){
   if(!isLajna())return !LOADED?`<div class="status">جارٍ تحميل آخر النتائج…</div>`:'';
   if(!LOADED)return `<div class="status">جارٍ تحميل آخر البيانات…</div>`;
