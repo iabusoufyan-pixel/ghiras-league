@@ -9,6 +9,7 @@
 // POST /api/oasis {token, action:"lock", locked}     → قفل التوزيع أو فتحه (للجنة)
 // POST /api/oasis {action:"req", key, att, target, tk} → طلب الأسرة في دورها: المهاجم والهدف (خلال الوقت إن بدأه الحكم)
 // POST /api/oasis {token, action:"reqSet", q, st}     → الحكم يعتمد الطلب أو يرفضه
+// POST /api/oasis {action:"draft", key, att, target, dev} → اختيار الأسرة قبل الإرسال، يتزامن بين أجهزة الأسرة
 
 import crypto from "node:crypto";
 import { redis } from "./state.js";
@@ -18,7 +19,7 @@ const PIN = process.env.COMMITTEE_PIN || "";
 const MAX_BYTES = 400 * 1024;
 const P = "ghiras:oasis:";
 const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock" };
-const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`;
+const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`, draftKey = (q) => `${P}draft:${q}`;
 const TURN_MS = 60 * 1000, GRACE_MS = 4000;
 const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
 
@@ -55,8 +56,8 @@ export default async function handler(req, res) {
       if (q.fam != null) {
         const f = await famOf(String(q.fam));
         if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
-        const [plan, locked] = await redis(["MGET", planKey(f), KEY.lock]);
-        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1" });
+        const [plan, locked, draft] = await redis(["MGET", planKey(f), KEY.lock, draftKey(f)]);
+        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1", draft: parse(draft) });
       }
       if (q.since != null && q.since !== "") {
         const v = Number((await redis(["GET", KEY.v])) || 0);
@@ -79,6 +80,17 @@ export default async function handler(req, res) {
       if (!validPlan(body.plan)) return res.status(400).json({ error: "توزيع غير صالح" });
       await redis(["SET", planKey(f), JSON.stringify(body.plan)]);
       return res.status(200).json({ ok: true });
+    }
+
+    if (body.action === "draft") {
+      const f = await famOf(body.key);
+      if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
+      const { att = "", target = "", dev = "" } = body;
+      if (typeof att !== "string" || att.length > 60 || typeof target !== "string" || (target && !/^[A-Za-z0-9_]{1,20}$/.test(target)) || typeof dev !== "string" || dev.length > 20)
+        return res.status(400).json({ error: "طلب غير صالح" });
+      const t = Date.now();
+      await redis(["SET", draftKey(f), JSON.stringify({ att, target, dev, t }), "EX", "43200"]);
+      return res.status(200).json({ ok: true, t });
     }
 
     if (body.action === "req") {

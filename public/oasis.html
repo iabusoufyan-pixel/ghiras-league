@@ -18,6 +18,7 @@ if (!window.claude) (function () {
     committee: (body) => post("/api/oasis", { ...body, token: token() }),
     async famGet(key) { const r = await fetch("/api/oasis?fam=" + encodeURIComponent(key), { cache: "no-store" }); let j = {}; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; },
     famSave: (key, plan) => post("/api/oasis", { action: "plan", key, plan }),
+    famDraft: (key, body) => post("/api/oasis", { action: "draft", key, ...body }),
     famReq: (key, body) => post("/api/oasis", { action: "req", key, ...body }),
     reqSet: (q, st) => post("/api/oasis", { action: "reqSet", q, st, token: token() }),
     skew: 0, reqs: [null, null, null, null], locked: undefined, onReqs: null,
@@ -1017,13 +1018,33 @@ async function planStart() {
   PQ = j.q; planLocked = j.locked; srvPlan = j.plan; planLoaded = true; render();
 }
 async function planSave() {
-  planMsg = "يحفظ…"; render();
+  planMsg = "يحفظ…"; planSaving = true; render();
+  const snap = { ...plan };
   const { status, j } = await OASIS.famSave(FAMKEY, plan);
+  planSaving = false; if (status === 200) srvPlan = snap;
   if (status === 423) { planLocked = true; planMsg = "التوزيع مقفل، بدأت اللعبة"; }
   else planMsg = status === 200 ? "حُفظ التوزيع ✔" : (j.error || "تعذّر الحفظ، حاول مرة أخرى");
   render();
 }
-let fSel = "", fTgt = "", fMsg = "", fBusy = false, famTab = "";
+let fSel = "", fTgt = "", fMsg = "", fBusy = false, famTab = "", fBy = false, draftT = 0, draftTimer = null, planSaving = false;
+// مزامنة أجهزة الأسرة الواحدة: التوزيع واختيار المهاجم والهدف يظهران لكل من فتح الرابط
+const DEV = (() => { try { let d = sessionStorage.getItem("oasis-dev"); if (!d) { d = Math.random().toString(36).slice(2, 12); sessionStorage.setItem("oasis-dev", d); } return d; } catch (e) { return Math.random().toString(36).slice(2, 12); } })();
+function setDraft() {
+  fBy = false; draftT = nowS();
+  clearTimeout(draftTimer); draftTimer = setTimeout(() => window.OASIS && window.OASIS.famDraft(FAMKEY, { att: fSel, target: fTgt, dev: DEV }), 200);
+}
+let famPolling = false;
+async function famPoll() {
+  if (famPolling || !FAMKEY || !planLoaded || PQ < 0 || document.hidden) return; famPolling = true;
+  try {
+    const { status, j } = await window.OASIS.famGet(FAMKEY); if (status !== 200) return;
+    let ch = false;
+    if (j.locked !== planLocked) { planLocked = j.locked; ch = true; }
+    if (!planSaving && JSON.stringify(j.plan) !== JSON.stringify(srvPlan)) { srvPlan = j.plan; plan = null; planSel = null; planMsg = "🔄 حدّث فرد آخر من أسرتكم التوزيع"; ch = true; }
+    const d = j.draft; if (d && d.dev !== DEV && d.t > draftT) { draftT = d.t; fSel = d.att || ""; fTgt = d.target || ""; fBy = true; fMsg = ""; ch = true; }
+    if (ch && !drag) render();
+  } catch (e) {} finally { famPolling = false; }
+}
 // رابط الأسرة فيه تبويبان: الهجوم (ودراسة الخطة) والتوزيع؛ يبدأ بالتوزيع قبل اللعب وبالهجوم بعده
 const famTabNow = () => famTab || (famGame() ? "atk" : "plan");
 const famTabs = () => `<div class="ftabs" role="tablist"><button role="tab" data-ftab="atk" aria-selected="${famTabNow() === "atk"}">⚔️ الهجوم والخطة</button><button role="tab" data-ftab="plan" aria-selected="${famTabNow() === "plan"}">🗺 توزيع الأفراد</button></div>`;
@@ -1053,6 +1074,7 @@ function famGameView() {
     <div class="card"><h2 style="color:${fam.color}">أسرة ${esc(fam.name)}</h2>${started ? status : `<div class="fstat">🕓 <b>لم تبدأ اللعبة بعد</b><br><small>ادرسوا خطتكم الآن: اضغطوا أي فرد لتروا أهدافه. يبدأ الإرسال للحكم عند بدء الليلة.</small></div>`}</div>
     <div class="card"><h3 class="sub">١) من يهاجم؟</h3><div class="atk">${atk}</div>
       <h3 class="sub">٢) الهدف</h3>${pick}
+      <p class="hint">${fBy && fSel ? "🔄 <b>اختاره فرد آخر من أسرتكم</b> — " : "👥 "}الاختيار يظهر مباشرة لكل من فتح رابط أسرتكم.</p>
       <div class="row"><button class="big ok" id="fSend" ${can ? "" : "disabled"}>${!started ? "يبدأ الإرسال عند بدء اللعبة" : myTurn ? (out ? "انتهى الوقت" : sent ? "أُرسل ✔" : "إرسال للحكم") : "ليس دوركم بعد"}</button></div>${rs}<p class="hint" aria-live="polite">${esc(fMsg)}</p></div>
     <div class="card"><h2>النتيجة</h2>${scoreTable()}</div></div></div>`;
 }
@@ -1198,11 +1220,11 @@ app.addEventListener("click", e => {
     if (tool === "move" && id) { selNode = id; render(); }
     return;
   }
-  const n = e.target.closest(".node"); if (n && FAMKEY) { if (famTabNow() === "atk") { const T = fSel ? targetsFor(PQ, fSel) : null; if (T && T.has(n.dataset.id)) { fTgt = n.dataset.id; fMsg = ""; } else fMsg = fSel ? `${famLabel(n.dataset.id)} ليس من أهداف ${fSel}` : "اختاروا المهاجم أولًا"; render(); return; } return planClick(n.dataset.id); } if (n && view === "ref") return nodeClick(n.dataset.id);
+  const n = e.target.closest(".node"); if (n && FAMKEY) { if (famTabNow() === "atk") { const T = fSel ? targetsFor(PQ, fSel) : null; if (T && T.has(n.dataset.id)) { fTgt = n.dataset.id; fMsg = ""; setDraft(); } else fMsg = fSel ? `${famLabel(n.dataset.id)} ليس من أهداف ${fSel}` : "اختاروا المهاجم أولًا"; render(); return; } return planClick(n.dataset.id); } if (n && view === "ref") return nodeClick(n.dataset.id);
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.plan) return planClick(t.dataset.plan);
   if (t.dataset.ftab) { famTab = t.dataset.ftab; render(); return; }
-  if (t.dataset.fatt) { fSel = fSel === t.dataset.fatt ? "" : t.dataset.fatt; fTgt = ""; fMsg = ""; render(); return; }
+  if (t.dataset.fatt) { fSel = fSel === t.dataset.fatt ? "" : t.dataset.fatt; fTgt = ""; fMsg = ""; setDraft(); render(); return; }
   if (t.id === "fSend") return famSend();
   if (t.dataset.att) { picked = null; commit(() => { G.pre = G.pre === t.dataset.att ? "" : t.dataset.att; }); return; }
   if (t.dataset.copy) { (navigator.clipboard ? navigator.clipboard.writeText(t.dataset.copy) : Promise.reject()).then(() => { t.textContent = "نُسخ ✔"; }, () => { t.textContent = "انسخه يدويًا"; }); return; }
@@ -1266,7 +1288,7 @@ app.addEventListener("change", e => { if (e.target.id === "wk") { G.week = +e.ta
 render();
 
 /* ───── المزامنة بين الأجهزة ───── */
-if (FAMKEY) planStart();
+if (FAMKEY) { planStart(); setInterval(famPoll, 2000); }
 if (window.OASIS) window.OASIS.onReqs = () => { if (!drag) render(); };
 if (SCREEN) {
   document.addEventListener("click", e => { const t = e.target.closest("[data-scr]"); if (!t) return; const k = t.dataset.scr;
