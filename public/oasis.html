@@ -7,7 +7,8 @@
 /* مزامنة لعبة الواحات عبر خادم موقع غراس (/api/oasis): يقرأ الجميع، وتكتب اللجنة بمفتاح جلستها */
 if (!window.claude) (function () {
   const subs = { "game/current": [], "game/settings": [] }, last = {};
-  let ver = null, polling = false, lastR = "";
+  let ver = null, polling = false, lastR = "", fails = 0;
+  const base = { g: null, s: null }; // آخر نسخة من الخادم لكل وثيقة (حالة اللعبة والإعدادات)
   const KEY = { "game/current": "g", "game/settings": "s" };
   const token = () => { try { return localStorage.getItem("ghiras-token") || ""; } catch (e) { return ""; } };
   const post = async (url, body) => { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; };
@@ -21,9 +22,9 @@ if (!window.claude) (function () {
     famDraft: (key, body) => post("/api/oasis", { action: "draft", key, ...body }),
     famReq: (key, body) => post("/api/oasis", { action: "req", key, ...body }),
     reqSet: (q, st) => post("/api/oasis", { action: "reqSet", q, st, token: token() }),
-    skew: 0, reqs: [null, null, null, null], locked: undefined, onReqs: null,
+    skew: 0, reqs: [null, null, null, null], locked: undefined, onReqs: null, onStatus: null, pollNow: () => poll(false),
   };
-  const emit = (path, raw) => { const snap = { exists: raw != null, data: () => ({ data: raw }) }; subs[path].forEach(([cb]) => { try { cb(snap); } catch (e) { console.error(e); } }); };
+  const emit = (path, raw, nb) => { const snap = { exists: raw != null, base: nb, data: () => ({ data: raw }) }; subs[path].forEach(([cb]) => { try { cb(snap); } catch (e) { console.error(e); } }); };
   async function poll(first) {
     if (polling) return; polling = true;
     try {
@@ -31,26 +32,35 @@ if (!window.claude) (function () {
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
       if (typeof j.now === "number") window.OASIS.skew = j.now - Date.now();
-      if (!j.same) {
+      if (fails) { fails = 0; if (window.OASIS.onStatus) window.OASIS.onStatus(true); }
+      if (!j.same && !(ver != null && j.v < ver)) {
         ver = j.v;
         const rs = JSON.stringify([j.r || null, j.l]);
         if (rs !== lastR) { lastR = rs; window.OASIS.reqs = j.r || [null, null, null, null]; window.OASIS.locked = !!j.l; if (window.OASIS.onReqs) try { window.OASIS.onReqs(); } catch (e) { console.error(e); } }
-        for (const path in KEY) { const raw = j[KEY[path]]; if (first || raw !== last[path]) { last[path] = raw; emit(path, raw); } }
+        for (const path in KEY) {
+          const k = KEY[path], nb = j[k + "v"];
+          // لا نطبّق نسخة أقدم مما كتبه هذا الجهاز للتو (طلب كان في الطريق قبل الحفظ)
+          if (!first && base[k] != null && typeof nb === "number" && nb < base[k]) continue;
+          if (typeof nb === "number") base[k] = nb;
+          const raw = j[k]; if (first || raw !== last[path]) { last[path] = raw; emit(path, raw, nb); }
+        }
       }
-    } catch (e) { if (first) for (const path in subs) subs[path].forEach(([, err]) => err && err(e)); }
+    } catch (e) { fails++; if (fails === 2 && window.OASIS.onStatus) window.OASIS.onStatus(false); if (first) for (const path in subs) subs[path].forEach(([, err]) => err && err(e)); }
     polling = false;
   }
   const db = {
     doc(path) {
       return {
-        onSnapshot(cb, err) { subs[path].push([cb, err]); if (subs["game/current"].length && subs["game/settings"].length && !db.started) { db.started = true; poll(true); setInterval(() => { if (!document.hidden) poll(false); }, 2000); } return () => {}; },
+        onSnapshot(cb, err) { subs[path].push([cb, err]); if (subs["game/current"].length && subs["game/settings"].length && !db.started) { db.started = true; poll(true); setInterval(() => { if (!document.hidden) poll(false); }, 2000); document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(false); }); addEventListener("online", () => poll(false)); } return () => {}; },
         async set(doc) {
           const t = token();
           if (!t) { const e = new Error("view only"); e.code = "invalid_argument"; throw e; }
-          const { status } = await post("/api/oasis", { token: t, kind: KEY[path], data: doc.data });
+          const k = KEY[path];
+          const { status, j } = await post("/api/oasis", { token: t, kind: k, data: doc.data, base: doc.base !== undefined ? doc.base : base[k] });
           if (status === 401) { const e = new Error("view only"); e.code = "invalid_argument"; throw e; }
+          if (status === 409) { base[k] = j.base; last[path] = j.data; const e = new Error("conflict"); e.code = "conflict"; e.data = j.data; e.base = j.base; throw e; }
           if (status !== 200) throw new Error(status);
-          last[path] = doc.data;
+          last[path] = doc.data; base[k] = j.base; return j.base;
         }
       };
     }
@@ -589,13 +599,31 @@ let gameRef = null, setRef = null; const writing = { g: false, s: false }, pendi
 function local(key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || "null"); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
 S = migrate(local("oasis-settings")); G = local("oasis-game"); if (!G || !G.owners) G = freshGame();
 
-async function push(kind) {
+// الحفظ: كتابة مشروطة بآخر نسخة من الخادم؛ إن سبق جهاز آخر بتعديل ندمج تعديلنا فوق تعديله ثم نعيد الحفظ
+const srvRaw = { g: null, s: null }, srvBase = { g: undefined, s: undefined }; // آخر حالة طبّقها هذا الجهاز من الخادم ونسختها
+function rebase(kind, srvStr) {
+  const srv = srvStr ? JSON.parse(srvStr) : {}, b = srvRaw[kind] ? JSON.parse(srvRaw[kind]) : {}, loc = kind === "g" ? G : S;
+  new Set([...Object.keys(loc), ...Object.keys(b)]).forEach(k => { if (JSON.stringify(loc[k]) !== JSON.stringify(b[k])) { if (loc[k] === undefined) delete srv[k]; else srv[k] = loc[k]; } });
+  return srv;
+}
+let retryT = { g: null, s: null };
+async function push(kind, tries = 0) {
   if (kind === "g") { G.rev = (G.rev || 0) + 1; local("oasis-game", G); } else local("oasis-settings", S);
   const ref = kind === "g" ? gameRef : setRef; if (!ref) return;
   if (writing[kind]) { pending[kind] = true; return; }
-  writing[kind] = true;
-  try { await ref.set({ data: JSON.stringify(kind === "g" ? G : S) }); setSync("محفوظ ومتزامن"); }
-  catch (e) { setSync(e && e.code === "invalid_argument" ? (window.OASIS ? "للعرض فقط — اضغط «دخول اللجنة» للتعديل" : "للعرض فقط — لا تملك صلاحية التعديل") : "تعذّر الحفظ، يعمل محليًا"); }
+  writing[kind] = true; clearTimeout(retryT[kind]);
+  const data = JSON.stringify(kind === "g" ? G : S);
+  try { const nb = await ref.set({ data, base: srvBase[kind] }); srvRaw[kind] = data; if (typeof nb === "number") srvBase[kind] = nb; setSync("محفوظ ومتزامن"); }
+  catch (e) {
+    if (e && e.code === "conflict" && tries < 5) {
+      const m = rebase(kind, e.data); srvRaw[kind] = e.data; srvBase[kind] = e.base;
+      if (kind === "g") G = m; else S = migrate(m);
+      writing[kind] = false; pending[kind] = false; if (!drag) render();
+      return push(kind, tries + 1);
+    }
+    if (e && e.code === "invalid_argument") setSync(window.OASIS ? "للعرض فقط — اضغط «دخول اللجنة» للتعديل" : "للعرض فقط — لا تملك صلاحية التعديل");
+    else { setSync("⚠️ تعذّر الحفظ — يعاد تلقائيًا"); retryT[kind] = setTimeout(() => push(kind), 3000); }
+  }
   writing[kind] = false;
   if (pending[kind]) { pending[kind] = false; push(kind); }
 }
@@ -1289,7 +1317,7 @@ render();
 
 /* ───── المزامنة بين الأجهزة ───── */
 if (FAMKEY) { planStart(); setInterval(famPoll, 2000); }
-if (window.OASIS) window.OASIS.onReqs = () => { if (!drag) render(); };
+if (window.OASIS) { window.OASIS.onReqs = () => { if (!drag) render(); }; window.OASIS.onStatus = ok => setSync(ok ? "عاد الاتصال — متزامن" : "⚠️ انقطع الاتصال — يعاد المحاولة تلقائيًا"); }
 if (SCREEN) {
   document.addEventListener("click", e => { const t = e.target.closest("[data-scr]"); if (!t) return; const k = t.dataset.scr;
     if (k === "full") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); return; }
@@ -1305,14 +1333,15 @@ claude.use("db").then(d => {
   let firstG = true, firstS = true;
   setRef.onSnapshot(snap => {
     sReady = true;
-    if (snap.exists) { try { const s = migrate(JSON.parse(snap.data().data)); if (!drag && (firstS || view !== "map" && view !== "set")) { S = s; local("oasis-settings", S); render(); } } catch (e) {} }
+    if (snap.exists) { try { const raw = snap.data().data, s = migrate(JSON.parse(raw)); if (!drag && !writing.s && !pending.s && (firstS || view !== "map" && view !== "set")) { S = s; srvRaw.s = raw; srvBase.s = snap.base; local("oasis-settings", S); render(); } } catch (e) {} }
     else if (firstS) push("s");
     firstS = false;
     if (FAMKEY) render();
   }, () => {});
   gameRef.onSnapshot(snap => {
     clearTimeout(timer);
-    if (snap.exists) { try { const g = JSON.parse(snap.data().data); if (!firstG || (g.rev || 0) >= (G.rev || 0)) { G = g; local("oasis-game", G); if (!drag) render(); } } catch (e) {} }
+    // الخادم هو المرجع: نطبّق حالته دائمًا، إلا أثناء حفظ تعديل من هذا الجهاز (يُدمج عند الحفظ)
+    if (snap.exists) { try { const raw = snap.data().data, g = JSON.parse(raw); if (!writing.g && !pending.g) { G = g; srvRaw.g = raw; srvBase.g = snap.base; local("oasis-game", G); if (!drag) render(); } } catch (e) {} }
     else if (firstG) { gMissing = true; push("g"); }
     firstG = false; setSync("متزامن بين الأجهزة");
   }, () => setSync("انقطع الاتصال، يعمل محليًا"));

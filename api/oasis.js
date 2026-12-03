@@ -18,7 +18,8 @@ const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_
 const PIN = process.env.COMMITTEE_PIN || "";
 const MAX_BYTES = 400 * 1024;
 const P = "ghiras:oasis:";
-const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock" };
+// v: يزيد مع كل تغيير (للاستطلاع)، وgv/sv: نسخة حالة اللعبة والإعدادات لمنع كتابة جهاز فوق تعديل جهاز آخر
+const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock", gv: P + "gv", sv: P + "sv" };
 const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`, draftKey = (q) => `${P}draft:${q}`;
 const TURN_MS = 60 * 1000, GRACE_MS = 4000;
 const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
@@ -63,8 +64,8 @@ export default async function handler(req, res) {
         const v = Number((await redis(["GET", KEY.v])) || 0);
         if (v === Number(q.since)) return res.status(200).json({ same: true, v, now: Date.now() });
       }
-      const [g, s, v, lock, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, reqKey(0), reqKey(1), reqKey(2), reqKey(3)]);
-      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, l: lock === "1", r: r.map(parse), now: Date.now() });
+      const [g, s, v, lock, gv, sv, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, KEY.gv, KEY.sv, reqKey(0), reqKey(1), reqKey(2), reqKey(3)]);
+      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, gv: Number(gv || 0), sv: Number(sv || 0), l: lock === "1", r: r.map(parse), now: Date.now() });
     }
     if (req.method !== "POST") {
       res.setHeader("Allow", "GET, POST");
@@ -147,9 +148,16 @@ export default async function handler(req, res) {
     if (body.kind !== "g" && body.kind !== "s") return res.status(400).json({ error: "نوع غير معروف" });
     if (typeof body.data !== "string" || Buffer.byteLength(body.data) > MAX_BYTES) return res.status(413).json({ error: "بيانات غير صالحة" });
     try { JSON.parse(body.data); } catch { return res.status(400).json({ error: "بيانات غير صالحة" }); }
+    // كتابة مشروطة: إن كتب جهاز آخر بعد آخر نسخة رآها هذا الجهاز نرجع الحالة الجديدة ليدمج تعديله عليها
+    const vk = KEY[body.kind + "v"];
+    if (body.base != null) {
+      const [cur, data] = await redis(["MGET", vk, KEY[body.kind]]);
+      if (Number(cur || 0) !== Number(body.base)) return res.status(409).json({ error: "تغيّرت الحالة من جهاز آخر", data: data || null, base: Number(cur || 0) });
+    }
     await redis(["SET", KEY[body.kind], body.data]);
+    const nb = await redis(["INCR", vk]);
     const v = await redis(["INCR", KEY.v]);
-    return res.status(200).json({ ok: true, v: Number(v) });
+    return res.status(200).json({ ok: true, v: Number(v), base: Number(nb) });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "خطأ في الخادم" });
