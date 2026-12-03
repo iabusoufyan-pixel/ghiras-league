@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="0d3596d81bb0";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="d70841bcb021";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -812,25 +812,33 @@ const phaseOf = b => (b.counter ? "counter" : b.def < 0 || b.progress < 2 ? "sol
 function defenderLabel(b) {
   if (b.def < 0) return "";
   const n = byId(b.target), fam = S.families[b.def];
-  if (b.guard) return `${b.guard} (حارس)`;
-  if (n.kind === "capital") return `أسرة ${fam.name} كاملة`; // ومنها قلعة الواحة الكبرى إذا ملكتها أسرة
+  if (n.kind === "capital") return `القائد ${leaderOf(fam)} ومعه ${b.guard || "مدافع تختاره الأسرة"}`;
+  if (b.guard) return `${b.guard} (حارس)`; // ومنها قلعة الواحة الكبرى إذا ملكتها أسرة
   if (n.kind === "city" && n.fam === b.def && membersOf(fam).includes(n.name)) return n.name;
   return `ممثل أسرة ${fam.name}`;
 }
 // ما يُخاطر به المهاجم في الهجوم المرتد: قاعدته (مدينته، أو القلعة للقائد)، ومن لا قاعدة له يُصد فقط
 const cityOfMember = (fam, who) => homeOf(fam, who);
 // الحرّاس المتاحون للدفاع: أفراد الصف الخلفي للأسرة المدافعة ما دامت مدنهم لها، والدفاع البديل للمدن الأمامية فقط
-const guardsFor = b => { const n = byId(b.target); if (!n || b.def < 0 || n.kind !== "city" || !n.front || n.fam !== b.def) return []; return nodes().filter(c => c.kind === "city" && c.fam === b.def && !c.front && own(G, c.id) === b.def && membersOf(S.families[b.def]).includes(c.name)).map(c => c.name); };
+const guardsFor = b => { const n = byId(b.target); if (!n || b.def < 0) return [];
+  if (n.kind === "capital") return membersOf(S.families[b.def]); // مدافع القلعة مع القائد: أي فرد من الأسرة
+  if (n.kind !== "city" || !n.front || n.fam !== b.def) return []; return nodes().filter(c => c.kind === "city" && c.fam === b.def && !c.front && own(G, c.id) === b.def && membersOf(S.families[b.def]).includes(c.name)).map(c => c.name); };
 function guardPick(b) {
   const gs = guardsFor(b); if (!gs.length) return "";
-  const owner = byId(b.target).name;
+  const tn = byId(b.target);
+  if (tn.kind === "capital") return `<div class="row" style="margin:6px 0"><span class="hint">من يدافع مع القائد ${esc(leaderOf(S.families[b.def]))}؟</span>${gs.map(gname => `<button data-guard="${esc(gname)}" aria-pressed="${b.guard === gname}">${ic("shieldi")}${esc(gname)}</button>`).join("")}</div>`;
+  const owner = tn.name;
   return `<div class="row" style="margin:6px 0"><span class="hint">من يدافع؟</span><button data-guard="" class="${!b.guard ? "on" : ""}" aria-pressed="${!b.guard}">${esc(owner)} (صاحبها)</button>${gs.map(gname => `<button data-guard="${esc(gname)}" aria-pressed="${b.guard === gname}">${ic("shieldi")}${esc(gname)}</button>`).join("")}</div>`;
 }
 function startBattle(id) {
   const why = canTarget(id); if (why) { picked = { id, why }; render(); return; }
   commit(() => { G.battle = mkBattle(id); picked = null; });
 }
-const mkBattle = id => ({ att: current(), target: id, def: own(G, id), progress: 0, need: needFor(G, id), who: G.pre, home: homeOf(current(), G.pre) });
+const mkBattle = id => { const q = current(), n = byId(id), L = leaderOf(S.families[q]);
+  const mate = n && n.kind === "capital" && G.pre && G.pre !== L && !captive(q) ? L : undefined;
+  const b = { att: q, target: id, def: own(G, id), progress: 0, need: needFor(G, id), who: G.pre, home: homeOf(q, G.pre) }; if (mate) b.mate = mate; return b; };
+// اسم المهاجم كما يُعرض: في القلعة «فلان ومعه القائد فلان»
+const atkName = b => b.mate ? `${b.who} ومعه القائد ${b.mate}` : (b.who || "");
 function reqWhy(q, r) {
   if (!attackersOf(q).includes(r.att)) return `«${r.att}» ليس من الأسرة`;
   if (doneOf(q).includes(r.att)) return `«${r.att}» هاجم في هذه الدورة`;
@@ -874,7 +882,7 @@ function tctl() {
 function statusBar(q) {
   const cur = current(), b = G.battle, cf = S.families[cur], mine = q != null && cur === q;
   const lbl = id => (q != null ? famLabel(id) : nameOf(id));
-  let main = b ? `${ic("swords")} ${esc(S.families[b.att].name)}${b.who && (q == null || b.att === q) ? ` (${esc(b.who)})` : ""} ← ${esc(lbl(b.target))} • ${AR(b.progress)} من ${AR(b.need)}`
+  let main = b ? `${ic("swords")} ${esc(S.families[b.att].name)}${b.who && (q == null || b.att === q) ? ` (${esc(atkName(b))})` : ""} ← ${esc(lbl(b.target))} • ${AR(b.progress)} من ${AR(b.need)}`
     : mine ? `<span class="me">${ic("bell")}دوركم الآن</span>` : `الدور: ${esc(cf.name)}`;
   let sub = "";
   if (q != null && !b) { const r = reqOf(q); if (r && r.st === "sent") sub = `أُرسل طلبكم ${ic("check")} بانتظار الحكم`; else if (r && r.st === "rejected") sub = "رفض الحكم الطلب"; }
@@ -893,7 +901,7 @@ function reqCard(q) {
 function hit(pts) {
   commit(() => {
     const b = G.battle; b.progress = Math.min(b.need, b.progress + pts);
-    if (b.progress >= b.need) { G.owners[b.target] = b.att; G.protected.push(b.target); addLog(`${S.families[b.att].name}${b.who ? ` (${b.who})` : ""} احتلّت ${nameOf(b.target)}`); endTurnInner(); }
+    if (b.progress >= b.need) { G.owners[b.target] = b.att; G.protected.push(b.target); addLog(`${S.families[b.att].name}${b.who ? ` (${atkName(b)})` : ""} احتلّت ${nameOf(b.target)}`); endTurnInner(); }
   });
 }
 function miss() { commit(() => {
@@ -1137,14 +1145,14 @@ function refPanel() {
     battle = `<div class="card"><h2>معركة</h2>
       <div class="turn"><span class="dot" style="background:${atk.color}"></span><b>${esc(atk.name)}</b><span class="hint">تهاجم</span><b>${esc(nameOf(b.target))}</b></div>
       <div class="prog" aria-label="التقدم">${steps}</div><div class="hint">${AR(b.progress)} من ${AR(b.need)} ${def ? `• المدافع: ${esc(defenderLabel(b))}` : "• موقع محايد: كل الأسئلة للمهاجم وحده"}</div>
-      <div class="hint">المهاجم: <b>${esc(b.who || "—")}</b> ${b.home ? `من ${esc(nameOf(b.home))}` : "(بلا مدينة: لا هجوم مرتد عليه)"}</div>
+      <div class="hint">المهاجم: <b>${esc(atkName(b) || "—")}</b> ${b.home ? `من ${esc(nameOf(b.home))}` : "(بلا مدينة: لا هجوم مرتد عليه)"}</div>
       ${!b.who ? `<div class="banner">ألغِ المعركة واختر المهاجم أولًا.</div>`
-      : phaseOf(b) === "solo" ? `<div class="phase">السؤال ${AR(b.progress + 1)}: ${esc(b.who)} يجيب وحده</div>
+      : phaseOf(b) === "solo" ? `<div class="phase">السؤال ${AR(b.progress + 1)}: ${b.mate ? `${esc(atkName(b))} يجيبان معًا` : `${esc(b.who)} يجيب وحده`}</div>
         <div class="row"><button class="big ok" data-hit="1">إجابة صحيحة +١</button>${b.progress === 0 ? `<button class="big gold" data-hit="2">تحدٍّ ناجح +٢</button>` : ""}</div>
         <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def && b.home ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button></div>
         ${b.progress === 0 && def ? `<p class="hint">${b.home ? `الخطأ في السؤال الأول عقوبته هجوم مرتد على ${esc(nameOf(b.home))}` : `${esc(b.who)} بلا مدينة، فالخطأ يصدّ الهجوم فقط`}، وفي السؤال الثاني يُصد الهجوم فقط.</p>` : ""}`
-      : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة بين ${esc(b.who)} و${esc(defenderLabel(b))}</div>${guardPick(b)}
-        <div class="row"><button class="big ok" data-hit="1">${ic("check")}${esc(b.who)} أسرع</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
+      : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة: <b>${esc(atkName(b))}</b> ضد <b>${esc(defenderLabel(b))}</b></div>${guardPick(b)}
+        <div class="row"><button class="big ok" data-hit="1">${ic("check")}${esc(b.mate ? "المهاجمان" : b.who)} أسرع</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
         <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`
       : `<div class="phase def">${ic("bolt")} هجوم مرتد: ${esc(b.counter.by)} يهاجم ${esc(nameOf(b.counter.target))}</div>
         <p class="hint">سؤال سرعة واحد بينهما، والحكم فيه لصالح صاحب الهجمة المرتدة: إن سبق أو تعادلا أخذ المدينة.</p>
@@ -1171,7 +1179,7 @@ function refPanel() {
 
 function qView() {
   const list = bankList(G.week), i = Math.min(G.qi[G.week] || 0, Math.max(list.length - 1, 0)), q = list[i], b = G.battle;
-  const st = b ? `${esc(S.families[b.att].name)} تهاجم ${esc(nameOf(b.target))} • ${AR(b.progress)} من ${AR(b.need)}${phaseOf(b) === "counter" ? ` • ${ic("bolt")} هجوم مرتد: سؤال سرعة بين ${esc(b.counter.by)} و${esc(b.who)}` : phaseOf(b) === "race" ? ` • ⚡ سؤال سرعة: ${esc(b.who)} ضد ${esc(defenderLabel(b))}` : ` • يجيب ${b.who ? esc(b.who) : "المهاجم"} وحده`}` : `الدور: ${esc(famName(current()))} — لم تبدأ المعركة بعد`;
+  const st = b ? `${esc(S.families[b.att].name)} تهاجم ${esc(nameOf(b.target))} • ${AR(b.progress)} من ${AR(b.need)}${phaseOf(b) === "counter" ? ` • ${ic("bolt")} هجوم مرتد: سؤال سرعة بين ${esc(b.counter.by)} و${esc(b.who)}` : phaseOf(b) === "race" ? ` • ${ic("bolt")} سؤال سرعة: ${esc(atkName(b))} ضد ${esc(defenderLabel(b))}` : b.mate ? ` • يجيب ${esc(atkName(b))} معًا` : ` • يجيب ${b.who ? esc(b.who) : "المهاجم"} وحده`}` : `الدور: ${esc(famName(current()))} — لم تبدأ المعركة بعد`;
   return `<div class="panel" style="max-width:820px;margin-inline:auto">
     <div class="card"><div class="hint">${st}</div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><span class="tag">الأسبوع ${AR(G.week)} • ${AR(list.length ? i + 1 : 0)} من ${AR(list.length)}</span>${q && q.ch ? `<span class="tag">تحدٍّ</span>` : ""}</div>
@@ -1305,7 +1313,7 @@ function famGameView() {
   if (fSel && !attackersOf(q).includes(fSel)) fSel = "";
   const T = fSel ? targetsFor(q, fSel) : null; if (fTgt && (!T || !T.has(fTgt))) fTgt = "";
   let status;
-  if (b && b.att === q) status = `<div class="fstat on">${ic("swords")} ${b.auto ? "انتهى الوقت فاختير لكم عشوائيًا: " : "هجومكم جارٍ: "}<b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
+  if (b && b.att === q) status = `<div class="fstat on">${ic("swords")} ${b.auto ? "انتهى الوقت فاختير لكم عشوائيًا: " : "هجومكم جارٍ: "}<b>${esc(atkName(b))}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
   else if (b) status = `<div class="fstat">هجوم جارٍ لأسرة ${esc(S.families[b.att].name)} على ${esc(famLabel(b.target))}${b.def === q ? " — <b>أنتم المدافعون، استعدّوا لسؤال السرعة!</b>" : ""}</div>`;
   else if (myTurn) status = `<div class="fstat on">${ic("bell")} <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
