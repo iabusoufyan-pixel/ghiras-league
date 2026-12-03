@@ -99,6 +99,8 @@ h3.sub { margin: 10px 0 2px; font-size: 15px; color: var(--brown) }
 .mapbox { background: var(--sand-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0 }
 a.btn { display: inline-block; text-decoration: none; font-weight: 800; padding: 8px 16px; border-radius: 10px; background: var(--brown, #5a3d16); color: #fff }
 .timer { display: inline-block; font-size: .8em; font-weight: 900; background: #1f7a5a; color: #fff; border-radius: 99px; padding: 1px 12px; margin-inline-start: 8px; font-variant-numeric: tabular-nums }
+.tctl { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #f4efe2 } .tctl.run { background: #e5f4ec; font-weight: 800 }
+.tctl .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px } .tctl button { font-weight: 800 } .tctl .seg button.on { outline: 2px solid #1f7a5a }
 .timer.low { background: #d68910 } .timer.out { background: #c0392b }
 .req-card { border: 3px solid var(--c); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: #fffdf3 } .req-card p { margin: 4px 0 }
 .warn { color: #c0392b; font-weight: 700 } .ok-msg { color: #1f7a5a; font-weight: 800 }
@@ -556,7 +558,7 @@ function adj() { const A = {}; nodes().forEach(n => A[n.id] = new Set()); S.map.
 const edgeKind = (a, b) => { const x = byId(a), y = byId(b); return x && y && x.fam >= 0 && y.fam >= 0 && x.fam !== y.fam ? "front" : "road"; };
 function freshGame(week = 1, season = { 1: null, 2: null, 3: null, 4: null }) {
   const owners = {}; nodes().forEach(n => owners[n.id] = n.fam);
-  const g = { week, round: 1, turn: 0, owners, protected: [], battle: null, log: [], season, qi: { 1: 0, 2: 0, 3: 0, 4: 0 }, showAns: false, rev: 0, done: { 0: [], 1: [], 2: [], 3: [] }, pre: "", turnAt: nowS() };
+  const g = { week, round: 1, turn: 0, owners, protected: [], battle: null, log: [], season, qi: { 1: 0, 2: 0, 3: 0, 4: 0 }, showAns: false, rev: 0, done: { 0: [], 1: [], 2: [], 3: [] }, pre: "", turnAt: 0 };
   g.order = orderFor(g); return g;
 }
 const own = (g, id) => (g.owners[id] ?? (byId(id) ? byId(id).fam : -1));
@@ -616,12 +618,13 @@ function addLog(t) { G.log.unshift(`ج${AR(G.round)}: ${t}`); G.log = G.log.slic
 
 /* ───── منطق اللعب ───── */
 const current = () => G.order[G.turn];
-// مهلة الدور: دقيقة تبدأ مع كل دور، بوقت الخادم حتى تتفق الأجهزة
-const TURN_MS = 60 * 1000;
+// مهلة الدور: يبدأها الحكم بأمره (نصف دقيقة أو دقيقة أو دقيقة ونصف)، بوقت الخادم حتى تتفق الأجهزة
+const DURS = [[30000, "نصف دقيقة"], [60000, "دقيقة"], [90000, "دقيقة ونصف"]];
+const turnMs = () => G.turnMs || 60000;
 function nowS() { return Date.now() + ((window.OASIS && window.OASIS.skew) || 0); }
 const tkOf = g => `${g.week}-${g.round}-${g.turn}-${g.order[g.turn]}`;
-const leftMs = () => (G.turnAt && !G.battle ? Math.max(0, TURN_MS - (nowS() - G.turnAt)) : null);
-const timerTxt = () => { const l = leftMs(); if (l == null) return ""; if (!l) return "⏱ انتهت الدقيقة"; const sec = Math.ceil(l / 1000); return `⏱ ${AR(Math.floor(sec / 60))}:${AR(String(sec % 60).padStart(2, "0"))}`; };
+const leftMs = () => (G.turnAt && !G.battle ? Math.max(0, turnMs() - (nowS() - G.turnAt)) : null);
+const timerTxt = () => { const l = leftMs(); if (l == null) return ""; if (!l) return "⏱ انتهى الوقت"; const sec = Math.ceil(l / 1000); return `⏱ ${AR(Math.floor(sec / 60))}:${AR(String(sec % 60).padStart(2, "0"))}`; };
 const timerHTML = () => G.turnAt && !G.battle ? `<span class="timer${leftMs() === 0 ? " out" : leftMs() < 15000 ? " low" : ""}" data-timer>${timerTxt()}</span>` : "";
 let wasOut = null, gMissing = false;
 setInterval(() => {
@@ -711,6 +714,11 @@ function reqApprove() {
   commit(() => { G.pre = r.att; G.battle = mkBattle(r.target); picked = null; });
 }
 function reqReject() { const q = current(), r = reqOf(q); if (!r) return; if (window.OASIS) { window.OASIS.reqs[q] = { ...r, st: "rejected" }; window.OASIS.reqSet(q, "rejected"); } render(); }
+function tctl() {
+  const starts = DURS.map(([ms, t]) => `<button data-tstart="${ms}" class="${ms === turnMs() ? "on" : ""}">▶ ${t}</button>`).join("");
+  if (G.turnAt && leftMs() > 0) return `<div class="tctl run">⏱ وقت الأسرة يجري <button id="timerStop">⏹ إيقاف</button></div>`;
+  return `<div class="tctl">${G.turnAt ? `<p class="warn">انتهى الوقت: اختر عنهم، أو أعطهم وقتًا جديدًا</p>` : `<b>⏱ ابدأ وقت الأسرة:</b>`}<div class="seg">${starts}</div></div>`;
+}
 function reqCard(q) {
   const r = reqOf(q), fam = S.families[q];
   if (!r || r.st !== "sent") return "";
@@ -742,7 +750,7 @@ function defended(ok) { commit(() => { const b = G.battle; if (ok) { addLog(`${S
 function endTurnInner() {
   const b = G.battle;
   if (b && b.who) { const d = doneOf(b.att); if (!d.includes(b.who)) d.push(b.who); if (attackersOf(b.att).every((a, i) => d.includes(a) || (i === 0 && captive(b.att)))) { G.done[b.att] = []; addLog(`أسرة ${S.families[b.att].name} أتمّت دورة الهجوم، تبدأ دورة جديدة`); } }
-  G.pre = ""; G.battle = null; G.turn++; if (G.turn >= 4) { G.round++; G.turn = 0; G.protected = []; G.order = orderFor(G); } G.turnAt = nowS(); }
+  G.pre = ""; G.battle = null; G.turn++; if (G.turn >= 4) { G.round++; G.turn = 0; G.protected = []; G.order = orderFor(G); } G.turnAt = 0; }
 function ranking() {
   const sc = [0, 1, 2, 3].map(f => ({ f, s: scoreOf(G, f) })).sort((a, b) => b.s - a.s);
   let rank = 0; return sc.map((x, i) => { if (i === 0 || x.s < sc[i - 1].s) rank = i; return { ...x, rank }; });
@@ -869,7 +877,7 @@ function refPanel() {
   if (!b) {
     const none = countOf(G, f) === 0;
     battle = `<div class="card"><h2>الدور الآن ${timerHTML()}</h2><div class="turn"><span class="dot" style="background:${fam.color}"></span><b>${esc(famName(f))}</b></div>
-      ${reqCard(f)}${leftMs() === 0 ? `<p class="warn">انتهت الدقيقة: اختر عنهم، أو <button id="timerReset" class="link">أعطهم دقيقة جديدة</button></p>` : !G.turnAt ? `<p class="hint"><button id="timerReset" class="link">⏱ ابدأ مهلة الدقيقة</button></p>` : ""}
+      ${reqCard(f)}${tctl()}
       <h3 class="sub">١) من يهاجم؟ <small class="hint">(أو تختاره الأسرة من رابطها)</small></h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
         const cap = i === 0 && captive(f);
         return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
@@ -1025,7 +1033,7 @@ function famGameView() {
   let status;
   if (b && b.att === q) status = `<div class="fstat on">⚔️ هجومكم جارٍ: <b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
   else if (b) status = `<div class="fstat">هجوم جارٍ لأسرة ${esc(S.families[b.att].name)} على ${esc(famLabel(b.target))}${b.def === q ? " — <b>أنتم المدافعون، استعدّوا لسؤال السرعة!</b>" : ""}</div>`;
-  else if (myTurn) status = `<div class="fstat on">🔔 <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم قبل نهاية الدقيقة</small></div>`;
+  else if (myTurn) status = `<div class="fstat on">🔔 <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
   const atk = attackersOf(q).map((a, i) => { const done = doneOf(q).includes(a), cap = i === 0 && captive(q), home = homeOf(q, a), n = targetsFor(q, a).size;
     return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") + " • " + AR(n) + " هدف"}</small></button>`; }).join("");
@@ -1038,7 +1046,7 @@ function famGameView() {
     <div class="card"><h2 style="color:${fam.color}">أسرة ${esc(fam.name)}</h2>${status}</div>
     <div class="card"><h3 class="sub">١) من يهاجم؟</h3><div class="atk">${atk}</div>
       <h3 class="sub">٢) الهدف</h3>${pick}
-      <div class="row"><button class="big ok" id="fSend" ${can ? "" : "disabled"}>${myTurn ? (out ? "انتهت الدقيقة" : sent ? "أُرسل ✔" : "إرسال للحكم") : "ليس دوركم بعد"}</button></div>${rs}<p class="hint" aria-live="polite">${esc(fMsg)}</p></div>
+      <div class="row"><button class="big ok" id="fSend" ${can ? "" : "disabled"}>${myTurn ? (out ? "انتهى الوقت" : sent ? "أُرسل ✔" : "إرسال للحكم") : "ليس دوركم بعد"}</button></div>${rs}<p class="hint" aria-live="polite">${esc(fMsg)}</p></div>
     <div class="card"><h2>النتيجة</h2>${scoreTable()}</div></div></div>`;
 }
 async function famSend() {
@@ -1209,7 +1217,8 @@ app.addEventListener("click", e => {
   else if (id === "redo") redoTo(1);
   else if (id === "reqOk") reqApprove();
   else if (id === "reqNo") reqReject();
-  else if (id === "timerReset") commit(() => { G.turnAt = nowS(); });
+  else if (id === "timerStop") commit(() => { G.turnAt = 0; });
+  else if (t.dataset.tstart) commit(() => { G.turnMs = +t.dataset.tstart; G.turnAt = nowS(); });
   else if (t.dataset.undo) undoTo(+t.dataset.undo);
   else if (t.dataset.redo) redoTo(+t.dataset.redo);
   else if (id === "edit") { editMode = !editMode; picked = null; render(); }

@@ -7,7 +7,7 @@
 // POST /api/oasis {token, action:"keys", reset?}     → روابط الأسر الأربع (للجنة)
 // POST /api/oasis {token, action:"plans"}            → توزيعات الأسر كلها (للجنة)
 // POST /api/oasis {token, action:"lock", locked}     → قفل التوزيع أو فتحه (للجنة)
-// POST /api/oasis {action:"req", key, att, target, tk} → طلب الأسرة في دورها: المهاجم والهدف (خلال مهلة الدور)
+// POST /api/oasis {action:"req", key, att, target, tk} → طلب الأسرة في دورها: المهاجم والهدف (خلال الوقت إن بدأه الحكم)
 // POST /api/oasis {token, action:"reqSet", q, st}     → الحكم يعتمد الطلب أو يرفضه
 
 import crypto from "node:crypto";
@@ -92,7 +92,8 @@ export default async function handler(req, res) {
       const g = parse(gRaw);
       if (!g || !g.order || g.order[g.turn] !== f) return res.status(409).json({ error: "ليس دوركم الآن" });
       if (g.battle) return res.status(409).json({ error: "هناك هجوم جارٍ الآن" });
-      if (g.turnAt && Date.now() - g.turnAt > TURN_MS + GRACE_MS) return res.status(410).json({ error: "انتهت الدقيقة، يختار الحكم عنكم" });
+      const ms = [30000, 60000, 90000].includes(g.turnMs) ? g.turnMs : TURN_MS;
+      if (g.turnAt && Date.now() - g.turnAt > ms + GRACE_MS) return res.status(410).json({ error: "انتهى الوقت، يختار الحكم عنكم" });
       await redis(["SET", reqKey(f), JSON.stringify({ att, target, tk, st: "sent", t: Date.now() })]);
       await redis(["INCR", KEY.v]);
       return res.status(200).json({ ok: true });
