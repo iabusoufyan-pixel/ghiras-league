@@ -100,8 +100,7 @@ export default async function handler(req, res) {
       const { att, target, tk } = body;
       if (typeof att !== "string" || !att || att.length > 60 || typeof target !== "string" || !/^[A-Za-z0-9_]{1,20}$/.test(target) || typeof tk !== "string" || tk.length > 40)
         return res.status(400).json({ error: "طلب غير صالح" });
-      const [gRaw, lock] = await redis(["MGET", KEY.g, KEY.lock]);
-      if (lock !== "1") return res.status(409).json({ error: "لم تبدأ اللعبة بعد" });
+      const gRaw = await redis(["GET", KEY.g]);
       const g = parse(gRaw);
       if (!g || !g.order || g.order[g.turn] !== f) return res.status(409).json({ error: "ليس دوركم الآن" });
       if (g.battle) return res.status(409).json({ error: "هناك هجوم جارٍ الآن" });
@@ -134,6 +133,7 @@ export default async function handler(req, res) {
     }
     if (body.action === "lock") {
       await redis(["SET", KEY.lock, body.locked ? "1" : "0"]);
+      await redis(["INCR", KEY.v]);
       return res.status(200).json({ ok: true, locked: !!body.locked });
     }
 

@@ -908,7 +908,7 @@ function refPanel() {
   if (!b) {
     const none = countOf(G, f) === 0;
     battle = `<div class="card"><h2>الدور الآن ${timerHTML()}</h2><div class="turn"><span class="dot" style="background:${fam.color}"></span><b>${esc(famName(f))}</b></div>
-      ${reqCard(f)}${tctl()}
+      ${window.OASIS && window.OASIS.locked === false ? `<p class="warn">⚠️ توزيع الأسر لم يُقفل بعد، فمواقع الأفراد قد لا تطابق ما اختارته الأسر. <button id="lockNow" class="link">طبّق التوزيعات واقفلها الآن</button></p>` : ""}${reqCard(f)}${tctl()}
       <h3 class="sub">١) من يهاجم؟ <small class="hint">(أو تختاره الأسرة من رابطها)</small></h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
         const cap = i === 0 && captive(f);
         return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
@@ -1079,7 +1079,10 @@ const famTabs = () => `<div class="ftabs" role="tablist"><button role="tab" data
 // في رابط الأسرة تُخفى أسماء أفراد الأسر الأخرى (المدن والقلاع)، وتبقى أسماء الآبار وقلعة الواحة الكبرى
 const famHide = n => n.fam >= 0 && n.fam !== PQ;
 const famLabel = id => { const n = byId(id); if (!n) return ""; if (!famHide(n)) return n.name; const f = S.families[n.fam].name; return n.kind === "capital" ? `قلعة ${f}` : `مدينة من ${f}${n.front === true ? " (أمامية)" : n.front === false ? " (خلفية)" : ""}`; };
-const famGame = () => FAMKEY && PQ >= 0 && (window.OASIS && window.OASIS.locked !== undefined ? window.OASIS.locked : planLocked);
+// تُعدّ اللعبة بدأت إذا قُفل التوزيع أو بدأ اللعب فعلًا (وقت أو هجوم أو سجل)، حتى لو نسي الحكم القفل
+const gameOn = () => !!G && !!(G.turnAt || G.battle || G.pre || (G.log && G.log.length) || G.round > 1 || G.turn > 0 || Object.values(G.done || {}).some(a => a && a.length));
+const isLocked = () => (window.OASIS && window.OASIS.locked !== undefined ? window.OASIS.locked : planLocked);
+const famGame = () => FAMKEY && PQ >= 0 && (isLocked() || gameOn());
 function famGameView() {
   // قبل بدء اللعبة تُحسب الأهداف على توزيع الأسرة الذي تعدّه الآن (للعرض عندها فقط)
   if (!famGame()) { const pl = plan || srvPlan; if (pl) nodes().forEach(n => { if (n.fam === PQ && n.kind === "city" && pl[n.id]) n.name = pl[n.id]; }); }
@@ -1274,6 +1277,7 @@ app.addEventListener("click", e => {
   else if (id === "undo") undoTo(1);
   else if (id === "redo") redoTo(1);
   else if (id === "reqOk") reqApprove();
+  else if (id === "lockNow") { if (window.OASIS && OASIS.token()) plansApply().then(() => { if (window.OASIS) window.OASIS.locked = true; render(); }); else needLogin(); }
   else if (id === "reqNo") reqReject();
   else if (id === "timerStop") commit(() => { G.turnAt = 0; });
   else if (t.dataset.tstart) commit(() => { G.turnMs = +t.dataset.tstart; G.turnAt = nowS(); });
