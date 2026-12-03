@@ -9,6 +9,8 @@
 // POST /api/oasis {token, action:"lock", locked}     → قفل التوزيع أو فتحه (للجنة)
 // POST /api/oasis {action:"req", key, att, target, tk} → طلب الأسرة في دورها: المهاجم والهدف (خلال الوقت إن بدأه الحكم)
 // POST /api/oasis {token, action:"reqSet", q, st}     → الحكم يعتمد الطلب أو يرفضه
+// POST /api/oasis {action:"line", key, line}          → تشكيلة الأسرة: {cityId:"f"|"r"} (حين تفتحها اللجنة)
+// POST /api/oasis {token, action:"lineOpen", open}    → فتح التشكيلة للأسر أو قفلها (للجنة)
 // POST /api/oasis {action:"draft", key, att, target, dev} → اختيار الأسرة قبل الإرسال، يتزامن بين أجهزة الأسرة
 
 import crypto from "node:crypto";
@@ -19,8 +21,8 @@ const PIN = process.env.COMMITTEE_PIN || "";
 const MAX_BYTES = 400 * 1024;
 const P = "ghiras:oasis:";
 // v: يزيد مع كل تغيير (للاستطلاع)، وgv/sv: نسخة حالة اللعبة والإعدادات لمنع كتابة جهاز فوق تعديل جهاز آخر
-const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock", gv: P + "gv", sv: P + "sv" };
-const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`, draftKey = (q) => `${P}draft:${q}`;
+const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock", gv: P + "gv", sv: P + "sv", lineOpen: P + "lineOpen" };
+const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`, draftKey = (q) => `${P}draft:${q}`, lineKey = (q) => `${P}line:${q}`;
 const TURN_MS = 60 * 1000, GRACE_MS = 4000;
 const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
 
@@ -40,6 +42,11 @@ function validPlan(p) {
   return e.length <= 30 && e.every(([k, v]) => /^[A-Za-z0-9_]{1,20}$/.test(k) && typeof v === "string" && v.length <= 60);
 }
 
+function validLine(l) {
+  if (!l || typeof l !== "object" || Array.isArray(l)) return false;
+  const e = Object.entries(l);
+  return e.length >= 2 && e.length <= 20 && e.every(([k, v]) => /^[A-Za-z0-9_]{1,20}$/.test(k) && (v === "f" || v === "r")) && e.some(([, v]) => v === "f") && e.some(([, v]) => v === "r");
+}
 async function readBody(req) {
   if (req.body && typeof req.body === "object") return req.body;
   if (typeof req.body === "string") return JSON.parse(req.body || "{}");
@@ -57,15 +64,15 @@ export default async function handler(req, res) {
       if (q.fam != null) {
         const f = await famOf(String(q.fam));
         if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
-        const [plan, locked, draft] = await redis(["MGET", planKey(f), KEY.lock, draftKey(f)]);
-        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1", draft: parse(draft) });
+        const [plan, locked, draft, line, lo] = await redis(["MGET", planKey(f), KEY.lock, draftKey(f), lineKey(f), KEY.lineOpen]);
+        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1", draft: parse(draft), line: parse(line), lo: lo === "1" });
       }
       if (q.since != null && q.since !== "") {
         const v = Number((await redis(["GET", KEY.v])) || 0);
         if (v === Number(q.since)) return res.status(200).json({ same: true, v, now: Date.now() });
       }
-      const [g, s, v, lock, gv, sv, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, KEY.gv, KEY.sv, reqKey(0), reqKey(1), reqKey(2), reqKey(3)]);
-      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, gv: Number(gv || 0), sv: Number(sv || 0), l: lock === "1", r: r.map(parse), now: Date.now() });
+      const [g, s, v, lock, gv, sv, lo, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, KEY.gv, KEY.sv, KEY.lineOpen, reqKey(0), reqKey(1), reqKey(2), reqKey(3), lineKey(0), lineKey(1), lineKey(2), lineKey(3)]);
+      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, gv: Number(gv || 0), sv: Number(sv || 0), l: lock === "1", r: r.slice(0, 4).map(parse), ln: r.slice(4, 8).map(parse), lo: lo === "1", now: Date.now() });
     }
     if (req.method !== "POST") {
       res.setHeader("Allow", "GET, POST");
@@ -83,6 +90,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    if (body.action === "line") {
+      const f = await famOf(body.key);
+      if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
+      if ((await redis(["GET", KEY.lineOpen])) !== "1") return res.status(423).json({ error: "التشكيلة مقفلة الآن، تفتحها اللجنة" });
+      if (!validLine(body.line)) return res.status(400).json({ error: "تشكيلة غير صالحة: لا بد من فرد في الأمام وفرد في الخلف على الأقل" });
+      await redis(["SET", lineKey(f), JSON.stringify(body.line)]);
+      await redis(["INCR", KEY.v]);
+      return res.status(200).json({ ok: true });
+    }
     if (body.action === "draft") {
       const f = await famOf(body.key);
       if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
@@ -130,6 +146,11 @@ export default async function handler(req, res) {
     if (body.action === "plans") {
       const r = await redis(["MGET", planKey(0), planKey(1), planKey(2), planKey(3), KEY.lock]);
       return res.status(200).json({ plans: r.slice(0, 4).map((p) => (p ? JSON.parse(p) : null)), locked: r[4] === "1" });
+    }
+    if (body.action === "lineOpen") {
+      await redis(["SET", KEY.lineOpen, body.open ? "1" : "0"]);
+      await redis(["INCR", KEY.v]);
+      return res.status(200).json({ ok: true, open: !!body.open });
     }
     if (body.action === "lock") {
       await redis(["SET", KEY.lock, body.locked ? "1" : "0"]);

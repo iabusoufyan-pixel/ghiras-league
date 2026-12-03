@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="f97d23a13998";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="277c5a1c7809";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -20,10 +20,11 @@ if (!window.claude) (function () {
     committee: (body) => post("/api/oasis", { ...body, token: token() }),
     async famGet(key) { const r = await fetch("/api/oasis?fam=" + encodeURIComponent(key), { cache: "no-store" }); let j = {}; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; },
     famSave: (key, plan) => post("/api/oasis", { action: "plan", key, plan }),
+    famLine: (key, line) => post("/api/oasis", { action: "line", key, line }),
     famDraft: (key, body) => post("/api/oasis", { action: "draft", key, ...body }),
     famReq: (key, body) => post("/api/oasis", { action: "req", key, ...body }),
     reqSet: (q, st) => post("/api/oasis", { action: "reqSet", q, st, token: token() }),
-    skew: 0, reqs: [null, null, null, null], locked: undefined, onReqs: null, onStatus: null, pollNow: () => poll(false),
+    skew: 0, reqs: [null, null, null, null], lines: [null, null, null, null], lineOpen: false, locked: undefined, onReqs: null, onStatus: null, pollNow: () => poll(false),
   };
   const emit = (path, raw, nb) => { const snap = { exists: raw != null, base: nb, data: () => ({ data: raw }) }; subs[path].forEach(([cb]) => { try { cb(snap); } catch (e) { console.error(e); } }); };
   async function poll(first) {
@@ -36,8 +37,8 @@ if (!window.claude) (function () {
       if (fails) { fails = 0; if (window.OASIS.onStatus) window.OASIS.onStatus(true); }
       if (!j.same && !(ver != null && j.v < ver)) {
         ver = j.v;
-        const rs = JSON.stringify([j.r || null, j.l]);
-        if (rs !== lastR) { lastR = rs; window.OASIS.reqs = j.r || [null, null, null, null]; window.OASIS.locked = !!j.l; if (window.OASIS.onReqs) try { window.OASIS.onReqs(); } catch (e) { console.error(e); } }
+        const rs = JSON.stringify([j.r || null, j.l, j.ln || null, j.lo]);
+        if (rs !== lastR) { lastR = rs; window.OASIS.reqs = j.r || [null, null, null, null]; window.OASIS.locked = !!j.l; window.OASIS.lines = j.ln || [null, null, null, null]; window.OASIS.lineOpen = !!j.lo; if (window.OASIS.onReqs) try { window.OASIS.onReqs(); } catch (e) { console.error(e); } }
         for (const path in KEY) {
           const k = KEY[path], nb = j[k + "v"];
           // لا نطبّق نسخة أقدم مما كتبه هذا الجهاز للتو (طلب كان في الطريق قبل الحفظ)
@@ -202,6 +203,9 @@ td.n { text-align: right; font-weight: 800 }
 .qcard { font-size: 26px; font-weight: 800; line-height: 1.6; min-height: 120px }
 .qcard.ch { color: var(--brown) }
 .qcard.sm { font-size: 21px; min-height: 0 }
+.lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px }
+.lrow { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "i n" "i h"; align-items: center; column-gap: 8px; text-align: start; padding: 6px 10px }
+.lrow svg { grid-area: i } .lrow b { grid-area: n } .lrow .hint { grid-area: h; margin: 0; font-size: 13px }
 .qcard .opt { display: block; font-weight: 700; margin-top: 4px } .qcard .opt b, .scr-q-t .opt b { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--gold, #b88a2e); color: #fff; margin-inline-end: 6px; font-size: .8em }
 .ans-priv { background: #eef5ea; border: 1px dashed var(--ok); border-radius: 10px; padding: 8px 12px; font-weight: 800; color: var(--ok) } .ans-priv small { color: var(--muted); font-weight: 700 }
 .qbox.ch { border-color: var(--gold, #b88a2e) }
@@ -779,8 +783,12 @@ function homeOf(q, who) {
 // الأهداف الموزونة (الخريطة المرتّبة): كل فرد له مدينة مقابلة في كل أسرة، ومن في الصف الأمامي له مدينتان من كل أسرة،
 // والقائد يهاجم القلاع، والواحات المحايدة للجميع، ومن خسر مدينته يستطيع استعادتها
 // الممرات: خلف كل مدينة خلفية مدينة أمامية (الأقرب إليها من أسرتها). من احتلّ الأمامية والخلفية في ممر واحد فتح طريق القلعة
-function laneFront(r, ns = nodes()) { if (!r || r.kind !== "city" || r.front) return null; let b = null, bd = 1e12; ns.forEach(n => { if (n.kind === "city" && n.fam === r.fam && n.front) { const d = (n.x - r.x) ** 2 + (n.y - r.y) ** 2; if (d < bd) { bd = d; b = n; } } }); return b; }
-function openLanes(q, e, g = G, ns = nodes()) { const ow = id => (g.owners[id] ?? (ns.find(n => n.id === id) || {}).fam); return ns.filter(r => r.kind === "city" && r.fam === e && !r.front).map(r => [laneFront(r, ns), r]).filter(([f, r]) => f && ow(f.id) === q && ow(r.id) === q); }
+// التشكيلة: الأسرة تحدد من في الخط الأمامي ومن في الخلفي (حين تفتحها اللجنة)، وإلا فالأصل حسب موضع المدينة
+function FR(n) { if (!n || n.kind !== "city" || n.front === undefined) return n ? n.front : undefined; const L = window.OASIS && window.OASIS.lines && window.OASIS.lines[n.fam]; return L && L[n.id] ? L[n.id] === "f" : !!n.front; }
+function lineOf(q) { const o = {}; nodes().filter(n => n.kind === "city" && n.fam === q).forEach(n => o[n.id] = FR(n) ? "f" : "r"); return o; }
+const lineCount = q => { const l = Object.values(lineOf(q)); return [l.filter(x => x === "f").length, l.filter(x => x === "r").length]; };
+function laneFront(r, ns = nodes()) { if (!r || r.kind !== "city" || FR(r)) return null; let b = null, bd = 1e12; ns.forEach(n => { if (n.kind === "city" && n.fam === r.fam && FR(n)) { const d = (n.x - r.x) ** 2 + (n.y - r.y) ** 2; if (d < bd) { bd = d; b = n; } } }); return b; }
+function openLanes(q, e, g = G, ns = nodes()) { const ow = id => (g.owners[id] ?? (ns.find(n => n.id === id) || {}).fam); return ns.filter(r => r.kind === "city" && r.fam === e && !FR(r)).map(r => [laneFront(r, ns), r]).filter(([f, r]) => f && ow(f.id) === q && ow(r.id) === q); }
 function slotTargets(q, who) {
   const f = S.families[q], t = new Set(), F = S.map.front || 4, ok = n => n && own(G, n.id) !== q && !G.protected.includes(n.id);
   const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -788,19 +796,18 @@ function slotTargets(q, who) {
   const memberT = me => {
     const r = new Set(); if (!me) return r;
     if (ok(me)) r.add(me.id); // يستعيد مدينته
-    if (me.front) { // المهاجمون (الصف الأمامي): أقرب مدينتين من كل أسرة، والمدينة الخلفية خلف أي مدينة أمامية احتلّوها (الاختراق)
-      for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, 2).forEach(n => r.add(n.id));
-      nodes().forEach(n => { const f = laneFront(n); if (f && n.fam !== q && ok(n) && own(G, f.id) === q) r.add(n.id); });
+    if (FR(me)) { // المهاجمون (الخط الأمامي): أي مدينة من مدن الأسر الأخرى
+      nodes().filter(n => n.kind === "city" && n.fam !== q && n.fam >= 0 && ok(n)).forEach(n => r.add(n.id));
     } else nodes().filter(n => n.well && ok(n)).forEach(w => r.add(w.id)); // الحرّاس (الصف الخلفي): جميع الآبار
     // إن لم يبق للحارس بئر يهاجمه (كلها لأسرته) هاجم أقرب مدينة من كل أسرة، حتى لا يتعطل دوره
-    if (!me.front && !nodes().some(n => n.well && ok(n))) for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, 1).forEach(n => r.add(n.id));
+    if (!FR(me) && !nodes().some(n => n.well && ok(n))) for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, 1).forEach(n => r.add(n.id));
     return r;
   };
   if (leader) nodes().filter(n => n.kind === "city" && n.fam === q).forEach(me => memberT(me).forEach(id => t.add(id)));
   else memberT(nodes().find(n => n.kind === "city" && n.fam === q && n.name === who)).forEach(id => t.add(id));
   // الحصار: قلعة الأسرة لأي فرد إذا فتحت أسرتُه ممرًا إليها (أمامية + الخلفية خلفها)،
   // وقلعة الواحة الكبرى للحرّاس والقائد إذا ملكت الأسرة بئرين، والأفراد يستعيدون قلعتهم إذا سقطت ليفكّوا أسر قائدهم
-  const me0 = nodes().find(n => n.kind === "city" && n.fam === q && n.name === who), guard = leader || (me0 && !me0.front);
+  const me0 = nodes().find(n => n.kind === "city" && n.fam === q && n.name === who), guard = leader || (me0 && !FR(me0));
   nodes().forEach(n => {
     if (n.kind !== "capital" || !ok(n)) return;
     if (n.fam === q) { t.add(n.id); return; }
@@ -841,7 +848,7 @@ const cityOfMember = (fam, who) => homeOf(fam, who);
 // الحرّاس المتاحون للدفاع: أفراد الصف الخلفي للأسرة المدافعة ما دامت مدنهم لها، والدفاع البديل للمدن الأمامية فقط
 const guardsFor = b => { const n = byId(b.target); if (!n || b.def < 0) return [];
   if (n.kind === "capital") return membersOf(S.families[b.def]).filter(m => !isAbsent(m)); // مدافع القلعة مع القائد: أي فرد حاضر
-  if (n.kind !== "city" || !n.front || n.fam !== b.def) return []; return nodes().filter(c => c.kind === "city" && c.fam === b.def && !c.front && own(G, c.id) === b.def && membersOf(S.families[b.def]).includes(c.name) && !isAbsent(c.name)).map(c => c.name); };
+  if (n.kind !== "city" || !FR(n) || n.fam !== b.def) return []; return nodes().filter(c => c.kind === "city" && c.fam === b.def && !FR(c) && own(G, c.id) === b.def && membersOf(S.families[b.def]).includes(c.name) && !isAbsent(c.name)).map(c => c.name); };
 function guardPick(b) {
   const gs = guardsFor(b); if (!gs.length) return "";
   const tn = byId(b.target);
@@ -995,6 +1002,9 @@ function voronoiCells(ns) {
 function tint(hex, a) { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); return "#" + c.map(v => Math.round(v + (255 - v) * (1 - a)).toString(16).padStart(2, "0")).join(""); }
 function shade(hex, a) { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); return "#" + c.map(v => Math.round(v * (1 - a)).toString(16).padStart(2, "0")).join(""); }
 
+// شارة الخط: رمح أحمر للأمامي (المهاجمين)، ودرع أزرق للخلفي (الحرّاس)
+const lineBadge = f => f ? `<circle r="14" fill="#a8321f" stroke="#fff" stroke-width="3"/><path d="M0 -9 L5 -2 H1.8 V9 H-1.8 V-2 H-5 Z" fill="#fff"/>`
+  : `<circle r="14" fill="#24466b" stroke="#fff" stroke-width="3"/><path d="M0 -8 L7 -5 V0 C7 5 3.5 7.5 0 9 C-3.5 7.5 -7 5 -7 0 V-5 Z" fill="#fff"/>`;
 function mapSVG(opt = {}) {
   const T = THEMES[opt.theme || S.theme] || THEMES.sand, M = opt.map || S.map, g = opt.game || G, mini = !!opt.mini, editing = !!opt.edit;
   const ownOf = id => g ? (g.owners[id] ?? (M.nodes.find(n => n.id === id) || {}).fam) : (M.nodes.find(n => n.id === id) || {}).fam;
@@ -1118,9 +1128,11 @@ function mapSVG(opt = {}) {
       opt.home === n.id ? `<circle cx="${x}" cy="${y}" r="${r + 11}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="6"/>` :
       opt.hl && opt.hl.has(n.id) ? `<circle cx="${x}" cy="${y}" r="${r + 22}" fill="#fff6a8" opacity=".9"/><circle class="pulse" cx="${x}" cy="${y}" r="${r + 14}" fill="none" stroke="#1f9d55" stroke-width="8"/>` : "";
     const dim = (opt.hl && !opt.hl.has(n.id) && opt.home !== n.id) || (SPOT && !SPOT.has(n.id));
+    const lf = n.kind === "city" && M.layout === "clean" && !mini && !n.hide ? FR(n) : undefined;
+    const roleMark = lf === undefined ? "" : `<g transform="translate(${x + r * .95} ${y - r * .85})" pointer-events="none">${lineBadge(lf)}</g>`;
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
-    o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${ring}${shape}` +
+    o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${ring}${shape}${roleMark}` +
       (prot ? glyph("shield", x + r * .75, y - r * .75, 34, "#3f6b3a") : "") +
       (mini || n.hide || opt.noNames || (opt.hideName && opt.hideName(n)) ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
@@ -1130,6 +1142,7 @@ function mapSVG(opt = {}) {
     o.push(`<path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="#fffaf0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".85" pointer-events="none"/><path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 9" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
   });
   M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">أسرة ${esc(S.families[q].name)}</text>`));
+  if (!mini && M.layout === "clean") o.push(`<g transform="translate(46 ${H - 34})" font-size="17" font-weight="800" fill="${INK}"><rect x="-30" y="-24" width="250" height="44" rx="22" fill="#fffaf0" opacity=".92" stroke="${INK}" stroke-width="1.5"/><g transform="translate(-8 -2)">${lineBadge(true)}</g><text x="8" y="4">خط أمامي</text><g transform="translate(108 -2)">${lineBadge(false)}</g><text x="124" y="4">خط خلفي</text></g>`);
   if (!mini) o.push(`<rect x="${CX - 210}" y="12" width="420" height="64" rx="18" fill="${T.title}"/><text x="${CX}" y="54" text-anchor="middle" font-size="30" font-weight="900" fill="${T.titleInk}">خريطة الواحات</text>`);
   o.push("</svg>");
   return o.join("");
@@ -1177,7 +1190,7 @@ function refPanel() {
       ${window.OASIS && window.OASIS.locked === false ? `<p class="warn">${ic("warn")} توزيع الأسر لم يُقفل بعد، فمواقع الأفراد قد لا تطابق ما اختارته الأسر. <button id="lockNow" class="link">طبّق التوزيعات واقفلها الآن</button></p>` : ""}${reqCard(f)}${tctl()}
       <h3 class="sub">١) من يهاجم؟ <small class="hint">(أو تختاره الأسرة من رابطها)</small></h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
         const cap = i === 0 && captive(f);
-        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "مهاجم • صف أمامي" : "حارس • صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف` + (isAbsent(a) ? " • غائب: ينوب عنه فرد" : "")}</small></button>`; }).join("")}</div>
+        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : FR(byId(home)) ? "مهاجم • صف أمامي" : "حارس • صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف` + (isAbsent(a) ? " • غائب: ينوب عنه فرد" : "")}</small></button>`; }).join("")}</div>
       <p class="hint">لا يهاجم أحد مرتين حتى يهاجم الجميع (القائد معهم). ${AR(doneOf(f).length)} من ${AR(attackersOf(f).length)} هاجموا في هذه الدورة.</p>
       ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} مضيئة بدائرة خضراء، وغير المتاح مظلّل${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: ${S.map.layout === "clean" ? `بئر ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)} • قلعة الواحة ٤` : `واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}`}.</p>` : ""}
       ${none ? `<div class="banner">هذه الأسرة خسرت كل مواقعها: فعّل «تعديل المالك» وأعطها أقرب واحة محايدة خالية.</div>` : ""}
@@ -1218,6 +1231,9 @@ function refPanel() {
   <div class="card"><h2>الجولة ${AR(G.round)}</h2><div class="hint">ترتيب الأدوار (الأقل مواقع أولًا): ${order}</div>
     <div class="row" style="margin-top:8px"><button id="edit" aria-pressed="${editMode}">${editMode ? "إنهاء تعديل المالك" : "تعديل المالك"}</button></div>
     ${editMode ? `<p class="hint">اضغط موقعًا في الخريطة ثم اختر مالكه.</p>${picked && !picked.why ? `<div><b>${esc(nameOf(picked.id))}</b><div class="owners">${[-1, 0, 1, 2, 3].map(f2 => `<button data-own="${f2}"><span class="dot" style="background:${f2 < 0 ? "#b08a3e" : S.families[f2].color}"></span>${f2 < 0 ? "محايد" : esc(S.families[f2].name)}</button>`).join("")}</div></div>` : ""}` : ""}</div>
+  ${S.map.layout === "clean" ? `<div class="card"><h2>التشكيلة</h2><p class="hint">كل أسرة تحدد من رابطها من في الخط الأمامي ومن في الخلفي، ما دامت التشكيلة مفتوحة.</p>
+    <p>${[0, 1, 2, 3].map(q => { const [a, b] = lineCount(q); return `<span class="tag" style="border-color:${S.families[q].color}">${esc(S.families[q].name)}: أمامي ${AR(a)} • خلفي ${AR(b)}</span>`; }).join(" ")}</p>
+    <div class="row"><button id="lineToggle" class="${window.OASIS && window.OASIS.lineOpen ? "bad" : "ok"}">${window.OASIS && window.OASIS.lineOpen ? "قفل التشكيلة" : "فتح التشكيلة للأسر"}</button><span class="hint">الآن: <b>${window.OASIS && window.OASIS.lineOpen ? "مفتوحة" : "مقفلة"}</b></span></div></div>` : ""}
   <div class="card"><details${(G.absent || []).length ? " open" : ""}><summary><b>الحضور الليلة</b> <span class="hint">${(G.absent || []).length ? `${AR(G.absent.length)} غائب` : "الجميع حاضر"} — اضغط اسم الغائب</span></summary>
     ${S.families.map((fm, q) => `<div style="margin-top:8px"><b style="color:${fm.color}">أسرة ${esc(fm.name)}</b><div class="seg" style="margin-top:4px">${attackersOf(q).map(m => `<button data-absent="${esc(m)}" aria-pressed="${isAbsent(m)}">${esc(m)}${isAbsent(m) ? " — غائب" : ""}</button>`).join("")}</div></div>`).join("")}
     <p class="hint">الغائب تبقى مدينته لأسرته ويبقى دوره: <b>ينوب عنه فرد حاضر</b> من أسرته في الهجوم، ويدافع عن مدينته نائب يختاره الحكم.</p></details></div>
@@ -1351,7 +1367,7 @@ const famTabNow = () => famTab || (famGame() ? "atk" : "plan");
 const famTabs = () => `<div class="ftabs" role="tablist"><button role="tab" data-ftab="atk" aria-selected="${famTabNow() === "atk"}">${ic("swords")}الهجوم والخطة</button><button role="tab" data-ftab="plan" aria-selected="${famTabNow() === "plan"}">${ic("map")}توزيع الأفراد</button></div>`;
 // في رابط الأسرة تُخفى أسماء أفراد الأسر الأخرى (المدن والقلاع)، وتبقى أسماء الآبار وقلعة الواحة الكبرى
 const famHide = n => n.fam >= 0 && n.fam !== PQ;
-const famLabel = id => { const n = byId(id); if (!n) return ""; if (!famHide(n)) return n.name; const f = S.families[n.fam].name; return n.kind === "capital" ? `قلعة ${f}` : `مدينة من ${f}${n.front === true ? " (أمامية)" : n.front === false ? " (خلفية)" : ""}`; };
+const famLabel = id => { const n = byId(id); if (!n) return ""; if (!famHide(n)) return n.name; const f = S.families[n.fam].name; return n.kind === "capital" ? `قلعة ${f}` : `مدينة من ${f}${FR(n) === true ? " (أمامية)" : FR(n) === false ? " (خلفية)" : ""}`; };
 // تُعدّ اللعبة بدأت إذا قُفل التوزيع أو بدأ اللعب فعلًا (وقت أو هجوم أو سجل)، حتى لو نسي الحكم القفل
 const gameOn = () => !!G && !!(G.turnAt || G.battle || G.pre || (G.log && G.log.length) || G.round > 1 || G.turn > 0 || Object.values(G.done || {}).some(a => a && a.length));
 const isLocked = () => (window.OASIS && window.OASIS.locked !== undefined ? window.OASIS.locked : planLocked);
@@ -1368,7 +1384,7 @@ function famGameView() {
   else if (myTurn) status = `<div class="fstat on">${ic("bell")} <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
   const atk = attackersOf(q).map((a, i) => { const done = doneOf(q).includes(a), cap = i === 0 && captive(q), home = homeOf(q, a), n = targetsFor(q, a).size;
-    return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "مهاجم • صف أمامي" : "حارس • صف خلفي") + " • " + AR(n) + " هدف" + (isAbsent(a) ? " • غائب: ينوب عنه فرد" : "")}</small></button>`; }).join("");
+    return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : FR(byId(home)) ? "مهاجم • صف أمامي" : "حارس • صف خلفي") + " • " + AR(n) + " هدف" + (isAbsent(a) ? " • غائب: ينوب عنه فرد" : "")}</small></button>`; }).join("");
   const tn = fTgt && byId(fTgt), dq = fTgt ? own(G, fTgt) : -1;
   const pick = fSel && tn ? `<div class="fpick"><b>${esc(fSel)}</b> ← <b>${esc(famLabel(fTgt))}</b><small>المطلوب ${AR(needFor(G, fTgt))} • قيمته ${AR(valueOf(tn))} ${valueOf(tn) === 1 ? "نقطة" : "نقاط"} • ${dq < 0 ? "خالٍ بلا مدافع" : "المدافع: " + esc(S.families[dq].name)}</small></div>` : `<p class="hint">${fSel ? "اضغطوا هدفًا مضيئًا في الخريطة" : "اختاروا المهاجم أولًا"}</p>`;
   const sent = r && r.st === "sent", done = r && r.st === "done", rej = r && r.st === "rejected";
@@ -1380,6 +1396,7 @@ function famGameView() {
       <h3 class="sub">٢) الهدف</h3>${pick}
       <p class="hint">${fBy && fSel ? ic("sync") + " <b>اختاره فرد آخر من أسرتكم</b> — " : ic("users") + " "}الاختيار يظهر مباشرة لكل من فتح رابط أسرتكم.</p>
       <div class="row"><button class="big ok" id="fSend" ${can ? "" : "disabled"}>${!started ? "يبدأ الإرسال عند بدء اللعبة" : myTurn ? (out ? "انتهى الوقت" : sent ? "أُرسل ✔" : "إرسال للحكم") : "ليس دوركم بعد"}</button></div>${rs}<p class="hint" aria-live="polite">${esc(fMsg)}</p></div>
+    ${lineCard()}
     <div class="card"><h2>النتيجة</h2>${scoreTable()}</div></div></div>`;
 }
 async function famSend() {
@@ -1390,18 +1407,36 @@ async function famSend() {
   else fMsg = j.error || "تعذّر الإرسال، حاولوا مرة أخرى";
   render();
 }
+function lineCard() {
+  if (S.map.layout !== "clean" || PQ < 0) return "";
+  const open = !!(window.OASIS && window.OASIS.lineOpen), [nf, nr] = lineCount(PQ);
+  const rows = nodes().filter(n => n.kind === "city" && n.fam === PQ).map(n => { const f = FR(n); return `<button data-fline="${n.id}" class="lrow" ${open && !lineBusy ? "" : "disabled"}><svg viewBox="-16 -16 32 32" width="28" height="28" aria-hidden="true">${lineBadge(f)}</svg><b>${esc((plan && plan[n.id]) || n.name)}</b><span class="hint">${f ? "أمامي: يهاجم مدن الأسر" : "خلفي: يهاجم الآبار ويحرس"}</span></button>`; }).join("");
+  return `<div class="card"><h2>التشكيلة: الخط الأمامي والخلفي</h2>
+    <p class="hint">${open ? "<b>التشكيلة مفتوحة الآن.</b> اضغطوا اسمًا لنقله بين الخطين. لا بد من فرد واحد على الأقل في كل خط." : "التشكيلة مقفلة الآن، تفتحها اللجنة متى شاءت."}</p>
+    <p><b style="color:#a8321f">أمامي ${AR(nf)}</b> • <b style="color:#24466b">خلفي ${AR(nr)}</b></p>
+    <div class="lines">${rows}</div><p class="hint" aria-live="polite">${esc(lineMsg)}</p></div>`;
+}
+let lineBusy = false, lineMsg = "";
+async function lineToggle(id) {
+  if (lineBusy || !window.OASIS) return; const l = lineOf(PQ); l[id] = l[id] === "f" ? "r" : "f";
+  const v = Object.values(l); if (!v.includes("f") || !v.includes("r")) { lineMsg = "لا بد من فرد واحد على الأقل في كل خط"; return render(); }
+  lineBusy = true; lineMsg = "يحفظ…"; render();
+  const { status, j } = await window.OASIS.famLine(FAMKEY, l); lineBusy = false;
+  if (status === 200) { window.OASIS.lines[PQ] = l; lineMsg = "حُفظت التشكيلة ✔"; } else lineMsg = j.error || "تعذّر الحفظ";
+  render();
+}
 function planView() {
   if (!planLoaded) return `<div class="panel"><div class="card"><p class="hint">جارٍ التحميل…</p></div></div>`;
   if (PQ < 0) return `<div class="panel"><div class="card"><h2>رابط الأسرة</h2><p class="hint">${esc(planMsg)}</p></div></div>`;
   if (!sReady) return `<div class="panel"><div class="card"><p class="hint">جارٍ تحميل الخريطة…</p></div></div>`;
   const f = S.families[PQ], own = nodes().filter(n => n.fam === PQ && n.kind === "city");
   if (!plan || own.some(c => plan[c.id] == null) || Object.keys(plan).length !== own.length) planInit(plan || srvPlan);
-  const list = own.map(c => `<button data-plan="${c.id}" class="${planSel === c.id ? "on" : ""}" ${planLocked ? "disabled" : ""}><span>${esc(plan[c.id] || "")}</span><span class="hint">${planSel === c.id ? "← اختر مدينة أخرى للتبديل" : c.front ? "مهاجم • صف أمامي" : c.front === false ? "حارس • صف خلفي" : ""}</span></button>`).join("");
+  const list = own.map(c => `<button data-plan="${c.id}" class="${planSel === c.id ? "on" : ""}" ${planLocked ? "disabled" : ""}><span>${esc(plan[c.id] || "")}</span><span class="hint">${planSel === c.id ? "← اختر مدينة أخرى للتبديل" : FR(c) ? "مهاجم • صف أمامي" : FR(c) === false ? "حارس • صف خلفي" : ""}</span></button>`).join("");
   return `<div class="layout"><div class="mapbox">${mapSVG({ map: planMap(), game: { owners: {}, protected: [], battle: null, log: [] }, sel: planSel })}</div><div class="panel">${famTabs()}
     <div class="card"><h2 style="color:${f.color}">أسرة ${esc(f.name)}: وزّعوا أفرادكم</h2>
     <p class="hint">${planLocked ? "التوزيع مقفل الآن، بدأت اللعبة." : "اضغط مدينة ثم مدينة أخرى (على الخريطة أو في القائمة) ليتبادل صاحباهما مكانيهما. " + (S.map.layout === "clean" ? "فكّروا: <b>الصف الأمامي (المهاجمون)</b> يهاجمون مدن الأسر، وهم أول من يُهاجَم؛ فضعوا فيه الأقوى في الأسئلة. و<b>الصف الخلفي (الحرّاس)</b> يهاجمون الآبار والواحة الكبرى، ويدافعون بدلًا من أصحاب المدن الأمامية في أسئلة السرعة؛ فضعوا فيه الأسرع. والقلعة لا تُهاجَم إلا بعد سقوط مدينة أمامية والمدينة الخلفية التي خلفها." : "فكّروا: المدن على خطوط المواجهة (الخط الأحمر) أكثر عرضة للهجوم.")}</p>
     <p class="hint">لا ترى أسرتكم توزيع الأسر الأخرى، ولا يرون توزيعكم. يظهر للجميع عند بدء الليلة.</p>
-    <div class="plan-list">${list}</div><p class="hint" aria-live="polite"><b>${esc(planMsg)}</b></p></div></div></div>`;
+    <div class="plan-list">${list}</div><p class="hint" aria-live="polite"><b>${esc(planMsg)}</b></p></div>${lineCard()}</div></div>`;
 }
 function planClick(id) {
   if (planLocked || !plan || plan[id] == null) return;
@@ -1529,6 +1564,8 @@ app.addEventListener("click", e => {
   const n = e.target.closest(".node"); if (n && FAMKEY) { if (famTabNow() === "atk") { const T = fSel ? targetsFor(PQ, fSel) : null; if (T && T.has(n.dataset.id)) { fTgt = n.dataset.id; fMsg = ""; setDraft(); } else fMsg = fSel ? `${famLabel(n.dataset.id)} ليس من أهداف ${fSel}` : "اختاروا المهاجم أولًا"; render(); return; } return planClick(n.dataset.id); } if (n && view === "ref") return nodeClick(n.dataset.id);
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.plan) return planClick(t.dataset.plan);
+  if (t.dataset.fline) return lineToggle(t.dataset.fline);
+  if (t.id === "lineToggle") { if (!window.OASIS || !OASIS.token()) return needLogin(); const open = !window.OASIS.lineOpen; window.OASIS.committee({ action: "lineOpen", open }).then(({ status }) => { if (status === 401) return needLogin(); if (status === 200) window.OASIS.lineOpen = open; render(); }); return; }
   if (t.dataset.ftab) { famTab = t.dataset.ftab; render(); return; }
   if (t.dataset.fatt) { fSel = fSel === t.dataset.fatt ? "" : t.dataset.fatt; fTgt = ""; fMsg = ""; setDraft(); render(); return; }
   if (t.id === "fSend") return famSend();
