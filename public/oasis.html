@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="145fd356bae3";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="dbb787ebfc9a";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -156,7 +156,18 @@ body.screen:not(.awake) { cursor: none }
 .node.tgt { cursor: pointer }
 .node.tgt .pulse { transform-box: fill-box; transform-origin: center }
 @media (prefers-reduced-motion: no-preference) { .node.tgt .pulse { animation: pulse 1.2s ease-in-out infinite } @keyframes pulse { 50% { transform: scale(1.12); opacity: .55 } } }
-.mapbox svg { display: block; width: 100%; height: auto; touch-action: none }
+.mapbox svg { display: block; width: 100%; height: auto; touch-action: manipulation }
+#edsvg { touch-action: none } /* السحب في محرر الخريطة فقط؛ وفي غيره يعمل التمرير والتكبير */
+/* شريط الحالة: ثابت أعلى الشاشة في الجوال والآيباد العمودي ليبقى الدور والوقت ظاهرين دائمًا */
+.sbar { display: none }
+@media (max-width: 900px) {
+  .sbar { display: flex; position: sticky; top: 0; z-index: 20; align-items: center; gap: 8px; flex-wrap: wrap; margin: -12px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 10px; padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top, 0px)); background: var(--c, #5a3d16); color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 3px 10px rgba(0,0,0,.18) }
+  .sbar .timer { background: rgba(255,255,255,.25); margin: 0 } .sbar .timer.low { background: #d68910 } .sbar .timer.out { background: #c0392b }
+  .sbar small { font-weight: 600; opacity: .92; flex-basis: 100% } .sbar .me { background: #fff; color: var(--c); border-radius: 99px; padding: 0 10px }
+  .top h1 { font-size: 21px } .top { gap: 8px } .top .back { font-size: 14px; padding: 4px 10px }
+  .card { padding: 12px } .atk { gap: 6px } .atk button { padding: 8px 10px } .atk button b { font-size: 16px }
+  .mapbox { border-radius: 12px }
+}
 .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0 }
 .card h2 { margin: 0 0 8px; font-family: var(--f-display); font-size: 16px; font-weight: 900; color: var(--brown) }
@@ -751,6 +762,19 @@ function tctl() {
   if (G.turnAt && leftMs() > 0) return `<div class="tctl run">⏱ وقت الأسرة يجري <button id="timerStop">⏹ إيقاف</button></div>`;
   return `<div class="tctl">${G.turnAt ? `<p class="warn">انتهى الوقت: اختر عنهم، أو أعطهم وقتًا جديدًا</p>` : `<b>⏱ ابدأ وقت الأسرة:</b>`}<div class="seg">${starts}</div></div>`;
 }
+// شريط الحالة المختصر: لمن الدور، والوقت، والهجوم الجاري (ولرابط الأسرة: حالة طلبها)
+function statusBar(q) {
+  const cur = current(), b = G.battle, cf = S.families[cur], mine = q != null && cur === q;
+  const lbl = id => (q != null ? famLabel(id) : nameOf(id));
+  let main = b ? `⚔️ ${esc(S.families[b.att].name)}${b.who && (q == null || b.att === q) ? ` (${esc(b.who)})` : ""} ← ${esc(lbl(b.target))} • ${AR(b.progress)} من ${AR(b.need)}`
+    : mine ? `<span class="me">🔔 دوركم الآن</span>` : `الدور: ${esc(cf.name)}`;
+  let sub = "";
+  if (q != null && !b) { const r = reqOf(q); if (r && r.st === "sent") sub = "أُرسل طلبكم ✔ بانتظار الحكم"; else if (r && r.st === "rejected") sub = "رفض الحكم الطلب"; }
+  if (q != null && !b && mine && fSel && !sub) sub = `اخترتم: ${esc(fSel)}${fTgt ? ` ← ${esc(famLabel(fTgt))}` : " — اختاروا الهدف من الخريطة ↑"}`;
+  if (q == null && !b && G.pre) sub = `المهاجم: ${esc(G.pre)} — اضغط الهدف في الخريطة ↑`;
+  if (q == null && !b && !G.pre) { const r = reqOf(cur); if (r && r.st === "sent") sub = `📩 طلب ${esc(cf.name)}: ${esc(r.att)} ← ${esc(nameOf(r.target))}`; }
+  return `<div class="sbar" style="--c:${(b ? S.families[b.att] : cf).color}">${main} ${timerHTML()}${sub ? `<small>${sub}</small>` : ""}</div>`;
+}
 function reqCard(q) {
   const r = reqOf(q), fam = S.families[q];
   if (!r || r.st !== "sent") return "";
@@ -1102,7 +1126,7 @@ function famGameView() {
   const sent = r && r.st === "sent", done = r && r.st === "done", rej = r && r.st === "rejected";
   const can = myTurn && !out && fSel && fTgt && !sent && !fBusy;
   const rs = sent ? `<p class="ok-msg">أُرسل ✔ بانتظار الحكم: ${esc(r.att)} ← ${esc(famLabel(r.target))}</p>` : done ? `<p class="ok-msg">اعتمده الحكم ✔</p>` : rej ? `<p class="warn">رفض الحكم الطلب${myTurn && !out ? "، اختاروا من جديد" : ""}</p>` : "";
-  return `<div class="layout"><div class="mapbox">${mapSVG(T ? { hl: T, home: homeOf(q, fSel), sel: fTgt, hideName: famHide } : { hideName: famHide })}</div><div class="panel">${famTabs()}
+  return `${started ? statusBar(q) : ""}<div class="layout"><div class="mapbox">${mapSVG(T ? { hl: T, home: homeOf(q, fSel), sel: fTgt, hideName: famHide } : { hideName: famHide })}</div><div class="panel">${famTabs()}
     <div class="card"><h2 style="color:${fam.color}">أسرة ${esc(fam.name)}</h2>${started ? status : `<div class="fstat">🕓 <b>لم تبدأ اللعبة بعد</b><br><small>ادرسوا خطتكم الآن: اضغطوا أي فرد لتروا أهدافه. يبدأ الإرسال للحكم عند بدء الليلة.</small></div>`}</div>
     <div class="card"><h3 class="sub">١) من يهاجم؟</h3><div class="atk">${atk}</div>
       <h3 class="sub">٢) الهدف</h3>${pick}
@@ -1172,7 +1196,7 @@ function render() {
   const app = document.getElementById("app");
   const rq = !G.battle && !G.pre && !editMode && reqOf(current());
   const hlOpt = rq && rq.st === "sent" ? { hl: new Set([rq.target]), home: homeOf(current(), rq.att) } : !G.battle && G.pre && !editMode ? { hl: targetsFor(current(), G.pre), home: homeOf(current(), G.pre) } : G.battle && G.battle.home ? { home: G.battle.home } : {};
-  if (view === "ref") app.innerHTML = `<div class="layout"><div class="mapbox">${mapSVG(hlOpt)}</div><div class="panel">${refPanel()}</div></div>`;
+  if (view === "ref") app.innerHTML = `${statusBar(null)}<div class="layout"><div class="mapbox">${mapSVG(hlOpt)}</div><div class="panel">${refPanel()}</div></div>`;
   else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>شاشة البروجكتر</h2><p class="hint">صفحة للعرض فقط: الخريطة كاملة الشاشة، والأسماء مخفية، ومعها الترتيب والنقاط (يمكن إخفاؤه). تتحدّث وحدها مع كل خطوة.</p><div class="row"><a class="btn" href="?screen" target="_blank" rel="noopener">📽 افتح شاشة العرض</a></div></div><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
   else if (view === "q") app.innerHTML = qView();
   else if (view === "map") app.innerHTML = mapView();
