@@ -7,6 +7,8 @@
 // POST /api/oasis {token, action:"keys", reset?}     → روابط الأسر الأربع (للجنة)
 // POST /api/oasis {token, action:"plans"}            → توزيعات الأسر كلها (للجنة)
 // POST /api/oasis {token, action:"lock", locked}     → قفل التوزيع أو فتحه (للجنة)
+// POST /api/oasis {action:"req", key, att, target, tk} → طلب الأسرة في دورها: المهاجم والهدف (خلال مهلة الدور)
+// POST /api/oasis {token, action:"reqSet", q, st}     → الحكم يعتمد الطلب أو يرفضه
 
 import crypto from "node:crypto";
 import { redis } from "./state.js";
@@ -16,7 +18,9 @@ const PIN = process.env.COMMITTEE_PIN || "";
 const MAX_BYTES = 400 * 1024;
 const P = "ghiras:oasis:";
 const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock" };
-const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`;
+const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`;
+const TURN_MS = 60 * 1000, GRACE_MS = 4000;
+const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
 
 const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 async function validSession(token) {
@@ -56,10 +60,10 @@ export default async function handler(req, res) {
       }
       if (q.since != null && q.since !== "") {
         const v = Number((await redis(["GET", KEY.v])) || 0);
-        if (v === Number(q.since)) return res.status(200).json({ same: true, v });
+        if (v === Number(q.since)) return res.status(200).json({ same: true, v, now: Date.now() });
       }
-      const [g, s, v] = await redis(["MGET", KEY.g, KEY.s, KEY.v]);
-      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null });
+      const [g, s, v, lock, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, reqKey(0), reqKey(1), reqKey(2), reqKey(3)]);
+      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, l: lock === "1", r: r.map(parse), now: Date.now() });
     }
     if (req.method !== "POST") {
       res.setHeader("Allow", "GET, POST");
@@ -74,6 +78,23 @@ export default async function handler(req, res) {
       if ((await redis(["GET", KEY.lock])) === "1") return res.status(423).json({ error: "التوزيع مقفل، بدأت اللعبة" });
       if (!validPlan(body.plan)) return res.status(400).json({ error: "توزيع غير صالح" });
       await redis(["SET", planKey(f), JSON.stringify(body.plan)]);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (body.action === "req") {
+      const f = await famOf(body.key);
+      if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
+      const { att, target, tk } = body;
+      if (typeof att !== "string" || !att || att.length > 60 || typeof target !== "string" || !/^[A-Za-z0-9_]{1,20}$/.test(target) || typeof tk !== "string" || tk.length > 40)
+        return res.status(400).json({ error: "طلب غير صالح" });
+      const [gRaw, lock] = await redis(["MGET", KEY.g, KEY.lock]);
+      if (lock !== "1") return res.status(409).json({ error: "لم تبدأ اللعبة بعد" });
+      const g = parse(gRaw);
+      if (!g || !g.order || g.order[g.turn] !== f) return res.status(409).json({ error: "ليس دوركم الآن" });
+      if (g.battle) return res.status(409).json({ error: "هناك هجوم جارٍ الآن" });
+      if (g.turnAt && Date.now() - g.turnAt > TURN_MS + GRACE_MS) return res.status(410).json({ error: "انتهت الدقيقة، يختار الحكم عنكم" });
+      await redis(["SET", reqKey(f), JSON.stringify({ att, target, tk, st: "sent", t: Date.now() })]);
+      await redis(["INCR", KEY.v]);
       return res.status(200).json({ ok: true });
     }
 
@@ -100,6 +121,14 @@ export default async function handler(req, res) {
     if (body.action === "lock") {
       await redis(["SET", KEY.lock, body.locked ? "1" : "0"]);
       return res.status(200).json({ ok: true, locked: !!body.locked });
+    }
+
+    if (body.action === "reqSet") {
+      const q = Number(body.q);
+      if (![0, 1, 2, 3].includes(q) || !["done", "rejected"].includes(body.st)) return res.status(400).json({ error: "طلب غير صالح" });
+      const cur = parse(await redis(["GET", reqKey(q)]));
+      if (cur) { cur.st = body.st; await redis(["SET", reqKey(q), JSON.stringify(cur)]); await redis(["INCR", KEY.v]); }
+      return res.status(200).json({ ok: true });
     }
 
     if (body.kind !== "g" && body.kind !== "s") return res.status(400).json({ error: "نوع غير معروف" });
