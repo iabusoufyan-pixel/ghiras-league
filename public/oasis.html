@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="b8968ea53bca";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="5e405b2e8edb";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -71,18 +71,19 @@ if (!window.claude) (function () {
 </script>
 <title>لعبة الواحات</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Reem+Kufi:wght@500;600;700&display=swap">
 <style>
 /* لوحة تحكم لعبة على طاولة رملية: خريطة كبيرة + لوحة الحَكَم بجانبها، وبطاقة أسئلة لمشرف الأسئلة، ومحرر للخريطة */
 :root {
-  --sand: #f6ead0; --sand-2: #fbf4e3; --paper: #fffdf7; --ink: #2c2416; --muted: #7a6a4a;
-  --brown: #5a3d16; --gold: #c9a45c; --line: #e4d4ae; --ok: #1f7a4a; --bad: #b4372a;
-  --f-display: "Cairo", Tahoma, sans-serif; --f-body: "Cairo", Tahoma, sans-serif;
+  /* هوية «تراث الصحراء»: ورق قديم، حبر عنابي، ذهب مطفأ، وخط كوفي للعناوين */
+  --sand: #efe3c8; --sand-2: #f7eedb; --paper: #fbf5e6; --ink: #3a2414; --muted: #7a5a3a;
+  --brown: #7a2e1c; --gold: #b88a2e; --line: #d9c39a; --ok: #3f6b3a; --bad: #9b2c1c; --tint: #f3e8cf; --tint-ok: #e6ecd8;
+  --f-display: "Reem Kufi", "Cairo", Tahoma, sans-serif; --f-head: "Reem Kufi", "Cairo", sans-serif; --f-body: "Cairo", Tahoma, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box }
 html, body { height: 100% }
-body { margin: 0; background: var(--sand); color: var(--ink); font-family: var(--f-body); font-size: 15px; direction: rtl;
+body { margin: 0; background-color: var(--sand); background-image: repeating-linear-gradient(45deg, rgba(122,46,28,.035) 0 2px, transparent 2px 14px); color: var(--ink); font-family: var(--f-body); font-size: 15px; direction: rtl;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px }
 button, input, textarea, select { font: inherit; color: inherit }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 14px; font-weight: 700 }
@@ -90,7 +91,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 button:disabled { opacity: .45; cursor: not-allowed }
 .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px }
 .back { font-weight: 700; color: var(--brown); text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--paper) }
-.top h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: 24px; color: var(--brown) }
+.top h1 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 27px; color: var(--brown) }
+.top { padding-bottom: 10px; border-bottom: 4px double var(--gold) }
+h1, h2 { font-family: var(--f-display) } h3.sub { font-family: var(--f-body) }
 .top .meta { color: var(--muted); font-weight: 700 }
 #auth button, #auth input { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--paper) }
 #auth { display: inline-flex; gap: 6px; align-items: center }
@@ -110,17 +113,17 @@ h3.sub { margin: 10px 0 2px; font-size: 15px; color: var(--brown) }
 .layout.show { grid-template-columns: minmax(0, 1fr) 300px }
 .mapbox { background: var(--sand-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0 }
 a.btn { display: inline-block; text-decoration: none; font-weight: 800; padding: 8px 16px; border-radius: 10px; background: var(--brown, #5a3d16); color: #fff }
-.timer { display: inline-block; font-size: .8em; font-weight: 900; background: #1f7a5a; color: #fff; border-radius: 99px; padding: 1px 12px; margin-inline-start: 8px; font-variant-numeric: tabular-nums }
-.tctl { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #f4efe2 } .tctl.run { background: #e5f4ec; font-weight: 800 }
-.tctl .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px } .tctl button { font-weight: 800 } .tctl .seg button.on { outline: 2px solid #1f7a5a }
-.timer.low { background: #d68910 } .timer.out { background: #c0392b }
-.req-card { border: 3px solid var(--c); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: #fffdf3 } .req-card p { margin: 4px 0 }
-.warn { color: #c0392b; font-weight: 700 } .ok-msg { color: #1f7a5a; font-weight: 800 }
-button.link { background: none; border: 0; padding: 0; color: #1f5f8b; text-decoration: underline; font: inherit; font-weight: 800; cursor: pointer }
-.ftabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px } .ftabs button { font-weight: 800; font-size: 16px; padding: 10px; border-radius: 12px; border: 2px solid var(--brown, #5a3d16); background: #fffdf6; cursor: pointer }
+.timer { display: inline-block; font-size: .8em; font-weight: 900; background: var(--ok); color: #fff; border-radius: 99px; padding: 1px 12px; margin-inline-start: 8px; font-variant-numeric: tabular-nums }
+.tctl { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--tint) } .tctl.run { background: var(--tint-ok); font-weight: 800 }
+.tctl .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px } .tctl button { font-weight: 800 } .tctl .seg button.on { outline: 2px solid var(--ok) }
+.timer.low { background: #b8741a } .timer.out { background: var(--bad) }
+.req-card { border: 3px solid var(--c); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: var(--paper) } .req-card p { margin: 4px 0 }
+.warn { color: var(--bad); font-weight: 700 } .ok-msg { color: var(--ok); font-weight: 800 }
+button.link { background: none; border: 0; padding: 0; color: var(--brown); text-decoration: underline; font: inherit; font-weight: 800; cursor: pointer }
+.ftabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px } .ftabs button { font-weight: 800; font-size: 16px; padding: 10px; border-radius: 12px; border: 2px solid var(--brown, #5a3d16); background: var(--paper); cursor: pointer }
 .ftabs button[aria-selected="true"] { background: var(--brown, #5a3d16); color: #fff }
-.fstat { background: #f4efe2; border-radius: 10px; padding: 8px 12px; margin-top: 6px } .fstat.on { background: #e5f4ec; border: 2px solid #1f7a5a }
-.fpick { border: 2px dashed #1f7a5a; border-radius: 10px; padding: 8px 12px; font-size: 17px } .fpick small { display: block; font-size: 13px; color: #5e6a60 }
+.fstat { background: var(--tint); border-radius: 10px; padding: 8px 12px; margin-top: 6px } .fstat.on { background: var(--tint-ok); border: 2px solid var(--ok) }
+.fpick { border: 2px dashed var(--ok); border-radius: 10px; padding: 8px 12px; font-size: 17px } .fpick small { display: block; font-size: 13px; color: var(--muted) }
 .scr-float { position: fixed; bottom: 14px; inset-inline-start: 14px; background: var(--c); color: #fff; font-weight: 900; font-size: 22px; border-radius: 14px; padding: 8px 14px; z-index: 4 }
 .scr-turn .timer { font-size: clamp(18px, 1.6vw, 28px); background: rgba(255,255,255,.22); margin: 4px 0 0; justify-self: start }
 /* شاشة البروجكتر */
@@ -136,24 +139,24 @@ body.screen { position: fixed; inset: 0; overscroll-behavior: none }
 .scr-board { display: flex; flex-direction: column; gap: 1.4vh; justify-content: center; min-height: 0 }
 .scr-board h2 { margin: 0; font-family: var(--f-head, inherit); font-size: clamp(22px, 2.2vw, 40px); color: var(--brown, #5a3d16) }
 .scr-board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2vh }
-.scr-board li { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "rk nm pt" "rk ct pt"; align-items: center; column-gap: 12px; background: #fff; border-radius: 14px; padding: 1.2vh 14px; border-inline-start: 10px solid var(--c); box-shadow: 0 2px 8px rgba(0,0,0,.08) }
+.scr-board li { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "rk nm pt" "rk ct pt"; align-items: center; column-gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 1.2vh 14px; border-inline-start: 10px solid var(--c); box-shadow: 0 2px 8px rgba(0,0,0,.08) }
 .scr-board .rk { grid-area: rk; font-size: clamp(26px, 2.6vw, 46px); font-weight: 900; color: var(--c); min-width: 1.2em; text-align: center }
 .scr-board .nm { grid-area: nm; font-weight: 800; font-size: clamp(16px, 1.4vw, 26px) }
-.scr-board .ct { grid-area: ct; color: #7a6a4a; font-size: clamp(12px, 1vw, 17px) }
+.scr-board .ct { grid-area: ct; color: var(--muted); font-size: clamp(12px, 1vw, 17px) }
 .scr-board .pt { grid-area: pt; font-size: clamp(30px, 3vw, 56px); font-weight: 900; color: var(--c); text-align: center; line-height: 1 }
-.scr-board .pt small { display: block; font-size: 12px; font-weight: 700; color: #7a6a4a }
+.scr-board .pt small { display: block; font-size: 12px; font-weight: 700; color: var(--muted) }
 .scr-turn { background: var(--c); color: #fff; border-radius: 14px; padding: 1.4vh 16px; display: grid; gap: 2px }
 .scr-turn small { opacity: .85 } .scr-turn b { font-size: clamp(18px, 1.7vw, 30px) } .scr-turn span { font-weight: 700 }
-.scr-meta { margin: 0; color: #7a6a4a; font-weight: 700; text-align: center }
+.scr-meta { margin: 0; color: var(--muted); font-weight: 700; text-align: center }
 .scr-tools { position: fixed; top: 10px; inset-inline-start: 10px; display: flex; gap: 6px; opacity: 0; transition: opacity .3s; z-index: 5 }
 body.awake .scr-tools, .scr-tools:focus-within { opacity: 1 }
 .scr-tools { touch-action: manipulation }
-.scr-tools button { font: inherit; font-weight: 800; font-size: 16px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); border-radius: 99px; border: 1.5px solid var(--brown, #5a3d16); background: #fffdf6; cursor: pointer }
+.scr-tools button { font: inherit; font-weight: 800; font-size: 16px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); border-radius: 99px; border: 1.5px solid var(--brown, #5a3d16); background: var(--paper); cursor: pointer }
 body.screen:not(.awake) { cursor: none }
 @media (max-aspect-ratio: 4/3) { .scr { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto } .scr-board ol { grid-template-columns: repeat(4, 1fr) } .scr-board h2, .scr-meta { display: none } }
 .undo-card { padding: 10px } .undo-card details { margin-top: 8px } .undo-card summary { cursor: pointer; font-weight: 800; padding: 4px 0 }
 .undo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .undo-big small { display: block; font-size: 12px; font-weight: 600; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.undo-list li.fwd span { opacity: .6 } .undo-list li.now { color: #1f7a5a; font-weight: 800; border-bottom: 2px solid #1f7a5a }
+.undo-list li.fwd span { opacity: .6 } .undo-list li.now { color: var(--ok); font-weight: 800; border-bottom: 2px solid var(--ok) }
 .undo-list { max-height: 320px; overflow: auto; margin: 6px 0; padding-inline-start: 22px } .undo-list li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed var(--line) }
 .undo-list li span { font-size: 14px } .undo-list button { flex: none; font-size: 13px; padding: 3px 10px }
 .undo-big { width: 100%; font-size: 17px; font-weight: 800; padding: 10px; border: 2px solid var(--brown, #5a3d16) }
@@ -167,15 +170,15 @@ body.screen:not(.awake) { cursor: none }
 .sbar { display: none }
 @media (max-width: 900px) {
   .sbar { display: flex; position: sticky; top: 0; z-index: 20; align-items: center; gap: 8px; flex-wrap: wrap; margin: -12px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 10px; padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top, 0px)); background: var(--c, #5a3d16); color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 3px 10px rgba(0,0,0,.18) }
-  .sbar .timer { background: rgba(255,255,255,.25); margin: 0 } .sbar .timer.low { background: #d68910 } .sbar .timer.out { background: #c0392b }
-  .sbar small { font-weight: 600; opacity: .92; flex-basis: 100% } .sbar .me { background: #fff; color: var(--c); border-radius: 99px; padding: 0 10px }
+  .sbar .timer { background: rgba(255,255,255,.25); margin: 0 } .sbar .timer.low { background: #b8741a } .sbar .timer.out { background: var(--bad) }
+  .sbar small { font-weight: 600; opacity: .92; flex-basis: 100% } .sbar .me { background: #fffaf0; color: var(--c); border-radius: 99px; padding: 0 10px }
   .top h1 { font-size: 21px } .top { gap: 8px } .top .back { font-size: 14px; padding: 4px 10px }
   .card { padding: 12px } .atk { gap: 6px } .atk button { padding: 8px 10px } .atk button b { font-size: 16px }
   .mapbox { border-radius: 12px }
 }
 .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
-.card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0 }
-.card h2 { margin: 0 0 8px; font-family: var(--f-display); font-size: 16px; font-weight: 900; color: var(--brown) }
+.card { background: var(--paper); border: 2px solid var(--line); outline: 1px solid #e9dab8; outline-offset: -7px; border-radius: 14px; padding: 12px 14px; min-width: 0 }
+.card h2 { margin: 0 0 8px; font-family: var(--f-display); font-size: 18px; font-weight: 700; color: var(--brown) }
 .turn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
 .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; display: inline-block }
 .turn b { font-size: 19px }
@@ -189,7 +192,7 @@ body.screen:not(.awake) { cursor: none }
 .prog i { flex: 1; height: 12px; border-radius: 6px; background: var(--line) }
 .prog i.on { background: var(--ok) }
 .phase { font-weight: 800; padding: 6px 10px; border-radius: 8px; background: var(--sand-2); margin: 6px 0 }
-.phase.def { background: #fbe9e6; color: var(--bad) }
+.phase.def { background: #f6dfd6; color: var(--bad) }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
 th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center }
 th { font-size: 12px; color: var(--muted) }
@@ -203,11 +206,11 @@ td.n { text-align: right; font-weight: 800 }
 .owners button { display: flex; align-items: center; gap: 6px }
 .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px }
 label { display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 6px }
-.set-grid input, .names input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff }
-textarea { width: 100%; min-height: 220px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; line-height: 1.8 }
-select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff }
-.confirm { background: #fbe9e6; border: 1px solid #e8b9b1; border-radius: 10px; padding: 10px; margin-top: 8px }
-.banner { background: #fff3cf; border: 1px solid var(--gold); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 13px }
+.set-grid input, .names input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0 }
+textarea { width: 100%; min-height: 220px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0; line-height: 1.8 }
+select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0 }
+.confirm { background: #f6dfd6; border: 1px solid #d9a898; border-radius: 10px; padding: 10px; margin-top: 8px }
+.banner { background: #f6e7bf; border: 1px solid var(--gold); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 13px }
 .node { cursor: pointer }
 .node:hover .ring { stroke-width: 9 }
 .models { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px }
@@ -246,10 +249,10 @@ const W = 1600, H = 1132, CX = 800, CY = 600;
 
 /* ───── الأسماء الافتراضية ───── */
 const FAM_DEF = [
-  { name: "النخيل", color: "#1f7a5a", capital: "قلعة عبدالملك", cities: ["عين السدرة", "بئر الطلح", "روضة الغضا", "وادي الرمث"], members: ["العتيق", "عبدالعزيز الهملان", "حازم الطريري", "معاذ الحسيني", "ريان الغيثي", "حسام حمدان"] },
-  { name: "السدر", color: "#2a6a9e", capital: "قلعة عبدالله", cities: ["عين الشعير", "بئر القمح", "روضة الحصاد", "وادي البيدر"], members: ["تركي العساف", "عبدالله سعود", "إبراهيم العلي", "عبدالرحمن السعد", "محمد الرشدان", "نوفل", "هيثم ونيس"] },
-  { name: "الطلح", color: "#a8742a", capital: "قلعة عبدالعزيز", cities: ["عين الزيت", "بئر الكرمة", "روضة التين", "وادي الرمان"], members: ["فارس اليوسف", "رواف العلي", "جسّار", "إياد القنون", "حمزة شافي", "يزيد", "المسيعيد"] },
-  { name: "الغضا", color: "#7a3f8f", capital: "قلعة البقعاوي", cities: ["عين العنب", "بئر الكروم", "روضة الخزامى", "وادي العرعر"], members: ["إبراهيم النماش", "حسام الرمالي", "عمر العبدلي", "وليد رشيد", "مشاري الهملان", "محمد اليوسف", "مالك الجنيدي"] },
+  { name: "النخيل", color: "#3f6b3a", capital: "قلعة عبدالملك", cities: ["عين السدرة", "بئر الطلح", "روضة الغضا", "وادي الرمث"], members: ["العتيق", "عبدالعزيز الهملان", "حازم الطريري", "معاذ الحسيني", "ريان الغيثي", "حسام حمدان"] },
+  { name: "السدر", color: "#2c5a7a", capital: "قلعة عبدالله", cities: ["عين الشعير", "بئر القمح", "روضة الحصاد", "وادي البيدر"], members: ["تركي العساف", "عبدالله سعود", "إبراهيم العلي", "عبدالرحمن السعد", "محمد الرشدان", "نوفل", "هيثم ونيس"] },
+  { name: "الطلح", color: "#a35a1f", capital: "قلعة عبدالعزيز", cities: ["عين الزيت", "بئر الكرمة", "روضة التين", "وادي الرمان"], members: ["فارس اليوسف", "رواف العلي", "جسّار", "إياد القنون", "حمزة شافي", "يزيد", "المسيعيد"] },
+  { name: "الغضا", color: "#7a3558", capital: "قلعة البقعاوي", cities: ["عين العنب", "بئر الكروم", "روضة الخزامى", "وادي العرعر"], members: ["إبراهيم النماش", "حسام الرمالي", "عمر العبدلي", "وليد رشيد", "مشاري الهملان", "محمد اليوسف", "مالك الجنيدي"] },
 ];
 const NEU_DEF = ["واحة الأمل", "واحة الصبر", "واحة النور", "واحة الوفاء", "البئر الكبرى", "واحة الرضا"];
 const BANK_DEF = {
@@ -278,6 +281,7 @@ const LAYOUTS = {
 const THEMES = {
   sand: { name: "الرمل", bg: "#f6ead0", bg2: "#ecd9ae", ink: "#5a3d16", road: "#8a6a3a", neu: "#b08a3e", title: "#5a3d16", titleInk: "#fff", zone: "#fffaf0", zoneInk: "#8a6418", label: 1 },
   parch: { name: "المخطوطة", bg: "#f3ecdc", bg2: "#e4d6b8", ink: "#3b2f20", road: "#6b5a3e", neu: "#8c6b2f", title: "#3b2f20", titleInk: "#f3ecdc", zone: "#f9f4e8", zoneInk: "#6b5a3e", label: 1 },
+  heritage: { name: "تراث الصحراء", bg: "#f3e8cf", bg2: "#e3cfa3", ink: "#3a2414", road: "#7a5a3a", neu: "#7a2e1c", title: "#7a2e1c", titleInk: "#fbf5e6", zone: "#fbf5e6", zoneInk: "#7a2e1c", label: 1 },
   night: { name: "ليل الصحراء", bg: "#1b2540", bg2: "#0f1730", ink: "#f3d99b", road: "#c9b48a", neu: "#e3b23c", title: "#e3b23c", titleInk: "#1b2540", zone: "#24305a", zoneInk: "#f3d99b", label: 1 },
 };
 const FAM_EDGES = [["cap", "A"], ["cap", "B"], ["cap", "C"], ["A", "C"], ["B", "C"], ["A", "D"], ["C", "D"]];
@@ -551,7 +555,7 @@ function relax(m, fams) {
 const leaderOf = f => (f.leader || "").trim() || String(f.capital || "").replace(/^قلعة\s*/, "").trim() || "القائد";
 const attackersOf = q => { const f = S.families[q]; return [leaderOf(f), ...membersOf(f)]; };
 function defaultSettings() {
-  return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "sand", map: buildLayout("clean", FAM_DEF), bank: { ...BANK_DEF }, mapV: 3 };
+  return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "heritage", look: 2, map: buildLayout("clean", FAM_DEF), bank: { ...BANK_DEF }, mapV: 3 };
 }
 function migrate(s) { // من النسخة الأولى (بلا خريطة مخزّنة)
   if (s && s.map && s.map.nodes) {
@@ -560,6 +564,13 @@ function migrate(s) { // من النسخة الأولى (بلا خريطة مخ�
       const OLD = ["ديار النخيل", "ديار السنابل", "ديار الزيتون", "ديار الأعناب"];
       s.families = s.families.map((f, i) => ({ ...f, name: OLD.includes(f.name) ? FAM_DEF[i].name : f.name, capital: f.capital || FAM_DEF[i].capital, members: FAM_DEF[i].members.join("\n") }));
       const keep = s.map.labels; s.map = buildLayout(s.map.layout || "classic", FAM_DEF.map((f, i) => ({ ...f, ...s.families[i] })));
+    }
+    // ترقية ٥: هوية «تراث الصحراء» — تُطبَّق مرة واحدة، وتبقى ألوان الأسر التي غيّرتها اللجنة كما هي
+    if (s.look !== 2) {
+      const OLDC = ["#1f7a5a", "#2a6a9e", "#a8742a", "#7a3f8f"];
+      if (!s.theme || s.theme === "sand") s.theme = "heritage";
+      (s.families || []).forEach((f, i) => { if (!f.color || f.color.toLowerCase() === OLDC[i]) f.color = FAM_DEF[i].color; });
+      s.look = 2;
     }
     // ترقية ٢: أسماء الأسر من أشجار الواحة بدل أسماء القادة
     const LEAD = ["عبدالملك مشعان", "عبدالله الهملان", "عبدالعزيز الحميدي", "البقعاوي"];
@@ -578,7 +589,7 @@ function migrate(s) { // من النسخة الأولى (بلا خريطة مخ�
   const fams = s.families.map((f, i) => ({ ...FAM_DEF[i], ...f }));
   const map = buildLayout("clean", fams);
   (s.neutrals || []).forEach((n, i) => { const nd = map.nodes.find(x => x.id === `N${i}`); if (nd) nd.name = n; });
-  return { families: fams.map(f => ({ name: f.name, color: f.color })), theme: "sand", map, bank: s.bank || d.bank };
+  return { families: fams.map(f => ({ name: f.name, color: f.color })), theme: "heritage", look: 2, map, bank: s.bank || d.bank };
 }
 
 /* ───── الحالة ───── */
@@ -830,6 +841,7 @@ function mapSVG(opt = {}) {
      <filter id="${pre}goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="30"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 40 -14"/></filter></defs>`,
     `<rect width="${W}" height="${H}" fill="url(#${pre}bg)"/>`];
   if (opt.theme === "night" || (!opt.theme && S.theme === "night")) for (let i = 0; i < 70; i++) o.push(`<circle cx="${(i * 233) % W}" cy="${(i * 397) % H}" r="${1 + (i % 3)}" fill="#f3d99b" opacity=".35"/>`);
+  if ((opt.theme || S.theme) === "heritage") o.push(`<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="18" fill="none" stroke="#b88a2e" stroke-width="3" opacity=".7"/><rect x="26" y="26" width="${W - 52}" height="${H - 52}" rx="12" fill="none" stroke="#7a2e1c" stroke-width="1.5" opacity=".45"/>`);
   if ((opt.theme || S.theme) === "parch") for (let x = 0; x < W; x += 80) o.push(`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${T.bg2}" stroke-width="1"/>`);
   if (M.sea) {
     o.push(`<rect width="${W}" height="${H}" fill="#9cc7d6"/>`);
