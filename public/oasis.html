@@ -92,6 +92,10 @@ h3.sub { margin: 10px 0 2px; font-size: 15px; color: var(--brown) }
 .layout.show { grid-template-columns: minmax(0, 1fr) 300px }
 .mapbox { background: var(--sand-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0 }
 .undo-big { width: 100%; font-size: 17px; font-weight: 800; padding: 10px; border: 2px solid var(--brown, #5a3d16) }
+.node.dim { opacity: .28; filter: grayscale(.85) }
+.node.tgt { cursor: pointer }
+.node.tgt .pulse { transform-box: fill-box; transform-origin: center }
+@media (prefers-reduced-motion: no-preference) { .node.tgt .pulse { animation: pulse 1.2s ease-in-out infinite } @keyframes pulse { 50% { transform: scale(1.12); opacity: .55 } } }
 .mapbox svg { display: block; width: 100%; height: auto; touch-action: none }
 .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0 }
@@ -696,6 +700,7 @@ function mapSVG(opt = {}) {
     o.push(`<g filter="url(#${pre}goo)">${mine.map(n => `<circle cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 150 : 128}" fill="${col}"/>`).join("")}</g>`);
     o.push(`<g filter="url(#${pre}goo)">${mine.map(n => `<circle cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 143 : 121}" fill="${opt.theme === "night" || S.theme === "night" && !opt.theme ? shade(col, .55) : tint(col, .2)}"/>`).join("")}</g>`);
   }
+  if (opt.hl) o.push(`<rect width="${W}" height="${H}" fill="${T === THEMES.night ? "#000" : "#2c2416"}" opacity=".38"/>`);
   if (opt.hl && opt.home && by(opt.home)) { const a = by(opt.home); opt.hl.forEach(id => { const t = by(id); if (t) o.push(`<line x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="#1f9d55" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity=".75"/>`); }); }
   M.edges.forEach(([a, b]) => {
     const x = by(a), y = by(b); if (!x || !y) return;
@@ -726,10 +731,11 @@ function mapSVG(opt = {}) {
     const ring = isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>` :
       isPick ? `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="4" stroke-dasharray="4 5"/>` :
       opt.home === n.id ? `<circle cx="${x}" cy="${y}" r="${r + 11}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="6"/>` :
-      opt.hl && opt.hl.has(n.id) ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#1f9d55" stroke-width="7" stroke-dasharray="10 6"/>` : "";
+      opt.hl && opt.hl.has(n.id) ? `<circle cx="${x}" cy="${y}" r="${r + 22}" fill="#fff6a8" opacity=".9"/><circle class="pulse" cx="${x}" cy="${y}" r="${r + 14}" fill="none" stroke="#1f9d55" stroke-width="8"/>` : "";
+    const dim = opt.hl && !opt.hl.has(n.id) && opt.home !== n.id;
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
-    o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${ring}${shape}` +
+    o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${ring}${shape}` +
       (prot ? `<text x="${x}" y="${y + 9}" text-anchor="middle" font-size="26">🛡</text>` : "") +
       (mini || n.hide ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
@@ -766,7 +772,7 @@ function refPanel() {
         const cap = i === 0 && captive(f);
         return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
       <p class="hint">لا يهاجم أحد مرتين حتى يهاجم الجميع (القائد معهم). ${AR(doneOf(f).length)} من ${AR(attackersOf(f).length)} هاجموا في هذه الدورة.</p>
-      ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} محاطة بدائرة خضراء${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: ${S.map.layout === "clean" ? `بئر ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)} • قلعة الواحة ٤` : `واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}`}.</p>` : ""}
+      ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} مضيئة بدائرة خضراء، وغير المتاح مظلّل${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: ${S.map.layout === "clean" ? `بئر ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)} • قلعة الواحة ٤` : `واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}`}.</p>` : ""}
       ${none ? `<div class="banner">هذه الأسرة خسرت كل مواقعها: فعّل «تعديل المالك» وأعطها أقرب واحة محايدة خالية.</div>` : ""}
       ${picked && picked.why ? `<div class="banner">${esc(nameOf(picked.id))}: ${esc(picked.why)}</div>` : ""}
       <div class="row" style="margin-top:8px"><button id="skip">تجاوز الدور</button></div></div>`;
