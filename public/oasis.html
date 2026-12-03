@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="dbb787ebfc9a";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="b8968ea53bca";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -125,10 +125,14 @@ button.link { background: none; border: 0; padding: 0; color: #1f5f8b; text-deco
 .scr-turn .timer { font-size: clamp(18px, 1.6vw, 28px); background: rgba(255,255,255,.22); margin: 4px 0 0; justify-self: start }
 /* شاشة البروجكتر */
 body.screen { overflow: hidden; padding: 0 } body.screen .top { display: none } body.screen main { padding: 0; max-width: none; margin: 0 }
-.scr { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 380px); gap: 1.2vw; height: 100vh; padding: 1.2vw; box-sizing: border-box }
+/* شاشة العرض ثابتة بحجم الجزء الظاهر فعلًا من الشاشة (dvh يستثني شريط المتصفح في الآيباد)، بلا تمرير ولا تكبير */
+body.screen, body.screen * { touch-action: none; -webkit-user-select: none; user-select: none }
+body.screen { position: fixed; inset: 0; overscroll-behavior: none }
+.scr { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 380px); gap: 1.2vw; height: 100vh; height: 100dvh; padding: 1.2vw; box-sizing: border-box }
 .scr.solo { grid-template-columns: minmax(0, 1fr) }
 .scr-map { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center }
-.scr-map svg { width: 100%; height: 100%; max-height: calc(100vh - 2.4vw); display: block }
+.scr-map { position: relative; height: 100%; overflow: hidden }
+.scr-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
 .scr-board { display: flex; flex-direction: column; gap: 1.4vh; justify-content: center; min-height: 0 }
 .scr-board h2 { margin: 0; font-family: var(--f-head, inherit); font-size: clamp(22px, 2.2vw, 40px); color: var(--brown, #5a3d16) }
 .scr-board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2vh }
@@ -143,7 +147,8 @@ body.screen { overflow: hidden; padding: 0 } body.screen .top { display: none } 
 .scr-meta { margin: 0; color: #7a6a4a; font-weight: 700; text-align: center }
 .scr-tools { position: fixed; top: 10px; inset-inline-start: 10px; display: flex; gap: 6px; opacity: 0; transition: opacity .3s; z-index: 5 }
 body.awake .scr-tools, .scr-tools:focus-within { opacity: 1 }
-.scr-tools button { font: inherit; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 1.5px solid var(--brown, #5a3d16); background: #fffdf6; cursor: pointer }
+.scr-tools { touch-action: manipulation }
+.scr-tools button { font: inherit; font-weight: 800; font-size: 16px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); border-radius: 99px; border: 1.5px solid var(--brown, #5a3d16); background: #fffdf6; cursor: pointer }
 body.screen:not(.awake) { cursor: none }
 @media (max-aspect-ratio: 4/3) { .scr { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto } .scr-board ol { grid-template-columns: repeat(4, 1fr) } .scr-board h2, .scr-meta { display: none } }
 .undo-card { padding: 10px } .undo-card details { margin-top: 8px } .undo-card summary { cursor: pointer; font-weight: 800; padding: 4px 0 }
@@ -1188,7 +1193,7 @@ function setView() {
 }
 
 function render() {
-  if (SCREEN) { document.body.classList.add("screen"); document.getElementById("app").innerHTML = screenView(); return; }
+  if (SCREEN) { if (!document.body.classList.contains("screen")) { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"; } document.body.classList.add("screen"); document.getElementById("app").innerHTML = screenView(); return; }
   authUI();
   if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = famTabNow() === "atk" && sReady && PQ >= 0 ? famGameView() : planView(); return; }
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
