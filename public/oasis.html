@@ -91,6 +91,7 @@ h3.sub { margin: 10px 0 2px; font-size: 15px; color: var(--brown) }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start }
 .layout.show { grid-template-columns: minmax(0, 1fr) 300px }
 .mapbox { background: var(--sand-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0 }
+.undo-big { width: 100%; font-size: 17px; font-weight: 800; padding: 10px; border: 2px solid var(--brown, #5a3d16) }
 .mapbox svg { display: block; width: 100%; height: auto; touch-action: none }
 .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0 }
@@ -388,7 +389,7 @@ function syncNames(q) {
 function buildClean(fams) {
   // أقواس حول الوسط: الصف الأمامي قريب، والخلفي أبعد، والقلعة في الزاوية؛ وفي الوسط الواحة الكبرى: قلعتها وأربعة آبار
   const nodes = [], n = cityTarget(fams), F = Math.ceil(n / 2), Rn = n - F, labels = [], KX = 1.35;
-  const at = (deg, r) => [CX + KX * r * Math.cos(deg * Math.PI / 180), CY + r * Math.sin(deg * Math.PI / 180)];
+  const at = (deg, r) => [CX + KX * r * Math.cos(deg * Math.PI / 180), CY + 0.86 * r * Math.sin(deg * Math.PI / 180)];
   const fan = (c, half, k) => Array.from({ length: k }, (_, i) => k === 1 ? c : c - half + 2 * half * i / (k - 1));
   [-45, 45, 135, 225].forEach((c, q) => {
     const f = fams[q] || {}, mem = membersOf(f), top = c < 0 || c > 180;
@@ -397,7 +398,7 @@ function buildClean(fams) {
     const fr = fan(c, 30, F).map(d => at(d, 330)), rr = fan(c, 22, Rn).map(d => at(d, 480));
     // الترتيب من الأقرب للوسط الأفقي إلى الأبعد ليتطابق المقابل مع المقابل
     [...fr, ...rr].forEach(([x, y], k) => nodes.push({ id: `F${q}S${k}`, kind: "city", fam: q, slot: k, front: k < F, name: mem[k] || `مدينة ${f.name || ""}${k - mem.length ? " " + AR(k - mem.length + 1) : ""}`, x: Math.round(x), y: Math.round(y) }));
-    labels[q] = [CX + Math.sign(Math.cos(c * Math.PI / 180)) * 520, top ? 64 : H - 26];
+    labels[q] = [CX + Math.sign(Math.cos(c * Math.PI / 180)) * 400, top ? 60 : H - 22];
   });
   nodes.push({ id: "C0", kind: "capital", fam: -1, center: true, name: "قلعة الواحة الكبرى", x: CX, y: CY, lp: "below" });
   [-45, 45, 135, 225].forEach((c, i) => { const [x, y] = at(c, 150); nodes.push({ id: `N${i}`, kind: "neutral", fam: -1, well: true, name: ["بئر الأمل", "بئر الصبر", "بئر النور", "بئر الوفاء"][i], x: Math.round(x), y: Math.round(y) }); });
@@ -470,7 +471,7 @@ function relax(m, fams) {
 const leaderOf = f => (f.leader || "").trim() || String(f.capital || "").replace(/^قلعة\s*/, "").trim() || "القائد";
 const attackersOf = q => { const f = S.families[q]; return [leaderOf(f), ...membersOf(f)]; };
 function defaultSettings() {
-  return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "sand", map: buildLayout("clean", FAM_DEF), bank: { ...BANK_DEF }, mapV: 2 };
+  return { families: FAM_DEF.map(f => ({ name: f.name, color: f.color, capital: f.capital, members: f.members.join("\n") })), theme: "sand", map: buildLayout("clean", FAM_DEF), bank: { ...BANK_DEF }, mapV: 3 };
 }
 function migrate(s) { // من النسخة الأولى (بلا خريطة مخزّنة)
   if (s && s.map && s.map.nodes) {
@@ -490,7 +491,7 @@ function migrate(s) { // من النسخة الأولى (بلا خريطة مخ�
       s.eqCities = 1;
     }
     // ترقية ٤: الخريطة المرتّبة بالأهداف الموزونة
-    if (s.mapV !== 2) { s.map = buildLayout("clean", FAM_DEF.map((f, i) => ({ ...f, ...s.families[i] }))); s.mapV = 2; }
+    if (s.mapV !== 3) { const old = s.map && s.map.layout === "clean" ? s.map.nodes : null; s.map = buildLayout("clean", FAM_DEF.map((f, i) => ({ ...f, ...s.families[i] }))); if (old) s.map.nodes.forEach(n => { const o = old.find(x => x.id === n.id); if (o) n.name = o.name; }); s.mapV = 3; }
     return s;
   }
   const d = defaultSettings(); if (!s || !s.families) return d;
@@ -519,7 +520,8 @@ function needFor(g, id) { const n = byId(id); return n.big ? 3 : n.kind === "neu
 const nameOf = id => (byId(id) || { name: "—" }).name;
 const famName = f => f < 0 ? "محايد" : `الأسرة ${AR(f + 1)} — ${S.families[f].name}`;
 
-let view = "ref", editMode = false, picked = null, confirmReset = false, confirmLayout = null, confirmRebuild = false, undo = [];
+let view = "ref", editMode = false, picked = null, confirmReset = false, confirmLayout = null, confirmRebuild = false, undo = (() => { try { return JSON.parse(localStorage.getItem("oasis-undo") || "[]"); } catch (e) { return []; } })();
+const saveUndo = () => { try { localStorage.setItem("oasis-undo", JSON.stringify(undo)); } catch (e) {} };
 let tool = "move", toolFam = 0, linkFrom = null, selNode = null, drag = null;
 
 /* حفظ: المشترك (db) إن توفر، وإلا على هذا الجهاز */
@@ -538,7 +540,7 @@ async function push(kind) {
   if (pending[kind]) { pending[kind] = false; push(kind); }
 }
 function setSync(t) { document.getElementById("sync").textContent = t; }
-function commit(fn) { undo.push(JSON.stringify(G)); if (undo.length > 30) undo.shift(); fn(); push("g"); render(); }
+function commit(fn) { undo.push(JSON.stringify(G)); if (undo.length > 30) undo.shift(); saveUndo(); fn(); push("g"); render(); }
 function addLog(t) { G.log.unshift(`ج${AR(G.round)}: ${t}`); G.log = G.log.slice(0, 60); }
 
 /* ───── منطق اللعب ───── */
@@ -677,7 +679,7 @@ function mapSVG(opt = {}) {
   if (M.layout === "fortress") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="330" ry="250" fill="none" stroke="${T.neu}" stroke-width="3" stroke-dasharray="10 9" opacity=".6"/>`);
   if (M.layout === "wadi") o.push(`<path d="M0 ${CY} C 300 ${CY - 70}, 500 ${CY + 70}, 800 ${CY} S 1300 ${CY - 70}, 1600 ${CY}" fill="none" stroke="#7fb3c9" stroke-width="70" opacity=".35" stroke-linecap="round"/>`);
   else if (M.sea || M.road || M.tiles || M.rivers || M.ranges || M.layout === "fortress" || M.layout === "mixed" || M.layout === "star") { if (M.layout === "star") o.push(`<circle cx="${CX}" cy="${CY}" r="150" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/>`); }
-  else if (M.layout === "clean") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="${215 * 1.35}" ry="215" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/><text x="${CX}" y="${CY - 150}" text-anchor="middle" font-size="20" font-weight="800" fill="${T.zoneInk}">الواحة الكبرى</text>`);
+  else if (M.layout === "clean") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="${215 * 1.35}" ry="${215 * 0.86}" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/><text x="${CX}" y="${CY - 132}" text-anchor="middle" font-size="20" font-weight="800" fill="${T.zoneInk}">الواحة الكبرى</text>`);
   else if (M.layout === "ring") o.push(`<ellipse cx="${CX}" cy="${CY}" rx="${340 * 1.42}" ry="340" fill="none" stroke="${T.neu}" stroke-width="3" stroke-dasharray="10 9" opacity=".6"/>`);
   else o.push(`<ellipse cx="${CX}" cy="${CY}" rx="285" ry="205" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="10 8"/><text x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="22" font-weight="700" fill="${T.zoneInk}">الواحات المحايدة</text>`);
   // لوحة الخلايا: كل موقع خلية سداسية بلون مالكه
@@ -790,11 +792,10 @@ function refPanel() {
       <div class="row" style="margin-top:8px"><button id="cancel">إلغاء المعركة</button></div></div>`;
   }
   const order = G.order.map((x, i) => `<span class="tag" style="${i === G.turn ? `background:${S.families[x].color};color:#fff;border-color:${S.families[x].color}` : ""}">${AR(x + 1)}</span>`).join(" ");
-  return `${battle}
+  return `<div class="row" style="margin:0 0 10px"><button id="undo" class="undo-big" ${undo.length ? "" : "disabled"}>↶ تراجع عن آخر خطوة${undo.length ? ` (${AR(undo.length)})` : ""}</button></div>${battle}
   <div class="card"><h2>النتيجة الآن</h2>${scoreTable()}<div class="row"><button id="save">اعتماد نتيجة الأسبوع ${AR(G.week)}</button></div></div>
   <div class="card"><h2>الجولة ${AR(G.round)}</h2><div class="hint">ترتيب الأدوار (الأقل مواقع أولًا): ${order}</div>
-    <div class="row" style="margin-top:8px"><button id="undo" ${undo.length ? "" : "disabled"}>تراجع</button>
-    <button id="edit" aria-pressed="${editMode}">${editMode ? "إنهاء تعديل المالك" : "تعديل المالك"}</button></div>
+    <div class="row" style="margin-top:8px"><button id="edit" aria-pressed="${editMode}">${editMode ? "إنهاء تعديل المالك" : "تعديل المالك"}</button></div>
     ${editMode ? `<p class="hint">اضغط موقعًا في الخريطة ثم اختر مالكه.</p>${picked && !picked.why ? `<div><b>${esc(nameOf(picked.id))}</b><div class="owners">${[-1, 0, 1, 2, 3].map(f2 => `<button data-own="${f2}"><span class="dot" style="background:${f2 < 0 ? "#b08a3e" : S.families[f2].color}"></span>${f2 < 0 ? "محايد" : esc(S.families[f2].name)}</button>`).join("")}</div></div>` : ""}` : ""}</div>
   <div class="card"><h2>السجل</h2><ol class="log">${G.log.map(l => `<li>${esc(l)}</li>`).join("")}</ol></div>
   <div class="card"><h2>نقاط الموسم (المسابقة ٧٠)</h2>${seasonTable()}</div>`;
@@ -1011,7 +1012,7 @@ app.addEventListener("click", e => {
   const n = e.target.closest(".node"); if (n && FAMKEY) return planClick(n.dataset.id); if (n && view === "ref") return nodeClick(n.dataset.id);
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.plan) return planClick(t.dataset.plan);
-  if (t.dataset.att) { G.pre = G.pre === t.dataset.att ? "" : t.dataset.att; picked = null; push("g"); render(); return; }
+  if (t.dataset.att) { picked = null; commit(() => { G.pre = G.pre === t.dataset.att ? "" : t.dataset.att; }); return; }
   if (t.dataset.copy) { (navigator.clipboard ? navigator.clipboard.writeText(t.dataset.copy) : Promise.reject()).then(() => { t.textContent = "نُسخ ✔"; }, () => { t.textContent = "انسخه يدويًا"; }); return; }
   if (t.id === "famLinks") return famLoad(false);
   if (t.id === "famLinksNew") return famLoad(true);
@@ -1028,25 +1029,25 @@ app.addEventListener("click", e => {
   else if (id === "skip") commit(() => { addLog(`${S.families[current()].name} تجاوزت دورها`); endTurnInner(); });
   else if (id === "cancel") commit(() => { G.battle = null; });
   else if (id === "save") commit(() => { const pts = [0, 0, 0, 0]; ranking().forEach(r => pts[r.f] = POINTS[G.week][r.rank]); G.season[G.week] = pts; addLog(`اعتُمدت نتيجة الأسبوع ${AR(G.week)}`); });
-  else if (id === "undo") { if (undo.length) { G = JSON.parse(undo.pop()); push("g"); render(); } }
+  else if (id === "undo") { if (undo.length) { G = JSON.parse(undo.pop()); saveUndo(); push("g"); render(); } }
   else if (id === "edit") { editMode = !editMode; picked = null; render(); }
   else if (id === "qNext" || id === "qPrev") { const L = bankList(G.week).length; G.qi[G.week] = Math.max(0, Math.min(L - 1, (G.qi[G.week] || 0) + (id === "qNext" ? 1 : -1))); G.showAns = false; push("g"); render(); }
   else if (id === "qAns") { G.showAns = !G.showAns; push("g"); render(); }
   else if (id === "newNight") { confirmReset = true; render(); }
   else if (id === "noReset") { confirmReset = false; render(); }
-  else if (id === "yesReset") { const w = +document.getElementById("wk").value; undo.push(JSON.stringify(G)); G = freshGame(w, G.season); confirmReset = false; push("g"); render(); }
+  else if (id === "yesReset") { const w = +document.getElementById("wk").value; undo.push(JSON.stringify(G)); saveUndo(); G = freshGame(w, G.season); confirmReset = false; push("g"); render(); }
   else if (id === "noLayout") { confirmLayout = null; render(); }
   else if (id === "rebuild") { confirmRebuild = true; render(); }
   else if (id === "noRebuild") { confirmRebuild = false; render(); }
   else if (id === "yesRebuild") { UNDO.length = 0; confirmRebuild = false;
     const fams = FAM_DEF.map((f, i) => ({ ...f, ...S.families[i] }));
     S.map = buildLayout(S.map.layout || "classic", fams); selNode = null;
-    undo.push(JSON.stringify(G)); G = freshGame(G.week, G.season); push("s"); push("g"); render();
+    undo.push(JSON.stringify(G)); saveUndo(); G = freshGame(G.week, G.season); push("s"); push("g"); render();
   }
   else if (id === "yesLayout") { UNDO.length = 0;
     const fams = FAM_DEF.map((f, i) => ({ ...f, ...S.families[i] }));
     S.map = buildLayout(confirmLayout, fams); confirmLayout = null; selNode = null;
-    undo.push(JSON.stringify(G)); G = freshGame(G.week, G.season); push("s"); push("g"); render();
+    undo.push(JSON.stringify(G)); saveUndo(); G = freshGame(G.week, G.season); push("s"); push("g"); render();
   }
 });
 app.addEventListener("keydown", e => { const n = e.target.closest(".node"); if (n && (view === "ref" || FAMKEY) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); FAMKEY ? planClick(n.dataset.id) : nodeClick(n.dataset.id); } });
