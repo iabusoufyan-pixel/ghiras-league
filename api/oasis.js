@@ -148,12 +148,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ plans: r.slice(0, 4).map((p) => (p ? JSON.parse(p) : null)), locked: r[4] === "1" });
     }
     if (body.action === "lineOpen") {
+      // التوزيع والتشكيلة يُفتحان ويُقفلان معًا
       await redis(["SET", KEY.lineOpen, body.open ? "1" : "0"]);
+      await redis(["SET", KEY.lock, body.open ? "0" : "1"]);
       await redis(["INCR", KEY.v]);
       return res.status(200).json({ ok: true, open: !!body.open });
     }
     if (body.action === "lock") {
       await redis(["SET", KEY.lock, body.locked ? "1" : "0"]);
+      await redis(["SET", KEY.lineOpen, body.locked ? "0" : "1"]);
       await redis(["INCR", KEY.v]);
       return res.status(200).json({ ok: true, locked: !!body.locked });
     }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="4183792dc526";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="04dc6f70e344";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -1233,9 +1233,9 @@ function refPanel() {
   <div class="card"><h2>الجولة ${AR(G.round)}</h2><div class="hint">ترتيب الأدوار (الأقل مواقع أولًا): ${order}</div>
     <div class="row" style="margin-top:8px"><button id="edit" aria-pressed="${editMode}">${editMode ? "إنهاء تعديل المالك" : "تعديل المالك"}</button></div>
     ${editMode ? `<p class="hint">اضغط موقعًا في الخريطة ثم اختر مالكه.</p>${picked && !picked.why ? `<div><b>${esc(nameOf(picked.id))}</b><div class="owners">${[-1, 0, 1, 2, 3].map(f2 => `<button data-own="${f2}"><span class="dot" style="background:${f2 < 0 ? "#b08a3e" : S.families[f2].color}"></span>${f2 < 0 ? "محايد" : esc(S.families[f2].name)}</button>`).join("")}</div></div>` : ""}` : ""}</div>
-  ${S.map.layout === "clean" ? `<div class="card"><h2>التشكيلة</h2><p class="hint">كل أسرة تحدد من رابطها من في الخط الأمامي ومن في الخلفي، ما دامت التشكيلة مفتوحة.</p>
+  ${S.map.layout === "clean" ? `<div class="card"><h2>التوزيع والتشكيلة</h2><p class="hint">زر واحد يفتح للأسر توزيع أفرادها على المدن واختيار الخط الأمامي والخلفي، والقفل يطبّق التوزيعات على الخريطة.</p>
     <p>${[0, 1, 2, 3].map(q => { const [a, b] = lineCount(q); return `<span class="tag" style="border-color:${S.families[q].color}">${esc(S.families[q].name)}: أمامي ${AR(a)} • خلفي ${AR(b)}</span>`; }).join(" ")}</p>
-    <div class="row"><button id="lineToggle" class="${window.OASIS && window.OASIS.lineOpen ? "bad" : "ok"}">${window.OASIS && window.OASIS.lineOpen ? "قفل التشكيلة" : "فتح التشكيلة للأسر"}</button><span class="hint">الآن: <b>${window.OASIS && window.OASIS.lineOpen ? "مفتوحة" : "مقفلة"}</b></span></div></div>` : ""}
+    <div class="row">${openBtn()}</div></div>` : ""}
   <div class="card"><details${(G.absent || []).length ? " open" : ""}><summary><b>الحضور الليلة</b> <span class="hint">${(G.absent || []).length ? `${AR(G.absent.length)} غائب` : "الجميع حاضر"} — اضغط اسم الغائب</span></summary>
     ${S.families.map((fm, q) => `<div style="margin-top:8px"><b style="color:${fm.color}">أسرة ${esc(fm.name)}</b><div class="seg" style="margin-top:4px">${attackersOf(q).map(m => `<button data-absent="${esc(m)}" aria-pressed="${isAbsent(m)}">${esc(m)}${isAbsent(m) ? " — غائب" : ""}</button>`).join("")}</div></div>`).join("")}
     <p class="hint">الغائب تبقى مدينته لأسرته ويبقى دوره: <b>ينوب عنه فرد حاضر</b> من أسرته في الهجوم، ويدافع عن مدينته نائب يختاره الحكم.</p></details></div>
@@ -1299,10 +1299,19 @@ function famCard() {
     return `<div class="ln"><b style="color:${S.families[q].color}">أسرة ${esc(S.families[q].name)}</b><span class="hint">${pl ? ic("check") + " حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
     <p class="hint">التوزيع الآن: <b>${fi.locked ? "مقفل" : "مفتوح للأسر"}</b>${fi.msg ? " — " + esc(fi.msg) : ""}</p>`;
   return `<div class="card"><h2>روابط الأسر: توزيع الأفراد على المدن</h2>
-    <p class="hint">أرسل لكل أسرة رابطها في قروبها. تختار الأسرة مكان كل فرد في مدنها، ولا ترى أي أسرة توزيع غيرها. عند بدء الليلة اضغط «تطبيق وقفل» فيظهر التوزيع على الخريطة للجميع.</p>
-    <div class="row"><button id="famLinks">إظهار الروابط وحالة التوزيع</button><button class="gold" id="plansApply">تطبيق التوزيعات على الخريطة وقفلها</button><button id="plansUnlock">فتح التوزيع للأسر</button><button class="bad" id="famLinksNew">روابط جديدة (تُبطل القديمة)</button></div>${body}</div>`;
+    <p class="hint">أرسل لكل أسرة رابطها في قروبها. تختار الأسرة مكان كل فرد في مدنها، ولا ترى أي أسرة توزيع غيرها. عند بدء الليلة اضغط «قفل التوزيع والتشكيلة» فيُطبَّق التوزيع على الخريطة للجميع.</p>
+    <div class="row"><button id="famLinks">إظهار الروابط وحالة التوزيع</button>${openBtn()}<button class="bad" id="famLinksNew">روابط جديدة (تُبطل القديمة)</button></div>${body}</div>`;
 }
 // انتهت جلسة اللجنة أو لم يدخل: نفتح خانة الرمز مباشرة، وبعد الدخول تظهر الروابط وحدها
+// زر واحد للجنة: يفتح التوزيع والتشكيلة معًا، أو يقفلهما ويطبّق التوزيعات
+const famOpen = () => !!(window.OASIS && window.OASIS.lineOpen);
+const openBtn = () => `<button id="famOpen" class="${famOpen() ? "bad" : "ok"}">${famOpen() ? "قفل التوزيع والتشكيلة" : "فتح التوزيع والتشكيلة للأسر"}</button><span class="hint">الآن: <b>${famOpen() ? "مفتوحان للأسر" : "مقفلان"}</b></span>`;
+async function famOpenToggle() {
+  if (!window.OASIS || !OASIS.token()) return needLogin();
+  if (famOpen()) { await plansApply(); OASIS.locked = true; OASIS.lineOpen = false; }
+  else { const { status } = await OASIS.committee({ action: "lineOpen", open: true }); if (status === 401) return needLogin(); if (status === 200) { OASIS.locked = false; OASIS.lineOpen = true; if (famInfo && famInfo.keys) famInfo.locked = false; } }
+  render();
+}
 function needLogin() {
   try { localStorage.removeItem("ghiras-token"); } catch (e) {}
   famInfo = { login: true }; authOpen = true; authUI(); render();
@@ -1414,7 +1423,7 @@ function lineCard() {
   const open = !!(window.OASIS && window.OASIS.lineOpen), [nf, nr] = lineCount(PQ);
   const rows = nodes().filter(n => n.kind === "city" && n.fam === PQ).map(n => { const f = FR(n); return `<button data-fline="${n.id}" class="lrow" ${open && !lineBusy ? "" : "disabled"}><svg viewBox="-16 -16 32 32" width="28" height="28" aria-hidden="true">${lineBadge(f)}</svg><b>${esc((plan && plan[n.id]) || n.name)}</b><span class="hint">${f ? "أمامي: يهاجم مدن الأسر" : "خلفي: يهاجم الآبار ويحرس"}</span></button>`; }).join("");
   return `<div class="card"><h2>التشكيلة: الخط الأمامي والخلفي</h2>
-    <p class="hint">${open ? "<b>التشكيلة مفتوحة الآن.</b> اضغطوا اسمًا لنقله بين الخطين. لا بد من فرد واحد على الأقل في كل خط." : "التشكيلة مقفلة الآن، تفتحها اللجنة متى شاءت."}</p>
+    <p class="hint">${open ? "<b>التشكيلة مفتوحة الآن.</b> اضغطوا اسمًا لنقله بين الخطين. لا بد من فرد واحد على الأقل في كل خط." : "التشكيلة مقفلة الآن، تفتحها اللجنة مع التوزيع."}</p>
     <p><b style="color:#a8321f">أمامي ${AR(nf)}</b> • <b style="color:#24466b">خلفي ${AR(nr)}</b></p>
     <div class="lines">${rows}</div><p class="hint" aria-live="polite">${esc(lineMsg)}</p></div>`;
 }
@@ -1567,7 +1576,7 @@ app.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.plan) return planClick(t.dataset.plan);
   if (t.dataset.fline) return lineToggle(t.dataset.fline);
-  if (t.id === "lineToggle") { if (!window.OASIS || !OASIS.token()) return needLogin(); const open = !window.OASIS.lineOpen; window.OASIS.committee({ action: "lineOpen", open }).then(({ status }) => { if (status === 401) return needLogin(); if (status === 200) window.OASIS.lineOpen = open; render(); }); return; }
+  if (t.id === "famOpen") return famOpenToggle();
   if (t.dataset.ftab) { famTab = t.dataset.ftab; render(); return; }
   if (t.dataset.fatt) { fSel = fSel === t.dataset.fatt ? "" : t.dataset.fatt; fTgt = ""; fMsg = ""; setDraft(); render(); return; }
   if (t.id === "fSend") return famSend();
@@ -1575,8 +1584,6 @@ app.addEventListener("click", e => {
   if (t.dataset.copy) { (navigator.clipboard ? navigator.clipboard.writeText(t.dataset.copy) : Promise.reject()).then(() => { t.textContent = "نُسخ ✔"; }, () => { t.textContent = "انسخه يدويًا"; }); return; }
   if (t.id === "famLinks") return famLoad(false);
   if (t.id === "famLinksNew") return famLoad(true);
-  if (t.id === "plansApply") return plansApply();
-  if (t.id === "plansUnlock") return OASIS.committee({ action: "lock", locked: false }).then(() => famLoad(false));
   if (t.dataset.hit) return hit(+t.dataset.hit);
   if (t.dataset.own !== undefined) return commit(() => { G.owners[picked.id] = +t.dataset.own; addLog(`الحَكَم: ${nameOf(picked.id)} ← ${+t.dataset.own < 0 ? "محايد" : S.families[+t.dataset.own].name}`); picked = null; });
   if (t.id === "undoMap") return undoMap();
@@ -1594,7 +1601,7 @@ app.addEventListener("click", e => {
   else if (id === "undo") undoTo(1);
   else if (id === "redo") redoTo(1);
   else if (id === "reqOk") reqApprove();
-  else if (id === "lockNow") { if (window.OASIS && OASIS.token()) plansApply().then(() => { if (window.OASIS) window.OASIS.locked = true; render(); }); else needLogin(); }
+  else if (id === "lockNow") { if (window.OASIS && OASIS.token()) plansApply().then(() => { if (window.OASIS) { window.OASIS.locked = true; window.OASIS.lineOpen = false; } render(); }); else needLogin(); }
   else if (id === "reqNo") reqReject();
   else if (id === "timerStop") commit(() => { G.turnAt = 0; });
   else if (t.dataset.tstart) commit(() => { G.turnMs = +t.dataset.tstart; G.turnAt = nowS(); });
