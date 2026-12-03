@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="6f41766ffe2d";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="0be713047927";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -662,7 +662,7 @@ function scoreOf(g, f) { return nodes().reduce((s, n) => s + (own(g, n.id) === f
 function orderFor(g) { return [0, 1, 2, 3].sort((a, b) => countOf(g, a) - countOf(g, b) || a - b); }
 function needFor(g, id) { const n = byId(id); return n.big ? 3 : n.kind === "neutral" ? 2 : n.center ? 4 : n.kind === "capital" ? (g.week === 4 ? 2 : 4) : 3; }
 const nameOf = id => (byId(id) || { name: "—" }).name;
-const famName = f => f < 0 ? "محايد" : `الأسرة ${AR(f + 1)} — ${S.families[f].name}`;
+const famName = f => f < 0 ? "محايد" : `أسرة ${S.families[f].name}`;
 
 let view = "ref", editMode = false, picked = null, confirmReset = false, confirmLayout = null, confirmRebuild = false, undo = (() => { try { return JSON.parse(localStorage.getItem("oasis-undo") || "[]"); } catch (e) { return []; } })();
 let redo = (() => { try { return JSON.parse(localStorage.getItem("oasis-redo") || "[]"); } catch (e) { return []; } })();
@@ -717,6 +717,7 @@ function stepLabel(before, after) {
   if (after.battle && before.battle && after.battle.progress !== before.battle.progress) return `إجابة صحيحة (${AR(after.battle.progress)} من ${AR(after.battle.need)})`;
   if (after.battle) return "خطوة في المعركة";
   if (after.turn !== before.turn || after.round !== before.round) return "انتقال الدور";
+  if (after.turnAt !== before.turnAt) return after.turnAt ? "بدء وقت الأسرة" : "إيقاف الوقت";
   return "تعديل";
 }
 function pushUndo(prev, label) { undo.push({ g: prev, label, t: Date.now() }); redo = []; saveUndo(); }
@@ -741,6 +742,7 @@ const timerHTML = () => G.turnAt && !G.battle ? `<span class="timer${leftMs() ==
 let wasOut = null, gMissing = false;
 setInterval(() => {
   document.querySelectorAll("[data-timer]").forEach(el => { const tt = el.querySelector(".tt"); if (tt) tt.textContent = timerTxt(); else el.textContent = timerTxt(); const l = leftMs(); el.classList.toggle("out", l === 0); el.classList.toggle("low", l != null && l > 0 && l < 15000); });
+  autoCheck();
   const out = leftMs() === 0; if (out !== wasOut) { const first = wasOut === null; wasOut = out; if (!first && (FAMKEY || SCREEN || view === "ref")) render(); }
 }, 500);
 const reqOf = q => { const r = window.OASIS && window.OASIS.reqs && window.OASIS.reqs[q]; return r && r.tk === tkOf(G) ? r : null; };
@@ -825,11 +827,32 @@ function reqApprove() {
   if (window.OASIS) { window.OASIS.reqs[q] = { ...r, st: "done" }; window.OASIS.reqSet(q, "done"); }
   commit(() => { G.pre = r.att; G.battle = mkBattle(r.target); picked = null; });
 }
+// انتهى وقت الأسرة ولم تُرسل اختيارها: يُختار عنها هجوم عشوائي صحيح (مهاجم لم يهاجم + هدف متاح له).
+// العشوائية مبنية على رقم الدور ووقت بدئه، فلو فتح الحكم الصفحة على جهازين اختار الجهازان الشيء نفسه.
+const AUTO_GRACE = 4500; let autoKey = "";
+function autoPick() {
+  const q = current(); if (G.battle) return false;
+  const free = attackersOf(q).filter((a, i) => !doneOf(q).includes(a) && !(i === 0 && captive(q)));
+  const pairs = [];
+  (G.pre && free.includes(G.pre) ? [G.pre] : free).forEach(a => targetsFor(q, a).forEach(id => { const prev = G.pre; G.pre = a; const why = canTarget(id); G.pre = prev; if (!why) pairs.push([a, id]); }));
+  if (!pairs.length) return false;
+  let h = 2166136261; for (const c of tkOf(G) + "|" + G.turnAt) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const [a, id] = pairs[h % pairs.length];
+  commit(() => { G.pre = a; G.battle = { ...mkBattle(id), auto: 1 }; picked = null; addLog(`انتهى وقت ${famName(q)}، فاختير عشوائيًا: ${a} ← ${nameOf(id)}`); });
+  return true;
+}
+function autoCheck() {
+  if (FAMKEY || SCREEN || !window.OASIS || !window.OASIS.token() || !G || !G.turnAt || G.battle || writing.g || pending.g) return;
+  if (nowS() - G.turnAt - turnMs() < AUTO_GRACE) return;
+  const r = reqOf(current()); if (r && r.st === "sent") return; // أرسلت الأسرة في الوقت: الحكم يعتمد طلبها
+  const k = tkOf(G) + "|" + G.turnAt; if (autoKey === k) return; autoKey = k;
+  autoPick();
+}
 function reqReject() { const q = current(), r = reqOf(q); if (!r) return; if (window.OASIS) { window.OASIS.reqs[q] = { ...r, st: "rejected" }; window.OASIS.reqSet(q, "rejected"); } render(); }
 function tctl() {
   const starts = DURS.map(([ms, t]) => `<button data-tstart="${ms}" class="${ms === turnMs() ? "on" : ""}">${ic("play")}${t}</button>`).join("");
   if (G.turnAt && leftMs() > 0) return `<div class="tctl run">${ic("timer")} وقت الأسرة يجري <button id="timerStop">${ic("stop")}إيقاف</button></div>`;
-  return `<div class="tctl">${G.turnAt ? `<p class="warn">انتهى الوقت: اختر عنهم، أو أعطهم وقتًا جديدًا</p>` : `<b>${ic("timer")} ابدأ وقت الأسرة:</b>`}<div class="seg">${starts}</div></div>`;
+  return `<div class="tctl">${G.turnAt ? `<p class="warn">انتهى الوقت: يُختار عنهم هجوم عشوائي خلال ثوانٍ (أو أعطهم وقتًا جديدًا)</p>` : `<b>${ic("timer")} ابدأ وقت الأسرة:</b>`}<div class="seg">${starts}</div></div>`;
 }
 // شريط الحالة المختصر: لمن الدور، والوقت، والهجوم الجاري (ولرابط الأسرة: حالة طلبها)
 function statusBar(q) {
@@ -985,7 +1008,7 @@ function mapSVG(opt = {}) {
       (mini || n.hide || opt.noNames || (opt.hideName && opt.hideName(n)) ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
   });
-  M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</text>`));
+  M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">أسرة ${esc(S.families[q].name)}</text>`));
   if (!mini) o.push(`<rect x="${CX - 210}" y="12" width="420" height="64" rx="18" fill="${T.title}"/><text x="${CX}" y="54" text-anchor="middle" font-size="30" font-weight="900" fill="${T.titleInk}">خريطة الواحات</text>`);
   o.push("</svg>");
   return o.join("");
@@ -1084,7 +1107,7 @@ function mapView() {
       <h2 style="margin-top:12px">الألوان</h2><div class="seg">${themes}</div></div>
     <div class="editor"><div class="mapbox">${mapSVG({ edit: true })}</div>
       <div class="panel"><div class="card"><h2>محرر الخريطة</h2><div class="seg">${tools}<button id="undoMap" ${UNDO.length ? "" : "disabled"} title="Ctrl+Z">${ic("undo")}تراجع${UNDO.length ? ` (${AR(UNDO.length)})` : ""}</button></div>
-        ${tool === "city" ? `<label for="tf">الأسرة</label><select id="tf">${S.families.map((f, i) => `<option value="${i}" ${i === toolFam ? "selected" : ""}>الأسرة ${AR(i + 1)} — ${esc(f.name)}</option>`).join("")}</select>` : ""}
+        ${tool === "city" ? `<label for="tf">الأسرة</label><select id="tf">${S.families.map((f, i) => `<option value="${i}" ${i === toolFam ? "selected" : ""}>أسرة ${esc(f.name)}</option>`).join("")}</select>` : ""}
         <p class="hint">${toolHint}</p>
         ${sel ? `<label for="nodeName">اسم الموقع</label><input id="nodeName" value="${esc(sel.name)}" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px">` : ""}
         <p class="hint">المواقع: ${AR(nodes().length)} • الطرق: ${AR(S.map.edges.length)}. الإضافة والحذف يطبّقان على الليلة الجارية مباشرة.</p></div></div></div>
@@ -1110,7 +1133,7 @@ function famCard() {
   const fi = famInfo;
   const body = !OASIS.token() || (fi && fi.login) ? `<div class="req-card" style="--c:#c0392b"><b>${ic("lock")} الروابط للجنة فقط</b><p>${fi && fi.login ? "انتهت جلسة الدخول. " : ""}اكتب رمز اللجنة في الخانة أعلى الصفحة ثم اضغط «دخول»، فتظهر الروابط هنا وحدها.</p><div class="row"><button id="loginOpen2" class="big ok">دخول اللجنة</button></div></div>` : !fi ? `<p class="hint">جارٍ تحميل الروابط…</p>` : fi.error ? `<p class="hint" style="color:var(--bad)">${esc(fi.error)}</p>` : `<div class="links">${fi.keys.map((k, q) => {
     const url = location.origin + "/oasis.html?f=" + k, pl = fi.plans && fi.plans[q];
-    return `<div class="ln"><b style="color:${S.families[q].color}">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</b><span class="hint">${pl ? ic("check") + " حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
+    return `<div class="ln"><b style="color:${S.families[q].color}">أسرة ${esc(S.families[q].name)}</b><span class="hint">${pl ? ic("check") + " حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
     <p class="hint">التوزيع الآن: <b>${fi.locked ? "مقفل" : "مفتوح للأسر"}</b>${fi.msg ? " — " + esc(fi.msg) : ""}</p>`;
   return `<div class="card"><h2>روابط الأسر: توزيع الأفراد على المدن</h2>
     <p class="hint">أرسل لكل أسرة رابطها في قروبها. تختار الأسرة مكان كل فرد في مدنها، ولا ترى أي أسرة توزيع غيرها. عند بدء الليلة اضغط «تطبيق وقفل» فيظهر التوزيع على الخريطة للجميع.</p>
@@ -1195,7 +1218,7 @@ function famGameView() {
   if (fSel && !attackersOf(q).includes(fSel)) fSel = "";
   const T = fSel ? targetsFor(q, fSel) : null; if (fTgt && (!T || !T.has(fTgt))) fTgt = "";
   let status;
-  if (b && b.att === q) status = `<div class="fstat on">${ic("swords")} هجومكم جارٍ: <b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
+  if (b && b.att === q) status = `<div class="fstat on">${ic("swords")} ${b.auto ? "انتهى الوقت فاختير لكم عشوائيًا: " : "هجومكم جارٍ: "}<b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
   else if (b) status = `<div class="fstat">هجوم جارٍ لأسرة ${esc(S.families[b.att].name)} على ${esc(famLabel(b.target))}${b.def === q ? " — <b>أنتم المدافعون، استعدّوا لسؤال السرعة!</b>" : ""}</div>`;
   else if (myTurn) status = `<div class="fstat on">${ic("bell")} <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
