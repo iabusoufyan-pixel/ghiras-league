@@ -10,6 +10,7 @@
 // POST /api/oasis {action:"req", key, att, target, tk} → طلب الأسرة في دورها: المهاجم والهدف (خلال الوقت إن بدأه الحكم)
 // POST /api/oasis {token, action:"reqSet", q, st}     → الحكم يعتمد الطلب أو يرفضه
 // POST /api/oasis {action:"line", key, line}          → تشكيلة الأسرة: {cityId:"f"|"r"} (حين تفتحها اللجنة)
+// POST /api/oasis {action:"prep", key, prep}          → تحضير الأسرة: {ab:[غائبون], sub:{غائب:نائب}, ex:{مدينة:مدافع}, gd:{مدينة أمامية:حارس}}
 // POST /api/oasis {token, action:"lineOpen", open}    → فتح التشكيلة للأسر أو قفلها (للجنة)
 // POST /api/oasis {action:"draft", key, att, target, dev} → اختيار الأسرة قبل الإرسال، يتزامن بين أجهزة الأسرة
 
@@ -22,7 +23,7 @@ const MAX_BYTES = 400 * 1024;
 const P = "ghiras:oasis:";
 // v: يزيد مع كل تغيير (للاستطلاع)، وgv/sv: نسخة حالة اللعبة والإعدادات لمنع كتابة جهاز فوق تعديل جهاز آخر
 const KEY = { g: P + "g", s: P + "s", v: P + "v", lock: P + "lock", gv: P + "gv", sv: P + "sv", lineOpen: P + "lineOpen" };
-const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`, draftKey = (q) => `${P}draft:${q}`, lineKey = (q) => `${P}line:${q}`;
+const famKey = (q) => `${P}key:${q}`, keyFam = (k) => `${P}fam:${k}`, planKey = (q) => `${P}plan:${q}`, reqKey = (q) => `${P}req:${q}`, draftKey = (q) => `${P}draft:${q}`, lineKey = (q) => `${P}line:${q}`, prepKey = (q) => `${P}prep:${q}`;
 const TURN_MS = 60 * 1000, GRACE_MS = 4000;
 const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
 
@@ -35,6 +36,14 @@ async function famOf(k) {
   if (typeof k !== "string" || !/^[A-Za-z0-9_-]{10,40}$/.test(k)) return -1;
   const q = await redis(["GET", keyFam(k)]);
   return q == null ? -1 : Number(q);
+}
+const okName = (x) => typeof x === "string" && x.length > 0 && x.length <= 40;
+const okMap = (m, kre) => m && typeof m === "object" && !Array.isArray(m) && Object.keys(m).length <= 40 && Object.entries(m).every(([k, v]) => (kre ? kre.test(k) : okName(k)) && okName(v));
+function validPrep(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+  if (!Array.isArray(p.ab) || p.ab.length > 40 || !p.ab.every(okName)) return false;
+  const id = /^[A-Za-z0-9_]{1,20}$/;
+  return okMap(p.sub || {}) && okMap(p.ex || {}, id) && okMap(p.gd || {}, id) && JSON.stringify(p).length <= 6000;
 }
 function validPlan(p) {
   if (!p || typeof p !== "object" || Array.isArray(p)) return false;
@@ -64,15 +73,15 @@ export default async function handler(req, res) {
       if (q.fam != null) {
         const f = await famOf(String(q.fam));
         if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
-        const [plan, locked, draft, line, lo] = await redis(["MGET", planKey(f), KEY.lock, draftKey(f), lineKey(f), KEY.lineOpen]);
-        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1", draft: parse(draft), line: parse(line), lo: lo === "1" });
+        const [plan, locked, draft, line, lo, prep] = await redis(["MGET", planKey(f), KEY.lock, draftKey(f), lineKey(f), KEY.lineOpen, prepKey(f)]);
+        return res.status(200).json({ q: f, plan: plan ? JSON.parse(plan) : null, locked: locked === "1", draft: parse(draft), line: parse(line), lo: lo === "1", prep: parse(prep) });
       }
       if (q.since != null && q.since !== "") {
         const v = Number((await redis(["GET", KEY.v])) || 0);
         if (v === Number(q.since)) return res.status(200).json({ same: true, v, now: Date.now() });
       }
-      const [g, s, v, lock, gv, sv, lo, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, KEY.gv, KEY.sv, KEY.lineOpen, reqKey(0), reqKey(1), reqKey(2), reqKey(3), lineKey(0), lineKey(1), lineKey(2), lineKey(3)]);
-      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, gv: Number(gv || 0), sv: Number(sv || 0), l: lock === "1", r: r.slice(0, 4).map(parse), ln: r.slice(4, 8).map(parse), lo: lo === "1", now: Date.now() });
+      const [g, s, v, lock, gv, sv, lo, ...r] = await redis(["MGET", KEY.g, KEY.s, KEY.v, KEY.lock, KEY.gv, KEY.sv, KEY.lineOpen, reqKey(0), reqKey(1), reqKey(2), reqKey(3), lineKey(0), lineKey(1), lineKey(2), lineKey(3), prepKey(0), prepKey(1), prepKey(2), prepKey(3)]);
+      return res.status(200).json({ v: Number(v || 0), g: g || null, s: s || null, gv: Number(gv || 0), sv: Number(sv || 0), l: lock === "1", r: r.slice(0, 4).map(parse), ln: r.slice(4, 8).map(parse), pr: r.slice(8, 12).map(parse), lo: lo === "1", now: Date.now() });
     }
     if (req.method !== "POST") {
       res.setHeader("Allow", "GET, POST");
@@ -96,6 +105,15 @@ export default async function handler(req, res) {
       if ((await redis(["GET", KEY.lineOpen])) !== "1") return res.status(423).json({ error: "التشكيلة مقفلة الآن، تفتحها اللجنة" });
       if (!validLine(body.line)) return res.status(400).json({ error: "تشكيلة غير صالحة: لا بد من فرد في الأمام وفرد في الخلف على الأقل" });
       await redis(["SET", lineKey(f), JSON.stringify(body.line)]);
+      await redis(["INCR", KEY.v]);
+      return res.status(200).json({ ok: true });
+    }
+    if (body.action === "prep") {
+      const f = await famOf(body.key);
+      if (f < 0) return res.status(404).json({ error: "رابط الأسرة غير صحيح أو تغيّر" });
+      if ((await redis(["GET", KEY.lineOpen])) !== "1") return res.status(423).json({ error: "التحضير مقفل الآن، تفتحه اللجنة مع التوزيع" });
+      if (!validPrep(body.prep)) return res.status(400).json({ error: "تحضير غير صالح" });
+      await redis(["SET", prepKey(f), JSON.stringify(body.prep)]);
       await redis(["INCR", KEY.v]);
       return res.status(200).json({ ok: true });
     }
