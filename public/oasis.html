@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="277c5a1c7809";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="0f6dc83597ed";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -966,11 +966,13 @@ function siteArt(n, x, y, r, col, free) {
   const g = inner => `<g transform="translate(${x} ${y}) scale(${s.toFixed(3)})" pointer-events="none"><ellipse cx="0" cy="27" rx="${n.center ? 70 : n.kind === "capital" ? 62 : 52}" ry="17" fill="${base}" stroke="${bstroke}" stroke-width="3" opacity=".95"/>${inner}</g>`;
   const merl = (x0, y0, w, k) => Array.from({ length: k }, (_, i) => `<rect x="${x0 + i * (w / k)}" y="${y0 - 7}" width="${w / k * .6}" height="8" fill="${MUD}" stroke="${INK}" stroke-width="2"/>`).join("");
   const hit = `<circle cx="${x}" cy="${y}" r="${r + 8}" fill="transparent"/>`;
-  if (n.center) { const dome = free ? "#c9a45c" : col; return hit + g(
-    merl(-58, -16, 116, 9) + `<rect x="-58" y="-16" width="116" height="42" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/>` +
-    merl(-70, -40, 26, 3) + `<rect x="-70" y="-40" width="26" height="66" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + merl(44, -40, 26, 3) + `<rect x="44" y="-40" width="26" height="66" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` +
-    `<rect x="-24" y="-38" width="48" height="24" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/><path d="M-26 -38 a26 26 0 0 1 52 0z" fill="${dome}" stroke="${INK}" stroke-width="2.5"/><path d="M0 -64 v-10" stroke="${INK}" stroke-width="2.5"/><circle cx="0" cy="-77" r="3.5" fill="${dome}" stroke="${INK}" stroke-width="1.5"/>` +
-    `<path d="M-12 26 v-18 a12 12 0 0 1 24 0 v18z" fill="#5a3a1a"/><path d="M-57 -40 v-26 M57 -40 v-26" stroke="${INK}" stroke-width="2.5"/><path d="M-57 -66 l20 6 l-20 6z M57 -66 l-20 6 l20 6z" fill="${dome}" stroke="${INK}" stroke-width="1.2"/>`); }
+  if (n.center) { const fl = free ? "#c9a45c" : col, slit = (sx, sy) => `<rect x="${sx}" y="${sy}" width="4" height="11" rx="2" fill="#3b2a14"/>`; return hit + g(
+    merl(-60, -14, 120, 10) + `<rect x="-60" y="-14" width="120" height="40" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/>` +
+    merl(-28, -56, 56, 5) + `<rect x="-28" y="-56" width="56" height="42" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + slit(-14, -46) + slit(10, -46) + slit(-2, -40) +
+    merl(-78, -46, 30, 3) + `<rect x="-78" y="-46" width="30" height="72" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + slit(-65, -34) + slit(-65, -10) +
+    merl(48, -46, 30, 3) + `<rect x="48" y="-46" width="30" height="72" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + slit(61, -34) + slit(61, -10) +
+    `<path d="M-14 26 v-20 h28 v20z" fill="#5a3a1a" stroke="${INK}" stroke-width="2"/><path d="M-9 8 v18 M-3 8 v18 M3 8 v18 M9 8 v18 M-14 14 h28 M-14 20 h28" stroke="#c9a45c" stroke-width="1.6"/>` +
+    `<path d="M0 -63 v-28 M-63 -53 v-18 M63 -53 v-18" stroke="${INK}" stroke-width="2.5"/><path d="M0 -91 l26 7 l-26 8z" fill="${fl}" stroke="${INK}" stroke-width="1.5"/><path d="M-63 -71 l16 5 l-16 5z M63 -71 l16 5 l-16 5z" fill="${fl}" stroke="${INK}" stroke-width="1.2"/>`); }
   if (n.kind === "capital") return hit + g(
     merl(-40, -10, 80, 7) + `<rect x="-40" y="-10" width="80" height="36" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/>` +
     merl(-52, -32, 22, 3) + `<rect x="-52" y="-32" width="22" height="58" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + merl(30, -32, 22, 3) + `<rect x="30" y="-32" width="22" height="58" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` +
