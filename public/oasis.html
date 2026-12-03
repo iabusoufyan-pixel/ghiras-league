@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="756c29bd3969";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="0d3596d81bb0";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -108,7 +108,7 @@ h3.sub { margin: 10px 0 2px; font-size: 15px; color: var(--brown) }
 .links { display: grid; gap: 8px } .links .ln { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper) } .links code { direction: ltr; font-size: 12px; word-break: break-all }
 .sync { margin-inline-start: auto; font-size: 12px; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap }
-.tabs button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--brown); color: #fff; border-color: var(--brown) }
+.tabs button[aria-selected="true"], .seg button[aria-pressed="true"], button[data-guard][aria-pressed="true"] { background: var(--brown); color: #fff; border-color: var(--brown) }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start }
 .layout.show { grid-template-columns: minmax(0, 1fr) 300px }
 .mapbox { background: var(--sand-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0 }
@@ -274,6 +274,7 @@ button .ic, a .ic { margin-inline-end: 5px }
 <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 12a8.5 8.5 0 0 1 14.6-5.9l2.4 2.4M20.5 3.5v5h-5M3.5 20.5v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-shieldi" viewBox="0 0 24 24"><path d="M12 21.5s7.5-3.6 7.5-9.3V5.4L12 2.5 4.5 5.4v6.8c0 5.7 7.5 9.3 7.5 9.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></g></symbol>
 </defs></svg>
 
@@ -759,6 +760,9 @@ function homeOf(q, who) {
 // المدى: من قاعدته أو من أي موقع لأسرته ملاصق لها (خطوة للأمام)، فإن لم يجد هدفًا هاجم من أي موقع للأسرة
 // الأهداف الموزونة (الخريطة المرتّبة): كل فرد له مدينة مقابلة في كل أسرة، ومن في الصف الأمامي له مدينتان من كل أسرة،
 // والقائد يهاجم القلاع، والواحات المحايدة للجميع، ومن خسر مدينته يستطيع استعادتها
+// الممرات: خلف كل مدينة خلفية مدينة أمامية (الأقرب إليها من أسرتها). من احتلّ الأمامية والخلفية في ممر واحد فتح طريق القلعة
+function laneFront(r, ns = nodes()) { if (!r || r.kind !== "city" || r.front) return null; let b = null, bd = 1e12; ns.forEach(n => { if (n.kind === "city" && n.fam === r.fam && n.front) { const d = (n.x - r.x) ** 2 + (n.y - r.y) ** 2; if (d < bd) { bd = d; b = n; } } }); return b; }
+function openLanes(q, e, g = G, ns = nodes()) { const ow = id => (g.owners[id] ?? (ns.find(n => n.id === id) || {}).fam); return ns.filter(r => r.kind === "city" && r.fam === e && !r.front).map(r => [laneFront(r, ns), r]).filter(([f, r]) => f && ow(f.id) === q && ow(r.id) === q); }
 function slotTargets(q, who) {
   const f = S.families[q], t = new Set(), F = S.map.front || 4, ok = n => n && own(G, n.id) !== q && !G.protected.includes(n.id);
   const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -766,20 +770,24 @@ function slotTargets(q, who) {
   const memberT = me => {
     const r = new Set(); if (!me) return r;
     if (ok(me)) r.add(me.id); // يستعيد مدينته
-    for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, me.front ? 2 : 1).forEach(n => r.add(n.id));
-    const w = nodes().filter(n => n.well && ok(n)).sort((a, b) => d2(a, me) - d2(b, me))[0]; if (w) r.add(w.id);
+    if (me.front) { // المهاجمون (الصف الأمامي): أقرب مدينتين من كل أسرة، والمدينة الخلفية خلف أي مدينة أمامية احتلّوها (الاختراق)
+      for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, 2).forEach(n => r.add(n.id));
+      nodes().forEach(n => { const f = laneFront(n); if (f && n.fam !== q && ok(n) && own(G, f.id) === q) r.add(n.id); });
+    } else nodes().filter(n => n.well && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, 2).forEach(w => r.add(w.id)); // الحرّاس (الصف الخلفي): أقرب بئرين
+    // إن لم يبق للحارس بئر يهاجمه (كلها لأسرته) هاجم أقرب مدينة من كل أسرة، حتى لا يتعطل دوره
+    if (!me.front && !nodes().some(n => n.well && ok(n))) for (let e = 0; e < 4; e++) if (e !== q) nodes().filter(n => n.kind === "city" && n.fam === e && ok(n)).sort((a, b) => d2(a, me) - d2(b, me)).slice(0, 1).forEach(n => r.add(n.id));
     return r;
   };
   if (leader) nodes().filter(n => n.kind === "city" && n.fam === q).forEach(me => memberT(me).forEach(id => t.add(id)));
   else memberT(nodes().find(n => n.kind === "city" && n.fam === q && n.name === who)).forEach(id => t.add(id));
-  // الحصار (للقائد): قلعة الأسرة لمن احتلّت أسرتُه مدينة منها، وقلعة الواحة الكبرى لمن تملك أسرتُه بئرين
-  // والأفراد يستعيدون قلعتهم إذا سقطت ليفكّوا أسر قائدهم
+  // الحصار: قلعة الأسرة لأي فرد إذا فتحت أسرتُه ممرًا إليها (أمامية + الخلفية خلفها)،
+  // وقلعة الواحة الكبرى للحرّاس والقائد إذا ملكت الأسرة بئرين، والأفراد يستعيدون قلعتهم إذا سقطت ليفكّوا أسر قائدهم
+  const me0 = nodes().find(n => n.kind === "city" && n.fam === q && n.name === who), guard = leader || (me0 && !me0.front);
   nodes().forEach(n => {
     if (n.kind !== "capital" || !ok(n)) return;
     if (n.fam === q) { t.add(n.id); return; }
-    if (!leader) return;
-    if (n.center) { if (nodes().filter(w => w.well && own(G, w.id) === q).length >= 2) t.add(n.id); }
-    else if (nodes().some(c => c.kind === "city" && c.fam === n.fam && own(G, c.id) === q)) t.add(n.id);
+    if (n.center) { if (guard && nodes().filter(w => w.well && own(G, w.id) === q).length >= 2) t.add(n.id); }
+    else if (openLanes(q, n.fam).length) t.add(n.id);
   });
   return t;
 }
@@ -804,12 +812,20 @@ const phaseOf = b => (b.counter ? "counter" : b.def < 0 || b.progress < 2 ? "sol
 function defenderLabel(b) {
   if (b.def < 0) return "";
   const n = byId(b.target), fam = S.families[b.def];
+  if (b.guard) return `${b.guard} (حارس)`;
   if (n.kind === "capital") return `أسرة ${fam.name} كاملة`; // ومنها قلعة الواحة الكبرى إذا ملكتها أسرة
   if (n.kind === "city" && n.fam === b.def && membersOf(fam).includes(n.name)) return n.name;
   return `ممثل أسرة ${fam.name}`;
 }
 // ما يُخاطر به المهاجم في الهجوم المرتد: قاعدته (مدينته، أو القلعة للقائد)، ومن لا قاعدة له يُصد فقط
 const cityOfMember = (fam, who) => homeOf(fam, who);
+// الحرّاس المتاحون للدفاع: أفراد الصف الخلفي للأسرة المدافعة ما دامت مدنهم لها، والدفاع البديل للمدن الأمامية فقط
+const guardsFor = b => { const n = byId(b.target); if (!n || b.def < 0 || n.kind !== "city" || !n.front || n.fam !== b.def) return []; return nodes().filter(c => c.kind === "city" && c.fam === b.def && !c.front && own(G, c.id) === b.def && membersOf(S.families[b.def]).includes(c.name)).map(c => c.name); };
+function guardPick(b) {
+  const gs = guardsFor(b); if (!gs.length) return "";
+  const owner = byId(b.target).name;
+  return `<div class="row" style="margin:6px 0"><span class="hint">من يدافع؟</span><button data-guard="" class="${!b.guard ? "on" : ""}" aria-pressed="${!b.guard}">${esc(owner)} (صاحبها)</button>${gs.map(gname => `<button data-guard="${esc(gname)}" aria-pressed="${b.guard === gname}">${ic("shieldi")}${esc(gname)}</button>`).join("")}</div>`;
+}
 function startBattle(id) {
   const why = canTarget(id); if (why) { picked = { id, why }; render(); return; }
   commit(() => { G.battle = mkBattle(id); picked = null; });
@@ -1074,6 +1090,10 @@ function mapSVG(opt = {}) {
       (mini || n.hide || opt.noNames || (opt.hideName && opt.hideName(n)) ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
   });
+  if (M.layout === "clean" && g && !mini) for (let q = 0; q < 4; q++) for (let e = 0; e < 4; e++) if (e !== q) openLanes(q, e, g, M.nodes).forEach(([f, r]) => {
+    const cap = M.nodes.find(n => n.kind === "capital" && n.fam === e && !n.center); if (!cap) return; const c = S.families[q].color;
+    o.push(`<path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="#fffaf0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".85" pointer-events="none"/><path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 9" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
+  });
   M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">أسرة ${esc(S.families[q].name)}</text>`));
   if (!mini) o.push(`<rect x="${CX - 210}" y="12" width="420" height="64" rx="18" fill="${T.title}"/><text x="${CX}" y="54" text-anchor="middle" font-size="30" font-weight="900" fill="${T.titleInk}">خريطة الواحات</text>`);
   o.push("</svg>");
@@ -1105,7 +1125,7 @@ function refPanel() {
       ${window.OASIS && window.OASIS.locked === false ? `<p class="warn">${ic("warn")} توزيع الأسر لم يُقفل بعد، فمواقع الأفراد قد لا تطابق ما اختارته الأسر. <button id="lockNow" class="link">طبّق التوزيعات واقفلها الآن</button></p>` : ""}${reqCard(f)}${tctl()}
       <h3 class="sub">١) من يهاجم؟ <small class="hint">(أو تختاره الأسرة من رابطها)</small></h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
         const cap = i === 0 && captive(f);
-        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
+        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "مهاجم • صف أمامي" : "حارس • صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
       <p class="hint">لا يهاجم أحد مرتين حتى يهاجم الجميع (القائد معهم). ${AR(doneOf(f).length)} من ${AR(attackersOf(f).length)} هاجموا في هذه الدورة.</p>
       ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} مضيئة بدائرة خضراء، وغير المتاح مظلّل${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: ${S.map.layout === "clean" ? `بئر ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)} • قلعة الواحة ٤` : `واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}`}.</p>` : ""}
       ${none ? `<div class="banner">هذه الأسرة خسرت كل مواقعها: فعّل «تعديل المالك» وأعطها أقرب واحة محايدة خالية.</div>` : ""}
@@ -1123,7 +1143,7 @@ function refPanel() {
         <div class="row"><button class="big ok" data-hit="1">إجابة صحيحة +١</button>${b.progress === 0 ? `<button class="big gold" data-hit="2">تحدٍّ ناجح +٢</button>` : ""}</div>
         <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def && b.home ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button></div>
         ${b.progress === 0 && def ? `<p class="hint">${b.home ? `الخطأ في السؤال الأول عقوبته هجوم مرتد على ${esc(nameOf(b.home))}` : `${esc(b.who)} بلا مدينة، فالخطأ يصدّ الهجوم فقط`}، وفي السؤال الثاني يُصد الهجوم فقط.</p>` : ""}`
-      : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة بين ${esc(b.who)} و${esc(defenderLabel(b))}</div>
+      : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة بين ${esc(b.who)} و${esc(defenderLabel(b))}</div>${guardPick(b)}
         <div class="row"><button class="big ok" data-hit="1">${ic("check")}${esc(b.who)} أسرع</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
         <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`
       : `<div class="phase def">${ic("bolt")} هجوم مرتد: ${esc(b.counter.by)} يهاجم ${esc(nameOf(b.counter.target))}</div>
@@ -1290,7 +1310,7 @@ function famGameView() {
   else if (myTurn) status = `<div class="fstat on">${ic("bell")} <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
   const atk = attackersOf(q).map((a, i) => { const done = doneOf(q).includes(a), cap = i === 0 && captive(q), home = homeOf(q, a), n = targetsFor(q, a).size;
-    return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") + " • " + AR(n) + " هدف"}</small></button>`; }).join("");
+    return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "مهاجم • صف أمامي" : "حارس • صف خلفي") + " • " + AR(n) + " هدف"}</small></button>`; }).join("");
   const tn = fTgt && byId(fTgt), dq = fTgt ? own(G, fTgt) : -1;
   const pick = fSel && tn ? `<div class="fpick"><b>${esc(fSel)}</b> ← <b>${esc(famLabel(fTgt))}</b><small>المطلوب ${AR(needFor(G, fTgt))} • قيمته ${AR(valueOf(tn))} ${valueOf(tn) === 1 ? "نقطة" : "نقاط"} • ${dq < 0 ? "خالٍ بلا مدافع" : "المدافع: " + esc(S.families[dq].name)}</small></div>` : `<p class="hint">${fSel ? "اضغطوا هدفًا مضيئًا في الخريطة" : "اختاروا المهاجم أولًا"}</p>`;
   const sent = r && r.st === "sent", done = r && r.st === "done", rej = r && r.st === "rejected";
@@ -1318,10 +1338,10 @@ function planView() {
   if (!sReady) return `<div class="panel"><div class="card"><p class="hint">جارٍ تحميل الخريطة…</p></div></div>`;
   const f = S.families[PQ], own = nodes().filter(n => n.fam === PQ && n.kind === "city");
   if (!plan || own.some(c => plan[c.id] == null) || Object.keys(plan).length !== own.length) planInit(plan || srvPlan);
-  const list = own.map(c => `<button data-plan="${c.id}" class="${planSel === c.id ? "on" : ""}" ${planLocked ? "disabled" : ""}><span>${esc(plan[c.id] || "")}</span><span class="hint">${planSel === c.id ? "← اختر مدينة أخرى للتبديل" : c.front ? "صف أمامي" : c.front === false ? "صف خلفي" : ""}</span></button>`).join("");
+  const list = own.map(c => `<button data-plan="${c.id}" class="${planSel === c.id ? "on" : ""}" ${planLocked ? "disabled" : ""}><span>${esc(plan[c.id] || "")}</span><span class="hint">${planSel === c.id ? "← اختر مدينة أخرى للتبديل" : c.front ? "مهاجم • صف أمامي" : c.front === false ? "حارس • صف خلفي" : ""}</span></button>`).join("");
   return `<div class="layout"><div class="mapbox">${mapSVG({ map: planMap(), game: { owners: {}, protected: [], battle: null, log: [] }, sel: planSel })}</div><div class="panel">${famTabs()}
     <div class="card"><h2 style="color:${f.color}">أسرة ${esc(f.name)}: وزّعوا أفرادكم</h2>
-    <p class="hint">${planLocked ? "التوزيع مقفل الآن، بدأت اللعبة." : "اضغط مدينة ثم مدينة أخرى (على الخريطة أو في القائمة) ليتبادل صاحباهما مكانيهما. " + (S.map.layout === "clean" ? "فكّروا: <b>الصف الأمامي</b> يهاجم مدينتين من كل أسرة لكنه يُهاجَم من اثنين من كل أسرة، و<b>الخلفي</b> يهاجم مدينة واحدة من كل أسرة ويُهاجَم من واحد." : "فكّروا: المدن على خطوط المواجهة (الخط الأحمر) أكثر عرضة للهجوم.")}</p>
+    <p class="hint">${planLocked ? "التوزيع مقفل الآن، بدأت اللعبة." : "اضغط مدينة ثم مدينة أخرى (على الخريطة أو في القائمة) ليتبادل صاحباهما مكانيهما. " + (S.map.layout === "clean" ? "فكّروا: <b>الصف الأمامي (المهاجمون)</b> يهاجمون مدن الأسر، وهم أول من يُهاجَم؛ فضعوا فيه الأقوى في الأسئلة. و<b>الصف الخلفي (الحرّاس)</b> يهاجمون الآبار والواحة الكبرى، ويدافعون بدلًا من أصحاب المدن الأمامية في أسئلة السرعة؛ فضعوا فيه الأسرع. والقلعة لا تُهاجَم إلا بعد سقوط مدينة أمامية والمدينة الخلفية التي خلفها." : "فكّروا: المدن على خطوط المواجهة (الخط الأحمر) أكثر عرضة للهجوم.")}</p>
     <p class="hint">لا ترى أسرتكم توزيع الأسر الأخرى، ولا يرون توزيعكم. يظهر للجميع عند بدء الليلة.</p>
     <div class="plan-list">${list}</div><p class="hint" aria-live="polite"><b>${esc(planMsg)}</b></p></div></div></div>`;
 }
@@ -1463,6 +1483,7 @@ app.addEventListener("click", e => {
   if (t.id === "undoMap") return undoMap();
   if (t.dataset.layout) { if (t.dataset.layout !== S.map.layout) { confirmLayout = t.dataset.layout; render(); } return; }
   if (t.dataset.theme) { S.theme = t.dataset.theme; push("s"); render(); return; }
+  if (t.dataset.guard !== undefined && G.battle) { const gname = t.dataset.guard; commit(() => { G.battle.guard = gname || undefined; if (!gname) delete G.battle.guard; }); return; }
   if (t.dataset.terr) { S.terr = t.dataset.terr; push("s"); render(); return; }
   if (t.dataset.tool) { tool = t.dataset.tool; linkFrom = null; render(); return; }
   const id = t.id;
