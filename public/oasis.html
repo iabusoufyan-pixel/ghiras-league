@@ -964,7 +964,7 @@ function screenView() {
 let famInfo = null, PQ = -1, srvPlan = null, sReady = false, plan = null, planSel = null, planLocked = false, planMsg = "", planLoaded = false;
 function famCard() {
   const fi = famInfo;
-  const body = !fi ? "" : fi.error ? `<p class="hint" style="color:var(--bad)">${esc(fi.error)}</p>` : `<div class="links">${fi.keys.map((k, q) => {
+  const body = !OASIS.token() || (fi && fi.login) ? `<div class="req-card" style="--c:#c0392b"><b>🔒 الروابط للجنة فقط</b><p>${fi && fi.login ? "انتهت جلسة الدخول. " : ""}اكتب رمز اللجنة في الخانة أعلى الصفحة ثم اضغط «دخول»، فتظهر الروابط هنا وحدها.</p><div class="row"><button id="loginOpen2" class="big ok">دخول اللجنة</button></div></div>` : !fi ? `<p class="hint">جارٍ تحميل الروابط…</p>` : fi.error ? `<p class="hint" style="color:var(--bad)">${esc(fi.error)}</p>` : `<div class="links">${fi.keys.map((k, q) => {
     const url = location.origin + "/oasis.html?f=" + k, pl = fi.plans && fi.plans[q];
     return `<div class="ln"><b style="color:${S.families[q].color}">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</b><span class="hint">${pl ? "✔ حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
     <p class="hint">التوزيع الآن: <b>${fi.locked ? "مقفل" : "مفتوح للأسر"}</b>${fi.msg ? " — " + esc(fi.msg) : ""}</p>`;
@@ -972,13 +972,20 @@ function famCard() {
     <p class="hint">أرسل لكل أسرة رابطها في قروبها. تختار الأسرة مكان كل فرد في مدنها، ولا ترى أي أسرة توزيع غيرها. عند بدء الليلة اضغط «تطبيق وقفل» فيظهر التوزيع على الخريطة للجميع.</p>
     <div class="row"><button id="famLinks">إظهار الروابط وحالة التوزيع</button><button class="gold" id="plansApply">تطبيق التوزيعات على الخريطة وقفلها</button><button id="plansUnlock">فتح التوزيع للأسر</button><button class="bad" id="famLinksNew">روابط جديدة (تُبطل القديمة)</button></div>${body}</div>`;
 }
+// انتهت جلسة اللجنة أو لم يدخل: نفتح خانة الرمز مباشرة، وبعد الدخول تظهر الروابط وحدها
+function needLogin() {
+  try { localStorage.removeItem("ghiras-token"); } catch (e) {}
+  famInfo = { login: true }; authOpen = true; authUI(); render();
+  const i = document.getElementById("pin"); if (i) { i.focus(); i.scrollIntoView({ block: "center" }); }
+}
 async function famLoad(reset) {
   const a = await OASIS.committee({ action: "keys", reset: !!reset }), b = await OASIS.committee({ action: "plans" });
+  if (a.status === 401 || b.status === 401) return needLogin();
   famInfo = a.status === 200 && b.status === 200 ? { keys: a.j.keys, plans: b.j.plans, locked: b.j.locked } : { error: (a.j.error || b.j.error || "تعذّر الاتصال") };
   render();
 }
 async function plansApply() {
-  const b = await OASIS.committee({ action: "plans" }); if (b.status !== 200) { famInfo = { error: b.j.error || "تعذّر الاتصال" }; return render(); }
+  const b = await OASIS.committee({ action: "plans" }); if (b.status === 401) return needLogin(); if (b.status !== 200) { famInfo = { error: b.j.error || "تعذّر الاتصال" }; return render(); }
   let n = 0;
   b.j.plans.forEach((pl, q) => { if (!pl) return; Object.entries(pl).forEach(([id, name]) => { const c = byId(id); if (c && c.fam === q && c.kind === "city") { c.name = name; n++; } }); });
   push("s"); await OASIS.committee({ action: "lock", locked: true });
@@ -1141,14 +1148,15 @@ function delNode(id) {
 }
 
 /* ───── الأحداث ───── */
+document.addEventListener("click", e => { if (e.target.closest("#loginOpen2")) { authOpen = true; authUI(); const i = document.getElementById("pin"); if (i) { i.focus(); i.scrollIntoView({ block: "center" }); } } });
 document.getElementById("auth").addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.id === "loginOpen") { authOpen = true; authUI(); const i = document.getElementById("pin"); if (i) i.focus(); }
-  else if (t.id === "logout") { OASIS.logout(); setSync("خرجت — للعرض فقط"); authUI(); }
-  else if (t.id === "login") { const r = await OASIS.login(document.getElementById("pin").value); if (r.ok) { authOpen = false; setSync("دخلت — التعديل متاح ويُحفظ للجميع"); authUI(); if (gMissing) { gMissing = false; push("g"); } } else setSync(r.error); }
+  else if (t.id === "logout") { OASIS.logout(); famInfo = null; setSync("خرجت — للعرض فقط"); authUI(); render(); }
+  else if (t.id === "login") { const r = await OASIS.login(document.getElementById("pin").value); if (r.ok) { authOpen = false; famInfo = null; setSync("دخلت — التعديل متاح ويُحفظ للجميع"); authUI(); if (view === "set") famLoad(); else render(); if (gMissing) { gMissing = false; push("g"); } } else setSync(r.error); }
 });
 document.getElementById("auth").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pin") document.getElementById("login").click(); });
-document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.dataset.view; picked = null; selNode = null; linkFrom = null; render(); });
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.dataset.view; picked = null; if (view === "set" && window.OASIS && OASIS.token() && (!famInfo || famInfo.error || famInfo.login)) famLoad(); selNode = null; linkFrom = null; render(); });
 const app = document.getElementById("app");
 function nodeClick(id) {
   if (view !== "ref") return;
