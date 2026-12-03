@@ -820,7 +820,7 @@ function mapSVG(opt = {}) {
       const yy = y - 16, mark = n.kind === "neutral" && ow < 0 ? `<path d="M${x} ${yy - r} L${x + r} ${yy} L${x} ${yy + r} L${x - r} ${yy} Z" fill="#fff" stroke="${col}" stroke-width="4"/>`
         : `<circle class="ring" cx="${x}" cy="${yy}" r="${r}" fill="${tint(col, .55)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 4}"/>` + (n.kind === "capital" ? `<path d="M${x - 12} ${yy - 40} l5 -11 l7 7 l7 -7 l5 11 z" fill="${col}"/>` : "");
       const sel = isT ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#c0392b" stroke-width="6" stroke-dasharray="8 6"/>` : isPick ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="4" stroke-dasharray="4 5"/>` : opt.home === n.id ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="6"/>` : opt.hl && opt.hl.has(n.id) ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#1f9d55" stroke-width="7" stroke-dasharray="10 6"/>` : "";
-      o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${sel}${mark}` + (prot ? `<text x="${x}" y="${yy + 9}" text-anchor="middle" font-size="22">🛡</text>` : "") +
+      o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${sel}${mark}` + (prot ? `<text x="${x}" y="${yy + 9}" text-anchor="middle" font-size="22">🛡</text>` : "") +
         (mini || n.hide ? "" : `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="17" font-weight="800" fill="${ow < 0 ? T.zoneInk : shade(col, .25)}">${esc(n.name)}</text>`) + `</g>`);
       return;
     }
@@ -836,9 +836,9 @@ function mapSVG(opt = {}) {
     const dim = opt.hl && !opt.hl.has(n.id) && opt.home !== n.id;
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
-    o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(n.name)}"`}>${ring}${shape}` +
+    o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${ring}${shape}` +
       (prot ? `<text x="${x}" y="${y + 9}" text-anchor="middle" font-size="26">🛡</text>` : "") +
-      (mini || n.hide || opt.noNames ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
+      (mini || n.hide || opt.noNames || (opt.hideName && opt.hideName(n)) ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
   });
   M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</text>`));
@@ -1007,24 +1007,27 @@ async function planSave() {
   render();
 }
 let fSel = "", fTgt = "", fMsg = "", fBusy = false;
+// في رابط الأسرة تُخفى أسماء أفراد الأسر الأخرى (المدن والقلاع)، وتبقى أسماء الآبار وقلعة الواحة الكبرى
+const famHide = n => n.fam >= 0 && n.fam !== PQ;
+const famLabel = id => { const n = byId(id); if (!n) return ""; if (!famHide(n)) return n.name; const f = S.families[n.fam].name; return n.kind === "capital" ? `قلعة ${f}` : `مدينة من ${f}${n.front === true ? " (أمامية)" : n.front === false ? " (خلفية)" : ""}`; };
 const famGame = () => FAMKEY && PQ >= 0 && (window.OASIS && window.OASIS.locked !== undefined ? window.OASIS.locked : planLocked);
 function famGameView() {
   const q = PQ, fam = S.families[q], b = G.battle, cur = current(), myTurn = cur === q && !b, out = leftMs() === 0, r = reqOf(q);
   if (fSel && !attackersOf(q).includes(fSel)) fSel = "";
   const T = fSel ? targetsFor(q, fSel) : null; if (fTgt && (!T || !T.has(fTgt))) fTgt = "";
   let status;
-  if (b && b.att === q) status = `<div class="fstat on">⚔️ هجومكم جارٍ: <b>${esc(b.who || "")}</b> ← <b>${esc(nameOf(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
-  else if (b) status = `<div class="fstat">هجوم جارٍ لأسرة ${esc(S.families[b.att].name)} على ${esc(nameOf(b.target))}${b.def === q ? " — <b>أنتم المدافعون، استعدّوا لسؤال السرعة!</b>" : ""}</div>`;
+  if (b && b.att === q) status = `<div class="fstat on">⚔️ هجومكم جارٍ: <b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
+  else if (b) status = `<div class="fstat">هجوم جارٍ لأسرة ${esc(S.families[b.att].name)} على ${esc(famLabel(b.target))}${b.def === q ? " — <b>أنتم المدافعون، استعدّوا لسؤال السرعة!</b>" : ""}</div>`;
   else if (myTurn) status = `<div class="fstat on">🔔 <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم قبل نهاية الدقيقة</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
   const atk = attackersOf(q).map((a, i) => { const done = doneOf(q).includes(a), cap = i === 0 && captive(q), home = homeOf(q, a), n = targetsFor(q, a).size;
     return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") + " • " + AR(n) + " هدف"}</small></button>`; }).join("");
   const tn = fTgt && byId(fTgt), dq = fTgt ? own(G, fTgt) : -1;
-  const pick = fSel && tn ? `<div class="fpick"><b>${esc(fSel)}</b> ← <b>${esc(tn.name)}</b><small>المطلوب ${AR(needFor(G, fTgt))} • قيمته ${AR(valueOf(tn))} ${valueOf(tn) === 1 ? "نقطة" : "نقاط"} • ${dq < 0 ? "خالٍ بلا مدافع" : "المدافع: " + esc(S.families[dq].name)}</small></div>` : `<p class="hint">${fSel ? "اضغطوا هدفًا مضيئًا في الخريطة" : "اختاروا المهاجم أولًا"}</p>`;
+  const pick = fSel && tn ? `<div class="fpick"><b>${esc(fSel)}</b> ← <b>${esc(famLabel(fTgt))}</b><small>المطلوب ${AR(needFor(G, fTgt))} • قيمته ${AR(valueOf(tn))} ${valueOf(tn) === 1 ? "نقطة" : "نقاط"} • ${dq < 0 ? "خالٍ بلا مدافع" : "المدافع: " + esc(S.families[dq].name)}</small></div>` : `<p class="hint">${fSel ? "اضغطوا هدفًا مضيئًا في الخريطة" : "اختاروا المهاجم أولًا"}</p>`;
   const sent = r && r.st === "sent", done = r && r.st === "done", rej = r && r.st === "rejected";
   const can = myTurn && !out && fSel && fTgt && !sent && !fBusy;
-  const rs = sent ? `<p class="ok-msg">أُرسل ✔ بانتظار الحكم: ${esc(r.att)} ← ${esc(nameOf(r.target))}</p>` : done ? `<p class="ok-msg">اعتمده الحكم ✔</p>` : rej ? `<p class="warn">رفض الحكم الطلب${myTurn && !out ? "، اختاروا من جديد" : ""}</p>` : "";
-  return `<div class="layout"><div class="mapbox">${mapSVG(T ? { hl: T, home: homeOf(q, fSel), sel: fTgt } : {})}</div><div class="panel">
+  const rs = sent ? `<p class="ok-msg">أُرسل ✔ بانتظار الحكم: ${esc(r.att)} ← ${esc(famLabel(r.target))}</p>` : done ? `<p class="ok-msg">اعتمده الحكم ✔</p>` : rej ? `<p class="warn">رفض الحكم الطلب${myTurn && !out ? "، اختاروا من جديد" : ""}</p>` : "";
+  return `<div class="layout"><div class="mapbox">${mapSVG(T ? { hl: T, home: homeOf(q, fSel), sel: fTgt, hideName: famHide } : { hideName: famHide })}</div><div class="panel">
     <div class="card"><h2 style="color:${fam.color}">أسرة ${esc(fam.name)}</h2>${status}</div>
     <div class="card"><h3 class="sub">١) من يهاجم؟</h3><div class="atk">${atk}</div>
       <h3 class="sub">٢) الهدف</h3>${pick}
@@ -1172,7 +1175,7 @@ app.addEventListener("click", e => {
     if (tool === "move" && id) { selNode = id; render(); }
     return;
   }
-  const n = e.target.closest(".node"); if (n && FAMKEY) { if (famGame()) { const T = fSel ? targetsFor(PQ, fSel) : null; if (T && T.has(n.dataset.id)) { fTgt = n.dataset.id; fMsg = ""; } else fMsg = fSel ? `${nameOf(n.dataset.id)} ليس من أهداف ${fSel}` : "اختاروا المهاجم أولًا"; render(); return; } return planClick(n.dataset.id); } if (n && view === "ref") return nodeClick(n.dataset.id);
+  const n = e.target.closest(".node"); if (n && FAMKEY) { if (famGame()) { const T = fSel ? targetsFor(PQ, fSel) : null; if (T && T.has(n.dataset.id)) { fTgt = n.dataset.id; fMsg = ""; } else fMsg = fSel ? `${famLabel(n.dataset.id)} ليس من أهداف ${fSel}` : "اختاروا المهاجم أولًا"; render(); return; } return planClick(n.dataset.id); } if (n && view === "ref") return nodeClick(n.dataset.id);
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.plan) return planClick(t.dataset.plan);
   if (t.dataset.fatt) { fSel = fSel === t.dataset.fatt ? "" : t.dataset.fatt; fTgt = ""; fMsg = ""; render(); return; }
