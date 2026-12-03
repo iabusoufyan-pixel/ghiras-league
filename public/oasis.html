@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="c5f591c429c2";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="b0181e45d95f";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -161,6 +161,7 @@ body.screen:not(.awake) { cursor: none }
 .undo-list li span { font-size: 14px } .undo-list button { flex: none; font-size: 13px; padding: 3px 10px }
 .undo-big { width: 100%; font-size: 17px; font-weight: 800; padding: 10px; border: 2px solid var(--brown, #5a3d16) }
 .node.dim { opacity: .28; filter: grayscale(.85) }
+@media (prefers-reduced-motion: no-preference) { .spot-beam { animation: beam 1s linear infinite } @keyframes beam { to { stroke-dashoffset: -52 } } .spot-halo { transform-box: fill-box; transform-origin: center; animation: halo 1.6s ease-in-out infinite } @keyframes halo { 50% { transform: scale(1.08); opacity: .32 } } }
 .node.tgt { cursor: pointer }
 .node.tgt .pulse { transform-box: fill-box; transform-origin: center }
 @media (prefers-reduced-motion: no-preference) { .node.tgt .pulse { animation: pulse 1.2s ease-in-out infinite } @keyframes pulse { 50% { transform: scale(1.12); opacity: .55 } } }
@@ -1062,8 +1063,14 @@ function mapSVG(opt = {}) {
     o.push(`<g filter="url(#${pre}goo)">${mine.map(n => `<circle cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 143 : 121}" fill="${opt.theme === "night" || S.theme === "night" && !opt.theme ? shade(col, .55) : tint(col, .2)}"/>`).join("")}</g>`);
   }
   if (opt.hl) o.push(`<rect width="${W}" height="${H}" fill="${T === THEMES.night ? "#000" : "#2c2416"}" opacity=".38"/>`);
+  // تسليط الضوء أثناء المعركة: يظلَّل كل شيء إلا المهاجم والهدف
+  const BT = g && g.battle && !mini && !editing && !opt.hl ? g.battle : null, SPOT = BT ? new Set([BT.target, BT.home].filter(Boolean)) : null;
+  if (SPOT) { const a = by(BT.home), t = by(BT.target), ac = S.families[BT.att] ? S.families[BT.att].color : "#c0392b";
+    o.push(`<rect class="spot-bg" width="${W}" height="${H}" fill="#1a1209" opacity=".58" pointer-events="none"/>`);
+    [a, t].forEach(n => n && o.push(`<circle class="spot-halo" cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 120 : 95}" fill="#fff3c4" opacity=".5" pointer-events="none"/><circle cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 88 : 68}" fill="#fff8e1" opacity=".55" pointer-events="none"/>`));
+    if (a && t) o.push(`<line x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="#fff3c4" stroke-width="16" stroke-linecap="round" opacity=".35" pointer-events="none"/><line class="spot-beam" x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="${ac}" stroke-width="6" stroke-dasharray="16 10" stroke-linecap="round" pointer-events="none"/>`); }
   if (opt.hl && opt.home && by(opt.home)) { const a = by(opt.home); opt.hl.forEach(id => { const t = by(id); if (t) o.push(`<line x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="#1f9d55" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity=".75"/>`); }); }
-  M.edges.forEach(([a, b]) => {
+  if (!SPOT) M.edges.forEach(([a, b]) => {
     const x = by(a), y = by(b); if (!x || !y) return;
     const fr = x.fam >= 0 && y.fam >= 0 && x.fam !== y.fam;
     if (M.tiles) { o.push(`<line x1="${x.x}" y1="${x.y}" x2="${y.x}" y2="${y.y}" stroke="${fr ? "#c0392b" : T.road}" stroke-width="2" stroke-dasharray="3 8" opacity=".55"/>`); return; }
@@ -1090,11 +1097,11 @@ function mapSVG(opt = {}) {
     const shape = ART ? siteArt(n, x, y, r, col, free) : `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${free ? "#fffaf0" : tint(col, .32)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 5}"/>` +
       (n.kind === "capital" ? `<circle cx="${x}" cy="${y}" r="${r - 9}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".6"/>` : "") +
       glyph(gk, x, y + (gk === "house" || gk === "castle" ? -1 : 0), gs, free ? col : shade(col, .18));
-    const ring = isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>` :
+    const ring = SPOT && BT.home === n.id && !isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="${S.families[BT.att] ? S.families[BT.att].color : "#2c2416"}" stroke-width="6"/>` : isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>` :
       isPick ? `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="4" stroke-dasharray="4 5"/>` :
       opt.home === n.id ? `<circle cx="${x}" cy="${y}" r="${r + 11}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="6"/>` :
       opt.hl && opt.hl.has(n.id) ? `<circle cx="${x}" cy="${y}" r="${r + 22}" fill="#fff6a8" opacity=".9"/><circle class="pulse" cx="${x}" cy="${y}" r="${r + 14}" fill="none" stroke="#1f9d55" stroke-width="8"/>` : "";
-    const dim = opt.hl && !opt.hl.has(n.id) && opt.home !== n.id;
+    const dim = (opt.hl && !opt.hl.has(n.id) && opt.home !== n.id) || (SPOT && !SPOT.has(n.id));
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
     o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${ring}${shape}` +
@@ -1102,7 +1109,7 @@ function mapSVG(opt = {}) {
       (mini || n.hide || opt.noNames || (opt.hideName && opt.hideName(n)) ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
   });
-  if (M.layout === "clean" && g && !mini) for (let q = 0; q < 4; q++) for (let e = 0; e < 4; e++) if (e !== q) openLanes(q, e, g, M.nodes).forEach(([f, r]) => {
+  if (M.layout === "clean" && g && !mini && !SPOT) for (let q = 0; q < 4; q++) for (let e = 0; e < 4; e++) if (e !== q) openLanes(q, e, g, M.nodes).forEach(([f, r]) => {
     const cap = M.nodes.find(n => n.kind === "capital" && n.fam === e && !n.center); if (!cap) return; const c = S.families[q].color;
     o.push(`<path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="#fffaf0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".85" pointer-events="none"/><path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 9" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
   });
