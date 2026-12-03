@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="0f6dc83597ed";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="4183792dc526";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -1144,7 +1144,7 @@ function mapSVG(opt = {}) {
     o.push(`<path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="#fffaf0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".85" pointer-events="none"/><path d="M${f.x} ${f.y} L${r.x} ${r.y} L${cap.x} ${cap.y}" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 9" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`);
   });
   M.labels && !mini && M.labels.forEach((p, q) => p && o.push(`<text x="${Math.max(250, Math.min(W - 250, p[0]))}" y="${p[1]}" text-anchor="middle" font-size="30" font-weight="900" fill="${T === THEMES.night ? tint(S.families[q].color, .6) : S.families[q].color}" stroke="${T.bg}" stroke-width="6" paint-order="stroke">أسرة ${esc(S.families[q].name)}</text>`));
-  if (!mini && M.layout === "clean") o.push(`<g transform="translate(46 ${H - 34})" font-size="17" font-weight="800" fill="${INK}"><rect x="-30" y="-24" width="250" height="44" rx="22" fill="#fffaf0" opacity=".92" stroke="${INK}" stroke-width="1.5"/><g transform="translate(-8 -2)">${lineBadge(true)}</g><text x="8" y="4">خط أمامي</text><g transform="translate(108 -2)">${lineBadge(false)}</g><text x="124" y="4">خط خلفي</text></g>`);
+  if (!mini && M.layout === "clean") o.push(`<g transform="translate(46 ${H - 34})" font-size="17" font-weight="800" fill="${INK}"><rect x="-30" y="-24" width="250" height="44" rx="22" fill="#fffaf0" opacity=".92" stroke="${INK}" stroke-width="1.5"/><g transform="translate(198 -2)">${lineBadge(true)}</g><text x="178" y="4" direction="rtl" text-anchor="start">خط أمامي</text><g transform="translate(78 -2)">${lineBadge(false)}</g><text x="58" y="4" direction="rtl" text-anchor="start">خط خلفي</text></g>`);
   if (!mini) o.push(`<rect x="${CX - 210}" y="12" width="420" height="64" rx="18" fill="${T.title}"/><text x="${CX}" y="54" text-anchor="middle" font-size="30" font-weight="900" fill="${T.titleInk}">خريطة الواحات</text>`);
   o.push("</svg>");
   return o.join("");
