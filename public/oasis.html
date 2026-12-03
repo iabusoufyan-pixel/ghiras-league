@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="5e405b2e8edb";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="6f41766ffe2d";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -222,20 +222,72 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; ba
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; align-items: start }
 @media (max-width: 900px) { .layout, .layout.show, .editor { grid-template-columns: minmax(0, 1fr) } }
 @media (prefers-reduced-motion: no-preference) { .node circle, .node path { transition: fill .25s, stroke .25s } }
+/* ── الأيقونات وطريقة العرض (تراث الصحراء) ── */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -.22em; flex: none; display: inline-block }
+.ic.crown { color: var(--gold) } .atk button.on .ic.crown { color: #f3d99b }
+button .ic, a .ic { margin-inline-end: 5px }
+.top { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand links side" "tabs tabs tabs"; align-items: center; gap: 10px 14px }
+.brand { grid-area: brand; display: flex; align-items: center; gap: 10px }
+.brand .emb { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--brown); color: #f3d99b; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--gold) }
+.brand .emb .ic { width: 30px; height: 30px; margin: 0 }
+.brand .meta { display: block; font-size: 13px }
+.toplinks { grid-area: links; display: flex; gap: 6px; flex-wrap: wrap }
+.topside { grid-area: side; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end }
+.back { display: inline-flex; align-items: center; padding: 5px 14px }
+.top .tabs { grid-area: tabs; background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 5px; gap: 4px }
+.top .tabs button { flex: 1; border: 0; background: transparent; border-radius: 11px; padding: 9px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; color: var(--muted) }
+.top .tabs button .ic { width: 1.3em; height: 1.3em }
+.top .tabs button[aria-selected="true"] { background: var(--brown); color: #fbf5e6; box-shadow: 0 2px 6px rgba(122,46,28,.3) }
+.card h2 { display: flex; align-items: center; gap: 8px } .card h2::after { content: ""; flex: 1; border-top: 2px dotted var(--line); margin-inline-start: 6px }
+.ftabs button { display: inline-flex; align-items: center; justify-content: center } .ftabs button .ic { width: 1.35em; height: 1.35em }
+.fstat .ic, .tctl .ic, .req-card .ic { color: var(--brown) } .fstat.on .ic { color: var(--ok) }
+.timer { display: inline-flex; align-items: center; gap: 4px } .timer .ic { margin: 0; width: 1em; height: 1em }
+.scr-board .rk { color: #fff; background: var(--c); clip-path: polygon(50% 0%, 64.5% 14.9%, 85.4% 14.6%, 85.1% 35.5%, 100% 50%, 85.1% 64.5%, 85.4% 85.4%, 64.5% 85.1%, 50% 100%, 35.5% 85.1%, 14.6% 85.4%, 14.9% 64.5%, 0% 50%, 14.9% 35.5%, 14.6% 14.6%, 35.5% 14.9%); width: clamp(44px, 3.6vw, 66px); aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(20px, 1.9vw, 34px); min-width: 0 }
+.sbar .ic { margin-inline-end: 3px }
+@media (max-width: 900px) {
+  .top { grid-template-columns: 1fr auto; grid-template-areas: "brand side" "links links" "tabs tabs" }
+  .brand .emb { width: 40px; height: 40px } .brand .emb .ic { width: 24px; height: 24px }
+  .top .tabs button { flex-direction: column; font-size: 12.5px; padding: 6px 2px; gap: 2px } .top .tabs button .ic { margin: 0; width: 22px; height: 22px }
+}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 3h11a2 2 0 0 1 2 2v12M7 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2H9v2a2 2 0 0 1-2 2M10 8h6M10 12h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-2.5 4.5L18 13H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-quiz" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.8 2.6c-.7.3-1.1.9-1.1 1.6v.6M12 17.2v.1"/></g></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><path d="M3 4.5h18v11H3zM8.5 20h7M12 15.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.2v13.6L9 17.6l6 2.2 6-2.2V4l-6 2.2zM9 4v13.6M15 6.2v13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></symbol>
+<symbol id="i-swords" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/></g></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8.5l4.5 4L12 5l4.5 7.5 4.5-4-2 10.5H5z" fill="currentColor"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6.5-2.5 8.5-2.5 8.5h17S18 15.5 18 9M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 4.5 6 4.5 9.5s-4.5 4.5-4.5 9.5M16.5 2.5c0 5-4.5 6-4.5 9.5s4.5 4.5 4.5 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12.5 7.5L7 19.5z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5.5h18v13H3zM3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 1.8 20.5h20.4zM12 10v4.5M12 17.4v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4 14h7l-1 8 9.5-12.5h-7z" fill="currentColor"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 12a8.5 8.5 0 0 1 14.6-5.9l2.4 2.4M20.5 3.5v5h-5M3.5 20.5v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></g></symbol>
+</defs></svg>
 
 <div class="top">
-  <h1>لعبة الواحات</h1>
-  <a class="back" href="/">↩ الفعاليات</a> <a class="back" href="/oasis-rules.pdf" target="_blank" rel="noopener">📄 قواعد اللعبة</a>
-  <span class="meta" id="meta"></span>
+  <div class="brand"><span class="emb"><svg class="ic" aria-hidden="true"><use href="#i-palm"/></svg></span><div><h1>لعبة الواحات</h1><span class="meta" id="meta"></span></div></div>
+  <div class="toplinks"><a class="back" href="/"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>الفعاليات</a><a class="back" href="/oasis-rules.pdf" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-scroll"/></svg>قواعد اللعبة</a></div>
   <nav class="tabs" role="tablist" aria-label="الأوضاع">
-    <button role="tab" data-view="ref" aria-selected="true">الحَكَم</button>
-    <button role="tab" data-view="q" aria-selected="false">مشرف الأسئلة</button>
-    <button role="tab" data-view="show" aria-selected="false">العرض</button>
-    <button role="tab" data-view="map" aria-selected="false">الخريطة</button>
-    <button role="tab" data-view="set" aria-selected="false">الإعداد</button>
+    <button role="tab" data-view="ref" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>الحَكَم</button>
+    <button role="tab" data-view="q" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-quiz"/></svg>مشرف الأسئلة</button>
+    <button role="tab" data-view="show" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-screen"/></svg>العرض</button>
+    <button role="tab" data-view="map" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>الخريطة</button>
+    <button role="tab" data-view="set" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>الإعداد</button>
   </nav>
-  <span class="sync" id="sync">يعمل على هذا الجهاز</span><span id="auth"></span>
+  <div class="topside"><span class="sync" id="sync">يعمل على هذا الجهاز</span><span id="auth"></span></div>
 </div>
 
 <main id="app"></main>
@@ -243,6 +295,7 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; ba
 <script>
 (() => {
 "use strict";
+const ic = (n, c = "") => `<svg class="ic${c ? " " + c : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const W = 1600, H = 1132, CX = 800, CY = 600;
@@ -650,7 +703,7 @@ async function push(kind, tries = 0) {
       return push(kind, tries + 1);
     }
     if (e && e.code === "invalid_argument") setSync(window.OASIS ? "للعرض فقط — اضغط «دخول اللجنة» للتعديل" : "للعرض فقط — لا تملك صلاحية التعديل");
-    else { setSync("⚠️ تعذّر الحفظ — يعاد تلقائيًا"); retryT[kind] = setTimeout(() => push(kind), 3000); }
+    else { setSync("تعذّر الحفظ — يعاد تلقائيًا"); retryT[kind] = setTimeout(() => push(kind), 3000); }
   }
   writing[kind] = false;
   if (pending[kind]) { pending[kind] = false; push(kind); }
@@ -683,11 +736,11 @@ const turnMs = () => G.turnMs || 60000;
 function nowS() { return Date.now() + ((window.OASIS && window.OASIS.skew) || 0); }
 const tkOf = g => `${g.week}-${g.round}-${g.turn}-${g.order[g.turn]}`;
 const leftMs = () => (G.turnAt && !G.battle ? Math.max(0, turnMs() - (nowS() - G.turnAt)) : null);
-const timerTxt = () => { const l = leftMs(); if (l == null) return ""; if (!l) return "⏱ انتهى الوقت"; const sec = Math.ceil(l / 1000); return `⏱ ${AR(Math.floor(sec / 60))}:${AR(String(sec % 60).padStart(2, "0"))}`; };
-const timerHTML = () => G.turnAt && !G.battle ? `<span class="timer${leftMs() === 0 ? " out" : leftMs() < 15000 ? " low" : ""}" data-timer>${timerTxt()}</span>` : "";
+const timerTxt = () => { const l = leftMs(); if (l == null) return ""; if (!l) return "انتهى الوقت"; const sec = Math.ceil(l / 1000); return `${AR(Math.floor(sec / 60))}:${AR(String(sec % 60).padStart(2, "0"))}`; };
+const timerHTML = () => G.turnAt && !G.battle ? `<span class="timer${leftMs() === 0 ? " out" : leftMs() < 15000 ? " low" : ""}" data-timer>${ic("timer")}<span class="tt">${timerTxt()}</span></span>` : "";
 let wasOut = null, gMissing = false;
 setInterval(() => {
-  document.querySelectorAll("[data-timer]").forEach(el => { el.textContent = timerTxt(); const l = leftMs(); el.classList.toggle("out", l === 0); el.classList.toggle("low", l != null && l > 0 && l < 15000); });
+  document.querySelectorAll("[data-timer]").forEach(el => { const tt = el.querySelector(".tt"); if (tt) tt.textContent = timerTxt(); else el.textContent = timerTxt(); const l = leftMs(); el.classList.toggle("out", l === 0); el.classList.toggle("low", l != null && l > 0 && l < 15000); });
   const out = leftMs() === 0; if (out !== wasOut) { const first = wasOut === null; wasOut = out; if (!first && (FAMKEY || SCREEN || view === "ref")) render(); }
 }, 500);
 const reqOf = q => { const r = window.OASIS && window.OASIS.reqs && window.OASIS.reqs[q]; return r && r.tk === tkOf(G) ? r : null; };
@@ -774,28 +827,28 @@ function reqApprove() {
 }
 function reqReject() { const q = current(), r = reqOf(q); if (!r) return; if (window.OASIS) { window.OASIS.reqs[q] = { ...r, st: "rejected" }; window.OASIS.reqSet(q, "rejected"); } render(); }
 function tctl() {
-  const starts = DURS.map(([ms, t]) => `<button data-tstart="${ms}" class="${ms === turnMs() ? "on" : ""}">▶ ${t}</button>`).join("");
-  if (G.turnAt && leftMs() > 0) return `<div class="tctl run">⏱ وقت الأسرة يجري <button id="timerStop">⏹ إيقاف</button></div>`;
-  return `<div class="tctl">${G.turnAt ? `<p class="warn">انتهى الوقت: اختر عنهم، أو أعطهم وقتًا جديدًا</p>` : `<b>⏱ ابدأ وقت الأسرة:</b>`}<div class="seg">${starts}</div></div>`;
+  const starts = DURS.map(([ms, t]) => `<button data-tstart="${ms}" class="${ms === turnMs() ? "on" : ""}">${ic("play")}${t}</button>`).join("");
+  if (G.turnAt && leftMs() > 0) return `<div class="tctl run">${ic("timer")} وقت الأسرة يجري <button id="timerStop">${ic("stop")}إيقاف</button></div>`;
+  return `<div class="tctl">${G.turnAt ? `<p class="warn">انتهى الوقت: اختر عنهم، أو أعطهم وقتًا جديدًا</p>` : `<b>${ic("timer")} ابدأ وقت الأسرة:</b>`}<div class="seg">${starts}</div></div>`;
 }
 // شريط الحالة المختصر: لمن الدور، والوقت، والهجوم الجاري (ولرابط الأسرة: حالة طلبها)
 function statusBar(q) {
   const cur = current(), b = G.battle, cf = S.families[cur], mine = q != null && cur === q;
   const lbl = id => (q != null ? famLabel(id) : nameOf(id));
-  let main = b ? `⚔️ ${esc(S.families[b.att].name)}${b.who && (q == null || b.att === q) ? ` (${esc(b.who)})` : ""} ← ${esc(lbl(b.target))} • ${AR(b.progress)} من ${AR(b.need)}`
-    : mine ? `<span class="me">🔔 دوركم الآن</span>` : `الدور: ${esc(cf.name)}`;
+  let main = b ? `${ic("swords")} ${esc(S.families[b.att].name)}${b.who && (q == null || b.att === q) ? ` (${esc(b.who)})` : ""} ← ${esc(lbl(b.target))} • ${AR(b.progress)} من ${AR(b.need)}`
+    : mine ? `<span class="me">${ic("bell")}دوركم الآن</span>` : `الدور: ${esc(cf.name)}`;
   let sub = "";
-  if (q != null && !b) { const r = reqOf(q); if (r && r.st === "sent") sub = "أُرسل طلبكم ✔ بانتظار الحكم"; else if (r && r.st === "rejected") sub = "رفض الحكم الطلب"; }
+  if (q != null && !b) { const r = reqOf(q); if (r && r.st === "sent") sub = `أُرسل طلبكم ${ic("check")} بانتظار الحكم`; else if (r && r.st === "rejected") sub = "رفض الحكم الطلب"; }
   if (q != null && !b && mine && fSel && !sub) sub = `اخترتم: ${esc(fSel)}${fTgt ? ` ← ${esc(famLabel(fTgt))}` : " — اختاروا الهدف من الخريطة ↑"}`;
   if (q == null && !b && G.pre) sub = `المهاجم: ${esc(G.pre)} — اضغط الهدف في الخريطة ↑`;
-  if (q == null && !b && !G.pre) { const r = reqOf(cur); if (r && r.st === "sent") sub = `📩 طلب ${esc(cf.name)}: ${esc(r.att)} ← ${esc(nameOf(r.target))}`; }
+  if (q == null && !b && !G.pre) { const r = reqOf(cur); if (r && r.st === "sent") sub = `${ic("mail")} طلب ${esc(cf.name)}: ${esc(r.att)} ← ${esc(nameOf(r.target))}`; }
   return `<div class="sbar" style="--c:${(b ? S.families[b.att] : cf).color}">${main} ${timerHTML()}${sub ? `<small>${sub}</small>` : ""}</div>`;
 }
 function reqCard(q) {
   const r = reqOf(q), fam = S.families[q];
   if (!r || r.st !== "sent") return "";
   const why = reqWhy(q, r);
-  return `<div class="req-card" style="--c:${fam.color}"><b>📩 طلب أسرة ${esc(fam.name)}</b><p><b>${esc(r.att)}</b> ← <b>${esc(nameOf(r.target))}</b> • المطلوب ${AR(needFor(G, r.target))}</p>${why ? `<p class="warn">لا يصح: ${esc(why)}</p>` : ""}
+  return `<div class="req-card" style="--c:${fam.color}"><b>${ic("mail")} طلب أسرة ${esc(fam.name)}</b><p><b>${esc(r.att)}</b> ← <b>${esc(nameOf(r.target))}</b> • المطلوب ${AR(needFor(G, r.target))}</p>${why ? `<p class="warn">لا يصح: ${esc(why)}</p>` : ""}
     <div class="row"><button class="big ok" id="reqOk" ${why ? "disabled" : ""}>اعتماد وبدء الأسئلة</button><button id="reqNo">رفض</button></div></div>`;
 }
 function hit(pts) {
@@ -838,8 +891,17 @@ function mapSVG(opt = {}) {
   const by = id => M.nodes.find(n => n.id === id), pre = opt.idp || "m";
   const o = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="خريطة الواحات" font-family="Cairo, Tahoma, sans-serif"${editing ? ' id="edsvg"' : ""}>`,
     `<defs><radialGradient id="${pre}bg" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="${T.bg}"/><stop offset="1" stop-color="${T.bg2}"/></radialGradient>
-     <filter id="${pre}goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="30"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 40 -14"/></filter></defs>`,
+     <filter id="${pre}goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="30"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 40 -14"/></filter>
+     <symbol id="${pre}g-castle" viewBox="0 0 24 24"><path d="M3 22V10h2V5.5h2.6v2h1.7v-2h2.7v2h1.7v-2h2.7v2h1.7v-2H21V10h0v12h-6.3v-4.3a2.7 2.7 0 0 0-5.4 0V22z"/></symbol>
+     <symbol id="${pre}g-fort" viewBox="0 0 24 24"><path d="M12 1.2c-2.6 1.3-4.1 3-4.1 5.1h8.2c0-2.1-1.5-3.8-4.1-5.1zM2.5 22V12.5h1.8V9.2h2.4v1.6h1.6V9.2h2.4v1.6h2.6V7.6h1.4v3.2h2.6V9.2h2.4v1.6h1.6V9.2h2.4v3.3h1.8V22h-7.3v-4a2.3 2.3 0 0 0-4.6 0v4z"/></symbol>
+     <symbol id="${pre}g-house" viewBox="0 0 24 24"><path d="M4 22V12.2h16V22h-5.6v-4.6a2.4 2.4 0 0 0-4.8 0V22zM5.6 10.8a6.4 6.4 0 0 1 12.8 0z"/></symbol>
+     <symbol id="${pre}g-well" viewBox="0 0 24 24"><path d="M2.2 8.6 12 3.2l9.8 5.4zM4.8 8.6h1.9v5.6H4.8zM17.3 8.6h1.9v5.6h-1.9zM11.4 8.6h1.2v2.6h-1.2zM9.9 11h4.2v2.6H9.9zM3 14.2h18V22H3z"/></symbol>
+     <symbol id="${pre}g-palm" viewBox="0 0 24 24"><path stroke-width="1" stroke="currentColor" d="M11.1 23l.5-12.2h.8l.5 12.2zM12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></symbol>
+     <symbol id="${pre}g-shield" viewBox="0 0 24 24"><path d="M12 22.5s8.5-4 8.5-10.5V4.8L12 1.5 3.5 4.8V12c0 6.5 8.5 10.5 8.5 10.5z" stroke="#fff" stroke-width="1.6"/></symbol></defs>`,
     `<rect width="${W}" height="${H}" fill="url(#${pre}bg)"/>`];
+  const glyph = (k, x, y, sz, fill, op = 1) => `<use href="#${pre}g-${k}" x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" fill="${fill}"${op < 1 ? ` opacity="${op}"` : ""} pointer-events="none"/>`;
+  // نخيل الزينة على أطراف الخريطة (تحت الديار)
+  if (!mini && T !== THEMES.night) [[70, 80, 110], [W - 70, 80, 110], [60, H - 90, 120], [W - 60, H - 90, 120], [CX - 330, CY + 10, 70], [CX + 330, CY + 10, 70], [40, CY, 90], [W - 40, CY, 90]].forEach(([x, y, z]) => o.push(glyph("palm", x, y, z, T.neu, .28)));
   if (opt.theme === "night" || (!opt.theme && S.theme === "night")) for (let i = 0; i < 70; i++) o.push(`<circle cx="${(i * 233) % W}" cy="${(i * 397) % H}" r="${1 + (i % 3)}" fill="#f3d99b" opacity=".35"/>`);
   if ((opt.theme || S.theme) === "heritage") o.push(`<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="18" fill="none" stroke="#b88a2e" stroke-width="3" opacity=".7"/><rect x="26" y="26" width="${W - 52}" height="${H - 52}" rx="12" fill="none" stroke="#7a2e1c" stroke-width="1.5" opacity=".45"/>`);
   if ((opt.theme || S.theme) === "parch") for (let x = 0; x < W; x += 80) o.push(`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${T.bg2}" stroke-width="1"/>`);
@@ -901,15 +963,16 @@ function mapSVG(opt = {}) {
       const yy = y - 16, mark = n.kind === "neutral" && ow < 0 ? `<path d="M${x} ${yy - r} L${x + r} ${yy} L${x} ${yy + r} L${x - r} ${yy} Z" fill="#fff" stroke="${col}" stroke-width="4"/>`
         : `<circle class="ring" cx="${x}" cy="${yy}" r="${r}" fill="${tint(col, .55)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 4}"/>` + (n.kind === "capital" ? `<path d="M${x - 12} ${yy - 40} l5 -11 l7 7 l7 -7 l5 11 z" fill="${col}"/>` : "");
       const sel = isT ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#c0392b" stroke-width="6" stroke-dasharray="8 6"/>` : isPick ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="4" stroke-dasharray="4 5"/>` : opt.home === n.id ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#2c2416" stroke-width="6"/>` : opt.hl && opt.hl.has(n.id) ? `<path d="${hexPath(x, y, M.tiles - 10)}" fill="none" stroke="#1f9d55" stroke-width="7" stroke-dasharray="10 6"/>` : "";
-      o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${sel}${mark}` + (prot ? `<text x="${x}" y="${yy + 9}" text-anchor="middle" font-size="22">🛡</text>` : "") +
+      o.push(`<g class="node" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${sel}${mark}` + (prot ? glyph("shield", x + r * .75, yy - r * .75, 30, "#3f6b3a") : "") +
         (mini || n.hide ? "" : `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="17" font-weight="800" fill="${ow < 0 ? T.zoneInk : shade(col, .25)}">${esc(n.name)}</text>`) + `</g>`);
       return;
     }
-    let shape;
-    if (n.kind === "neutral" && ow < 0) shape = `<path class="ring" d="M${x} ${y - r} L${x + r} ${y} L${x} ${y + r} L${x - r} ${y} Z" fill="#fff" stroke="${col}" stroke-width="5"/>`;
-    else shape = `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${tint(col, .55)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 8 : 5}"/>` +
-      (n.kind === "neutral" ? `<path d="M${x} ${y - 16} L${x + 16} ${y} L${x} ${y + 16} L${x - 16} ${y} Z" fill="#fff"/>` : "") +
-      (n.kind === "capital" ? `<path d="M${x - 16} ${y - 56} l6 -14 l10 9 l10 -9 l6 14 z" fill="${col}"/>` : "");
+    // كل موقع برمز يدل عليه: بئر للمحايد، بيت بقبة للمدينة، قلعة للأسرة، وحصن بقبة للواحة الكبرى
+    const gk = n.center ? "fort" : n.kind === "capital" ? "castle" : n.kind === "neutral" ? "well" : "house";
+    const free = ow < 0, gs = r * (n.center ? 1.6 : n.kind === "capital" ? 1.4 : 1.3);
+    const shape = `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${free ? "#fffaf0" : tint(col, .32)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 5}"/>` +
+      (n.kind === "capital" ? `<circle cx="${x}" cy="${y}" r="${r - 9}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".6"/>` : "") +
+      glyph(gk, x, y + (gk === "house" || gk === "castle" ? -1 : 0), gs, free ? col : shade(col, .18));
     const ring = isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>` :
       isPick ? `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="4" stroke-dasharray="4 5"/>` :
       opt.home === n.id ? `<circle cx="${x}" cy="${y}" r="${r + 11}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="6"/>` :
@@ -918,7 +981,7 @@ function mapSVG(opt = {}) {
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
     const lw = Math.max(88, (n.name || "").length * 12 + 20), lc = n.kind === "capital" ? col : "#fff";
     o.push(`<g class="node${dim ? " dim" : opt.hl && opt.hl.has(n.id) ? " tgt" : ""}" data-id="${n.id}"${mini ? "" : ` tabindex="0" role="button" aria-label="${esc(opt.noNames || (opt.hideName && opt.hideName(n)) ? (n.kind === "capital" ? "قلعة" : "مدينة") : n.name)}"`}>${ring}${shape}` +
-      (prot ? `<text x="${x}" y="${y + 9}" text-anchor="middle" font-size="26">🛡</text>` : "") +
+      (prot ? glyph("shield", x + r * .75, y - r * .75, 34, "#3f6b3a") : "") +
       (mini || n.hide || opt.noNames || (opt.hideName && opt.hideName(n)) ? "" : `<rect x="${x - lw / 2}" y="${ty}" width="${lw}" height="28" rx="14" fill="${lc}" stroke="${col}" stroke-width="2"/>` +
         `<text x="${x}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${n.kind === "capital" ? "#fff" : col}">${esc(n.name)}</text>`) + `</g>`);
   });
@@ -950,10 +1013,10 @@ function refPanel() {
   if (!b) {
     const none = countOf(G, f) === 0;
     battle = `<div class="card"><h2>الدور الآن ${timerHTML()}</h2><div class="turn"><span class="dot" style="background:${fam.color}"></span><b>${esc(famName(f))}</b></div>
-      ${window.OASIS && window.OASIS.locked === false ? `<p class="warn">⚠️ توزيع الأسر لم يُقفل بعد، فمواقع الأفراد قد لا تطابق ما اختارته الأسر. <button id="lockNow" class="link">طبّق التوزيعات واقفلها الآن</button></p>` : ""}${reqCard(f)}${tctl()}
+      ${window.OASIS && window.OASIS.locked === false ? `<p class="warn">${ic("warn")} توزيع الأسر لم يُقفل بعد، فمواقع الأفراد قد لا تطابق ما اختارته الأسر. <button id="lockNow" class="link">طبّق التوزيعات واقفلها الآن</button></p>` : ""}${reqCard(f)}${tctl()}
       <h3 class="sub">١) من يهاجم؟ <small class="hint">(أو تختاره الأسرة من رابطها)</small></h3><div class="atk">${attackersOf(f).map((a, i) => { const done = doneOf(f).includes(a), home = homeOf(f, a), t = targetsFor(f, a).size;
         const cap = i === 0 && captive(f);
-        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
+        return `<button data-att="${esc(a)}" class="${G.pre === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (S.map.layout === "clean" ? (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") : home ? (i === 0 ? "من القلعة" : "من مدينته") : "بلا مدينة") + ` • ${AR(t)} هدف`}</small></button>`; }).join("")}</div>
       <p class="hint">لا يهاجم أحد مرتين حتى يهاجم الجميع (القائد معهم). ${AR(doneOf(f).length)} من ${AR(attackersOf(f).length)} هاجموا في هذه الدورة.</p>
       ${G.pre ? `<h3 class="sub">٢) اضغط الهدف في الخريطة</h3><p class="hint">أهداف ${esc(G.pre)} مضيئة بدائرة خضراء، وغير المتاح مظلّل${homeOf(f, G.pre) ? "، وموقعه بدائرة سوداء" : ""}. المطلوب: ${S.map.layout === "clean" ? `بئر ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)} • قلعة الواحة ٤` : `واحة ٢ • مدينة ٣ • قلعة ${AR(G.week === 4 ? 2 : 4)}`}.</p>` : ""}
       ${none ? `<div class="banner">هذه الأسرة خسرت كل مواقعها: فعّل «تعديل المالك» وأعطها أقرب واحة محايدة خالية.</div>` : ""}
@@ -972,9 +1035,9 @@ function refPanel() {
         <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def && b.home ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button></div>
         ${b.progress === 0 && def ? `<p class="hint">${b.home ? `الخطأ في السؤال الأول عقوبته هجوم مرتد على ${esc(nameOf(b.home))}` : `${esc(b.who)} بلا مدينة، فالخطأ يصدّ الهجوم فقط`}، وفي السؤال الثاني يُصد الهجوم فقط.</p>` : ""}`
       : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة بين ${esc(b.who)} و${esc(defenderLabel(b))}</div>
-        <div class="row"><button class="big ok" data-hit="1">${esc(b.who)} أسرع ✓</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
+        <div class="row"><button class="big ok" data-hit="1">${ic("check")}${esc(b.who)} أسرع</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
         <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`
-      : `<div class="phase def">⚡ هجوم مرتد: ${esc(b.counter.by)} يهاجم ${esc(nameOf(b.counter.target))}</div>
+      : `<div class="phase def">${ic("bolt")} هجوم مرتد: ${esc(b.counter.by)} يهاجم ${esc(nameOf(b.counter.target))}</div>
         <p class="hint">سؤال سرعة واحد بينهما، والحكم فيه لصالح صاحب الهجمة المرتدة: إن سبق أو تعادلا أخذ المدينة.</p>
         <div class="row"><button class="big bad" id="counterWin">${esc(b.counter.by)} أسرع أو تعادلا: أخذ المدينة</button><button class="big ok" id="counterSaved">${esc(b.who)} أسرع: نجت مدينته</button></div>
         <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`}
@@ -982,7 +1045,7 @@ function refPanel() {
   }
   const order = G.order.map((x, i) => `<span class="tag" style="${i === G.turn ? `background:${S.families[x].color};color:#fff;border-color:${S.families[x].color}` : ""}">${AR(x + 1)}</span>`).join(" ");
   const U = undo.slice().reverse(), Rd = redo.slice().reverse();
-  const top = `<div class="card undo-card"><div class="undo-row"><button id="undo" class="undo-big" ${undo.length ? "" : "disabled"}>↶ تراجع${undo.length ? `<small>${esc(undoLabel(undo[undo.length - 1]))}</small>` : ""}</button><button id="redo" class="undo-big" ${redo.length ? "" : "disabled"}>تقدّم ↷${redo.length ? `<small>${esc(redo[redo.length - 1].label)}</small>` : ""}</button></div>
+  const top = `<div class="card undo-card"><div class="undo-row"><button id="undo" class="undo-big" ${undo.length ? "" : "disabled"}>${ic("undo")}تراجع${undo.length ? `<small>${esc(undoLabel(undo[undo.length - 1]))}</small>` : ""}</button><button id="redo" class="undo-big" ${redo.length ? "" : "disabled"}>${ic("redo")}تقدّم${redo.length ? `<small>${esc(redo[redo.length - 1].label)}</small>` : ""}</button></div>
     ${undo.length + redo.length > 1 ? `<details><summary>كل الخطوات: ${AR(undo.length)} للتراجع${redo.length ? ` • ${AR(redo.length)} للتقدم` : ""}</summary><ol class="undo-list">
       ${Rd.slice().reverse().map((e, i, a) => `<li class="fwd"><span>${esc(e.label)}</span><button data-redo="${a.length - i}">تقدّم ${stepsAR(a.length - i)}</button></li>`).join("")}
       ${redo.length ? `<li class="now"><span>◀ أنت هنا</span></li>` : ""}
@@ -999,7 +1062,7 @@ function refPanel() {
 
 function qView() {
   const list = bankList(G.week), i = Math.min(G.qi[G.week] || 0, Math.max(list.length - 1, 0)), q = list[i], b = G.battle;
-  const st = b ? `${esc(S.families[b.att].name)} تهاجم ${esc(nameOf(b.target))} • ${AR(b.progress)} من ${AR(b.need)}${phaseOf(b) === "counter" ? ` • ⚡ هجوم مرتد: سؤال سرعة بين ${esc(b.counter.by)} و${esc(b.who)}` : phaseOf(b) === "race" ? ` • ⚡ سؤال سرعة: ${esc(b.who)} ضد ${esc(defenderLabel(b))}` : ` • يجيب ${b.who ? esc(b.who) : "المهاجم"} وحده`}` : `الدور: ${esc(famName(current()))} — لم تبدأ المعركة بعد`;
+  const st = b ? `${esc(S.families[b.att].name)} تهاجم ${esc(nameOf(b.target))} • ${AR(b.progress)} من ${AR(b.need)}${phaseOf(b) === "counter" ? ` • ${ic("bolt")} هجوم مرتد: سؤال سرعة بين ${esc(b.counter.by)} و${esc(b.who)}` : phaseOf(b) === "race" ? ` • ⚡ سؤال سرعة: ${esc(b.who)} ضد ${esc(defenderLabel(b))}` : ` • يجيب ${b.who ? esc(b.who) : "المهاجم"} وحده`}` : `الدور: ${esc(famName(current()))} — لم تبدأ المعركة بعد`;
   return `<div class="panel" style="max-width:820px;margin-inline:auto">
     <div class="card"><div class="hint">${st}</div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><span class="tag">الأسبوع ${AR(G.week)} • ${AR(list.length ? i + 1 : 0)} من ${AR(list.length)}</span>${q && q.ch ? `<span class="tag">تحدٍّ</span>` : ""}</div>
@@ -1020,7 +1083,7 @@ function mapView() {
       ${confirmLayout ? `<div class="confirm">تغيير الشكل يعيد الخريطة والليلة من البداية، وتبقى نقاط الموسم. <div class="row" style="margin-top:6px"><button class="bad" id="yesLayout">نعم، غيّر الشكل</button><button id="noLayout">إلغاء</button></div></div>` : ""}
       <h2 style="margin-top:12px">الألوان</h2><div class="seg">${themes}</div></div>
     <div class="editor"><div class="mapbox">${mapSVG({ edit: true })}</div>
-      <div class="panel"><div class="card"><h2>محرر الخريطة</h2><div class="seg">${tools}<button id="undoMap" ${UNDO.length ? "" : "disabled"} title="Ctrl+Z">↶ تراجع${UNDO.length ? ` (${AR(UNDO.length)})` : ""}</button></div>
+      <div class="panel"><div class="card"><h2>محرر الخريطة</h2><div class="seg">${tools}<button id="undoMap" ${UNDO.length ? "" : "disabled"} title="Ctrl+Z">${ic("undo")}تراجع${UNDO.length ? ` (${AR(UNDO.length)})` : ""}</button></div>
         ${tool === "city" ? `<label for="tf">الأسرة</label><select id="tf">${S.families.map((f, i) => `<option value="${i}" ${i === toolFam ? "selected" : ""}>الأسرة ${AR(i + 1)} — ${esc(f.name)}</option>`).join("")}</select>` : ""}
         <p class="hint">${toolHint}</p>
         ${sel ? `<label for="nodeName">اسم الموقع</label><input id="nodeName" value="${esc(sel.name)}" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px">` : ""}
@@ -1045,9 +1108,9 @@ function screenView() {
 let famInfo = null, PQ = -1, srvPlan = null, sReady = false, plan = null, planSel = null, planLocked = false, planMsg = "", planLoaded = false;
 function famCard() {
   const fi = famInfo;
-  const body = !OASIS.token() || (fi && fi.login) ? `<div class="req-card" style="--c:#c0392b"><b>🔒 الروابط للجنة فقط</b><p>${fi && fi.login ? "انتهت جلسة الدخول. " : ""}اكتب رمز اللجنة في الخانة أعلى الصفحة ثم اضغط «دخول»، فتظهر الروابط هنا وحدها.</p><div class="row"><button id="loginOpen2" class="big ok">دخول اللجنة</button></div></div>` : !fi ? `<p class="hint">جارٍ تحميل الروابط…</p>` : fi.error ? `<p class="hint" style="color:var(--bad)">${esc(fi.error)}</p>` : `<div class="links">${fi.keys.map((k, q) => {
+  const body = !OASIS.token() || (fi && fi.login) ? `<div class="req-card" style="--c:#c0392b"><b>${ic("lock")} الروابط للجنة فقط</b><p>${fi && fi.login ? "انتهت جلسة الدخول. " : ""}اكتب رمز اللجنة في الخانة أعلى الصفحة ثم اضغط «دخول»، فتظهر الروابط هنا وحدها.</p><div class="row"><button id="loginOpen2" class="big ok">دخول اللجنة</button></div></div>` : !fi ? `<p class="hint">جارٍ تحميل الروابط…</p>` : fi.error ? `<p class="hint" style="color:var(--bad)">${esc(fi.error)}</p>` : `<div class="links">${fi.keys.map((k, q) => {
     const url = location.origin + "/oasis.html?f=" + k, pl = fi.plans && fi.plans[q];
-    return `<div class="ln"><b style="color:${S.families[q].color}">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</b><span class="hint">${pl ? "✔ حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
+    return `<div class="ln"><b style="color:${S.families[q].color}">الأسرة ${AR(q + 1)} — ${esc(S.families[q].name)}</b><span class="hint">${pl ? ic("check") + " حفظت توزيعها" : "لم تحفظ توزيعًا بعد"}</span><code>${esc(url)}</code><div class="row"><button data-copy="${esc(url)}">نسخ الرابط</button></div></div>`; }).join("")}</div>
     <p class="hint">التوزيع الآن: <b>${fi.locked ? "مقفل" : "مفتوح للأسر"}</b>${fi.msg ? " — " + esc(fi.msg) : ""}</p>`;
   return `<div class="card"><h2>روابط الأسر: توزيع الأفراد على المدن</h2>
     <p class="hint">أرسل لكل أسرة رابطها في قروبها. تختار الأسرة مكان كل فرد في مدنها، ولا ترى أي أسرة توزيع غيرها. عند بدء الليلة اضغط «تطبيق وقفل» فيظهر التوزيع على الخريطة للجميع.</p>
@@ -1110,14 +1173,14 @@ async function famPoll() {
     const { status, j } = await window.OASIS.famGet(FAMKEY); if (status !== 200) return;
     let ch = false;
     if (j.locked !== planLocked) { planLocked = j.locked; ch = true; }
-    if (!planSaving && JSON.stringify(j.plan) !== JSON.stringify(srvPlan)) { srvPlan = j.plan; plan = null; planSel = null; planMsg = "🔄 حدّث فرد آخر من أسرتكم التوزيع"; ch = true; }
+    if (!planSaving && JSON.stringify(j.plan) !== JSON.stringify(srvPlan)) { srvPlan = j.plan; plan = null; planSel = null; planMsg = "حدّث فرد آخر من أسرتكم التوزيع"; ch = true; }
     const d = j.draft; if (d && d.dev !== DEV && d.t > draftT) { draftT = d.t; fSel = d.att || ""; fTgt = d.target || ""; fBy = true; fMsg = ""; ch = true; }
     if (ch && !drag) render();
   } catch (e) {} finally { famPolling = false; }
 }
 // رابط الأسرة فيه تبويبان: الهجوم (ودراسة الخطة) والتوزيع؛ يبدأ بالتوزيع قبل اللعب وبالهجوم بعده
 const famTabNow = () => famTab || (famGame() ? "atk" : "plan");
-const famTabs = () => `<div class="ftabs" role="tablist"><button role="tab" data-ftab="atk" aria-selected="${famTabNow() === "atk"}">⚔️ الهجوم والخطة</button><button role="tab" data-ftab="plan" aria-selected="${famTabNow() === "plan"}">🗺 توزيع الأفراد</button></div>`;
+const famTabs = () => `<div class="ftabs" role="tablist"><button role="tab" data-ftab="atk" aria-selected="${famTabNow() === "atk"}">${ic("swords")}الهجوم والخطة</button><button role="tab" data-ftab="plan" aria-selected="${famTabNow() === "plan"}">${ic("map")}توزيع الأفراد</button></div>`;
 // في رابط الأسرة تُخفى أسماء أفراد الأسر الأخرى (المدن والقلاع)، وتبقى أسماء الآبار وقلعة الواحة الكبرى
 const famHide = n => n.fam >= 0 && n.fam !== PQ;
 const famLabel = id => { const n = byId(id); if (!n) return ""; if (!famHide(n)) return n.name; const f = S.families[n.fam].name; return n.kind === "capital" ? `قلعة ${f}` : `مدينة من ${f}${n.front === true ? " (أمامية)" : n.front === false ? " (خلفية)" : ""}`; };
@@ -1132,22 +1195,22 @@ function famGameView() {
   if (fSel && !attackersOf(q).includes(fSel)) fSel = "";
   const T = fSel ? targetsFor(q, fSel) : null; if (fTgt && (!T || !T.has(fTgt))) fTgt = "";
   let status;
-  if (b && b.att === q) status = `<div class="fstat on">⚔️ هجومكم جارٍ: <b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
+  if (b && b.att === q) status = `<div class="fstat on">${ic("swords")} هجومكم جارٍ: <b>${esc(b.who || "")}</b> ← <b>${esc(famLabel(b.target))}</b> • ${AR(b.progress)} من ${AR(b.need)}</div>`;
   else if (b) status = `<div class="fstat">هجوم جارٍ لأسرة ${esc(S.families[b.att].name)} على ${esc(famLabel(b.target))}${b.def === q ? " — <b>أنتم المدافعون، استعدّوا لسؤال السرعة!</b>" : ""}</div>`;
-  else if (myTurn) status = `<div class="fstat on">🔔 <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
+  else if (myTurn) status = `<div class="fstat on">${ic("bell")} <b>دوركم الآن</b> ${timerHTML()}<br><small>اختاروا المهاجم ثم الهدف، وأرسلوه للحكم${G.turnAt ? "" : "، وسيبدأ الحكم الوقت بعد قليل"} قبل نهاية الوقت</small></div>`;
   else status = `<div class="fstat">الدور الآن لأسرة <b style="color:${S.families[cur].color}">${esc(S.families[cur].name)}</b> ${timerHTML()}<br><small>خطّطوا لدوركم: اضغطوا أي فرد لتروا أهدافه</small></div>`;
   const atk = attackersOf(q).map((a, i) => { const done = doneOf(q).includes(a), cap = i === 0 && captive(q), home = homeOf(q, a), n = targetsFor(q, a).size;
-    return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? "👑 " : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") + " • " + AR(n) + " هدف"}</small></button>`; }).join("");
+    return `<button data-fatt="${esc(a)}" class="${fSel === a ? "on" : ""}" ${done || cap ? "disabled" : ""}><b>${i === 0 ? ic("crown", "crown") : ""}${esc(a)}</b><small>${cap ? "أسير: سقطت القلعة" : done ? "هاجم في هذه الدورة" : (i === 0 ? "القائد" : !home ? "خسر مدينته" : byId(home).front ? "صف أمامي" : "صف خلفي") + " • " + AR(n) + " هدف"}</small></button>`; }).join("");
   const tn = fTgt && byId(fTgt), dq = fTgt ? own(G, fTgt) : -1;
   const pick = fSel && tn ? `<div class="fpick"><b>${esc(fSel)}</b> ← <b>${esc(famLabel(fTgt))}</b><small>المطلوب ${AR(needFor(G, fTgt))} • قيمته ${AR(valueOf(tn))} ${valueOf(tn) === 1 ? "نقطة" : "نقاط"} • ${dq < 0 ? "خالٍ بلا مدافع" : "المدافع: " + esc(S.families[dq].name)}</small></div>` : `<p class="hint">${fSel ? "اضغطوا هدفًا مضيئًا في الخريطة" : "اختاروا المهاجم أولًا"}</p>`;
   const sent = r && r.st === "sent", done = r && r.st === "done", rej = r && r.st === "rejected";
   const can = myTurn && !out && fSel && fTgt && !sent && !fBusy;
-  const rs = sent ? `<p class="ok-msg">أُرسل ✔ بانتظار الحكم: ${esc(r.att)} ← ${esc(famLabel(r.target))}</p>` : done ? `<p class="ok-msg">اعتمده الحكم ✔</p>` : rej ? `<p class="warn">رفض الحكم الطلب${myTurn && !out ? "، اختاروا من جديد" : ""}</p>` : "";
+  const rs = sent ? `<p class="ok-msg">${ic("check")} أُرسل بانتظار الحكم: ${esc(r.att)} ← ${esc(famLabel(r.target))}</p>` : done ? `<p class="ok-msg">${ic("check")} اعتمده الحكم</p>` : rej ? `<p class="warn">رفض الحكم الطلب${myTurn && !out ? "، اختاروا من جديد" : ""}</p>` : "";
   return `${started ? statusBar(q) : ""}<div class="layout"><div class="mapbox">${mapSVG(T ? { hl: T, home: homeOf(q, fSel), sel: fTgt, hideName: famHide } : { hideName: famHide })}</div><div class="panel">${famTabs()}
-    <div class="card"><h2 style="color:${fam.color}">أسرة ${esc(fam.name)}</h2>${started ? status : `<div class="fstat">🕓 <b>لم تبدأ اللعبة بعد</b><br><small>ادرسوا خطتكم الآن: اضغطوا أي فرد لتروا أهدافه. يبدأ الإرسال للحكم عند بدء الليلة.</small></div>`}</div>
+    <div class="card"><h2 style="color:${fam.color}">أسرة ${esc(fam.name)}</h2>${started ? status : `<div class="fstat">${ic("clock")} <b>لم تبدأ اللعبة بعد</b><br><small>ادرسوا خطتكم الآن: اضغطوا أي فرد لتروا أهدافه. يبدأ الإرسال للحكم عند بدء الليلة.</small></div>`}</div>
     <div class="card"><h3 class="sub">١) من يهاجم؟</h3><div class="atk">${atk}</div>
       <h3 class="sub">٢) الهدف</h3>${pick}
-      <p class="hint">${fBy && fSel ? "🔄 <b>اختاره فرد آخر من أسرتكم</b> — " : "👥 "}الاختيار يظهر مباشرة لكل من فتح رابط أسرتكم.</p>
+      <p class="hint">${fBy && fSel ? ic("sync") + " <b>اختاره فرد آخر من أسرتكم</b> — " : ic("users") + " "}الاختيار يظهر مباشرة لكل من فتح رابط أسرتكم.</p>
       <div class="row"><button class="big ok" id="fSend" ${can ? "" : "disabled"}>${!started ? "يبدأ الإرسال عند بدء اللعبة" : myTurn ? (out ? "انتهى الوقت" : sent ? "أُرسل ✔" : "إرسال للحكم") : "ليس دوركم بعد"}</button></div>${rs}<p class="hint" aria-live="polite">${esc(fMsg)}</p></div>
     <div class="card"><h2>النتيجة</h2>${scoreTable()}</div></div></div>`;
 }
@@ -1214,7 +1277,7 @@ function render() {
   const rq = !G.battle && !G.pre && !editMode && reqOf(current());
   const hlOpt = rq && rq.st === "sent" ? { hl: new Set([rq.target]), home: homeOf(current(), rq.att) } : !G.battle && G.pre && !editMode ? { hl: targetsFor(current(), G.pre), home: homeOf(current(), G.pre) } : G.battle && G.battle.home ? { home: G.battle.home } : {};
   if (view === "ref") app.innerHTML = `${statusBar(null)}<div class="layout"><div class="mapbox">${mapSVG(hlOpt)}</div><div class="panel">${refPanel()}</div></div>`;
-  else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>شاشة البروجكتر</h2><p class="hint">صفحة للعرض فقط: الخريطة كاملة الشاشة، والأسماء مخفية، ومعها الترتيب والنقاط (يمكن إخفاؤه). تتحدّث وحدها مع كل خطوة.</p><div class="row"><a class="btn" href="?screen" target="_blank" rel="noopener">📽 افتح شاشة العرض</a></div></div><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
+  else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>شاشة البروجكتر</h2><p class="hint">صفحة للعرض فقط: الخريطة كاملة الشاشة، والأسماء مخفية، ومعها الترتيب والنقاط (يمكن إخفاؤه). تتحدّث وحدها مع كل خطوة.</p><div class="row"><a class="btn" href="?screen" target="_blank" rel="noopener">${ic("screen")}افتح شاشة العرض</a></div></div><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
   else if (view === "q") app.innerHTML = qView();
   else if (view === "map") app.innerHTML = mapView();
   else app.innerHTML = setView();
@@ -1363,7 +1426,7 @@ render();
 
 /* ───── المزامنة بين الأجهزة ───── */
 if (FAMKEY) { planStart(); setInterval(famPoll, 2000); }
-if (window.OASIS) { window.OASIS.onReqs = () => { if (!drag) render(); }; window.OASIS.onStatus = ok => setSync(ok ? "عاد الاتصال — متزامن" : "⚠️ انقطع الاتصال — يعاد المحاولة تلقائيًا"); }
+if (window.OASIS) { window.OASIS.onReqs = () => { if (!drag) render(); }; window.OASIS.onStatus = ok => setSync(ok ? "عاد الاتصال — متزامن" : "انقطع الاتصال — يعاد المحاولة تلقائيًا"); }
 if (SCREEN) {
   document.addEventListener("click", e => { const t = e.target.closest("[data-scr]"); if (!t) return; const k = t.dataset.scr;
     if (k === "full") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); return; }
