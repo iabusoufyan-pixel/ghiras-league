@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="7dcb7036c72b";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="782c9da536f8";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -1235,15 +1235,15 @@ function refPanel() {
       ${!b.who ? `<div class="banner">ألغِ المعركة واختر المهاجم أولًا.</div>`
       : phaseOf(b) === "solo" ? `<div class="phase">السؤال ${AR(b.progress + 1)}: ${b.mate ? `${esc(atkName(b))} يجيبان معًا` : `${esc(b.who)} يجيب وحده`}</div>
         <div class="row"><button class="big ok" data-hit="1">إجابة صحيحة +١</button>${b.progress === 0 ? `<button class="big gold" data-hit="2">لغز أو تحدٍّ ناجح +٢</button>` : ""}</div>
-        <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def && b.home ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button></div>
+        <div class="row" style="margin-top:8px"><button class="big bad" id="miss">${b.progress === 0 && def && b.home ? "خطأ: هجوم مرتد" : "خطأ: صُدّ الهجوم"}</button><button class="big" id="qSkip">تخطّي السؤال</button></div>
         ${b.progress === 0 && def ? `<p class="hint">${b.home ? `الخطأ في السؤال الأول عقوبته هجوم مرتد على ${esc(nameOf(b.home))}` : `${esc(b.who)} بلا مدينة، فالخطأ يصدّ الهجوم فقط`}، وفي السؤال الثاني يُصد الهجوم فقط.</p>` : ""}`
       : phaseOf(b) === "race" ? `<div class="phase def">السؤال ${AR(b.progress + 1)}: سؤال سرعة: <b>${esc(atkName(b))}</b> ضد <b>${esc(defenderLabel(b))}</b></div>${guardPick(b)}
         <div class="row"><button class="big ok" data-hit="1">${ic("check")}${esc(b.mate ? "المهاجمان" : b.who)} أسرع</button><button class="big bad" id="raceLost">المدافع أسرع: صُدّ الهجوم</button></div>
-        <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`
+        <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button><button class="big" id="qSkip">تخطّي السؤال</button></div>`
       : `<div class="phase def">${ic("bolt")} هجوم مرتد: ${esc(b.counter.by)} يهاجم ${esc(nameOf(b.counter.target))}</div>
         <p class="hint">سؤال سرعة واحد بينهما، والحكم فيه لصالح صاحب الهجمة المرتدة: إن سبق أو تعادلا أخذ المدينة.</p>
         <div class="row"><button class="big bad" id="counterWin">${esc(b.counter.by)} أسرع أو تعادلا: أخذ المدينة</button><button class="big ok" id="counterSaved">${esc(b.who)} أسرع: نجت مدينته</button></div>
-        <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button></div>`}
+        <div class="row" style="margin-top:8px"><button class="big" id="raceNone">لم يُصب أحد: سؤال آخر</button><button class="big" id="qSkip">تخطّي السؤال</button></div>`}
       <div class="row" style="margin-top:8px"><button id="cancel">إلغاء المعركة</button></div></div>`;
   }
   const order = G.order.map((x, i) => `<span class="tag" style="${i === G.turn ? `background:${S.families[x].color};color:#fff;border-color:${S.families[x].color}` : ""}">${AR(x + 1)}</span>`).join(" ");
@@ -1316,7 +1316,7 @@ function screenView() {
     <div class="scr-turn" style="--c:${S.families[f].color}"><small>الدور الآن</small><b>${esc(S.families[f].name)}</b>${b ? `<span>هجوم جارٍ • ${AR(b.progress)} من ${AR(b.need)}</span>` : timerHTML()}</div>
     <p class="scr-meta">الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}</p></aside>` : "";
   if (!SCR.board && !b && G.turnAt) { /* المؤقت يظهر في الزاوية إذا أُخفي الترتيب */ }
-  return `${!SCR.board && !b && G.turnAt ? `<div class="scr-float" style="--c:${S.families[f].color}">${esc(S.families[f].name)} ${timerHTML()}</div>` : ""}<div class="scr${SCR.board ? "" : " solo"}"><div class="scr-map">${mapSVG({ noNames: !SCR.names })}${b ? scrQ() : ""}</div>${board}</div>
+  return `${!SCR.board && !b && G.turnAt ? `<div class="scr-float" style="--c:${S.families[f].color}">${esc(S.families[f].name)} ${timerHTML()}</div>` : ""}<div class="scr${SCR.board ? "" : " solo"}"><div class="scr-map">${mapSVG({ noNames: !SCR.names })}</div>${board}</div>
     <div class="scr-tools" role="toolbar" aria-label="خيارات العرض"><button data-scr="names" aria-pressed="${SCR.names}">${SCR.names ? "إخفاء الأسماء" : "إظهار الأسماء"}</button><button data-scr="board" aria-pressed="${SCR.board}">${SCR.board ? "إخفاء الترتيب" : "إظهار الترتيب"}</button><button data-scr="full">ملء الشاشة</button></div>`;
 }
 let famInfo = null, PQ = -1, srvPlan = null, sReady = false, plan = null, planSel = null, planLocked = false, planMsg = "", planLoaded = false;
@@ -1693,6 +1693,7 @@ app.addEventListener("click", e => {
   else if (t.dataset.undo) undoTo(+t.dataset.undo);
   else if (t.dataset.redo) redoTo(+t.dataset.redo);
   else if (id === "edit") { editMode = !editMode; picked = null; render(); }
+  else if (id === "qSkip") { const st = qState(), k = st.ch ? "ci" : "qi"; G[k] = G[k] || {}; G[k][G.week] = Math.min(st.L.length - 1, (G[k][G.week] || 0) + 1); G.showAns = false; push("g"); render(); }
   else if (id === "qNext" || id === "qPrev") { const st = qState(), k = st.ch ? "ci" : "qi"; G[k] = G[k] || {}; G[k][G.week] = Math.max(0, Math.min(st.L.length - 1, (G[k][G.week] || 0) + (id === "qNext" ? 1 : -1))); G.showAns = false; push("g"); render(); }
   else if (t.dataset.qmode) { G.qmode = t.dataset.qmode; G.showAns = false; push("g"); render(); }
   else if (t.dataset.qbank) { S.bank[t.dataset.qbank] = QURAN_BANK; push("s"); render(); }
