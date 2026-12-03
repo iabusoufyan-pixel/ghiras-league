@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="ae1857b5ab20";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="756c29bd3969";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -905,6 +905,33 @@ function ranking() {
 }
 
 /* ───── رسم الخريطة ───── */
+/* ───── الخريطة المرسومة: رسمة لكل موقع، لون المالك في القاعدة والقبة والراية ───── */
+const MUD = "#f1dcb0", MUD2 = "#e6c98f", INK = "#6b4a26", LEAF = "#5f7f3a";
+const palmArt = (x, y, h = 1) => `<g transform="translate(${x} ${y}) scale(${h})"><path d="M0 0 C 2 -14, 1 -28, 4 -42" fill="none" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>` +
+  [[-26, -36], [26, -34], [-20, -52], [22, -54], [2, -60]].map(([dx, dy]) => `<path d="M4 -42 Q ${(4 + dx) / 2 + 2} ${-42 + (dy + 42) / 2 - 10} ${4 + dx} ${dy}" fill="none" stroke="${LEAF}" stroke-width="5" stroke-linecap="round"/>`).join("") + `</g>`;
+function siteArt(n, x, y, r, col, free) {
+  const s = r / 40, base = free ? "#fffaf0" : col, bstroke = free ? col : shade(col, .25);
+  const g = inner => `<g transform="translate(${x} ${y}) scale(${s.toFixed(3)})" pointer-events="none"><ellipse cx="0" cy="27" rx="${n.center ? 70 : n.kind === "capital" ? 62 : 52}" ry="17" fill="${base}" stroke="${bstroke}" stroke-width="3" opacity=".95"/>${inner}</g>`;
+  const merl = (x0, y0, w, k) => Array.from({ length: k }, (_, i) => `<rect x="${x0 + i * (w / k)}" y="${y0 - 7}" width="${w / k * .6}" height="8" fill="${MUD}" stroke="${INK}" stroke-width="2"/>`).join("");
+  const hit = `<circle cx="${x}" cy="${y}" r="${r + 8}" fill="transparent"/>`;
+  if (n.center) { const dome = free ? "#c9a45c" : col; return hit + g(
+    merl(-58, -16, 116, 9) + `<rect x="-58" y="-16" width="116" height="42" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/>` +
+    merl(-70, -40, 26, 3) + `<rect x="-70" y="-40" width="26" height="66" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + merl(44, -40, 26, 3) + `<rect x="44" y="-40" width="26" height="66" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` +
+    `<rect x="-24" y="-38" width="48" height="24" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/><path d="M-26 -38 a26 26 0 0 1 52 0z" fill="${dome}" stroke="${INK}" stroke-width="2.5"/><path d="M0 -64 v-10" stroke="${INK}" stroke-width="2.5"/><circle cx="0" cy="-77" r="3.5" fill="${dome}" stroke="${INK}" stroke-width="1.5"/>` +
+    `<path d="M-12 26 v-18 a12 12 0 0 1 24 0 v18z" fill="#5a3a1a"/><path d="M-57 -40 v-26 M57 -40 v-26" stroke="${INK}" stroke-width="2.5"/><path d="M-57 -66 l20 6 l-20 6z M57 -66 l-20 6 l20 6z" fill="${dome}" stroke="${INK}" stroke-width="1.2"/>`); }
+  if (n.kind === "capital") return hit + g(
+    merl(-40, -10, 80, 7) + `<rect x="-40" y="-10" width="80" height="36" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/>` +
+    merl(-52, -32, 22, 3) + `<rect x="-52" y="-32" width="22" height="58" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + merl(30, -32, 22, 3) + `<rect x="30" y="-32" width="22" height="58" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` +
+    `<path d="M-10 26 v-14 a10 10 0 0 1 20 0 v14z" fill="#5a3a1a"/><rect x="-46" y="-20" width="9" height="12" rx="4.5" fill="#5a3a1a"/><rect x="37" y="-20" width="9" height="12" rx="4.5" fill="#5a3a1a"/>` +
+    `<path d="M-41 -39 v-32" stroke="${INK}" stroke-width="3"/><path d="M-41 -71 l30 8 l-30 9z" fill="${col}" stroke="${INK}" stroke-width="1.5"/>`);
+  if (n.kind === "neutral") return hit + g(palmArt(40, 22, .8) +
+    `<ellipse cx="-6" cy="20" rx="30" ry="9" fill="#8cc0d4" stroke="#4f8aa3" stroke-width="2"/>` +
+    `<rect x="-20" y="-6" width="30" height="20" fill="#d9c6a0" stroke="${INK}" stroke-width="2.5"/><ellipse cx="-5" cy="-6" rx="15" ry="5" fill="#3f6f86" stroke="${INK}" stroke-width="2"/>` +
+    `<path d="M-18 -6 v-26 M8 -6 v-26" stroke="${INK}" stroke-width="3"/><path d="M-28 -30 L-5 -46 L18 -30z" fill="${free ? "#a8743a" : col}" stroke="${INK}" stroke-width="2"/><path d="M-5 -30 v16" stroke="${INK}" stroke-width="1.5"/>`);
+  return hit + g(palmArt(38, 22, .75) +
+    `<rect x="-38" y="-2" width="30" height="28" fill="${MUD2}" stroke="${INK}" stroke-width="2.5"/>` + merl(-38, -2, 30, 3) + `<rect x="-27" y="12" width="8" height="14" rx="4" fill="#5a3a1a"/>` +
+    `<rect x="-10" y="-14" width="36" height="40" fill="${MUD}" stroke="${INK}" stroke-width="2.5"/><path d="M-10 -14 a18 18 0 0 1 36 0z" fill="${col}" stroke="${INK}" stroke-width="2.5"/><rect x="4" y="0" width="8" height="11" rx="4" fill="#5a3a1a"/>`);
+}
 // خلايا فورونوي محدودة بدائرة حول كل موقع: لكل موقع المساحة الأقرب إليه، فلا تتداخل المناطق أبدًا
 const VCACHE = new Map();
 function voronoiCells(ns) {
@@ -976,21 +1003,26 @@ function mapSVG(opt = {}) {
       o.push(`<path d="${hexPath(n.x, n.y, M.tiles - 3)}" fill="${ow < 0 ? T.zone : tint(col, .3)}" stroke="${col}" stroke-width="${ow < 0 ? 3 : 5}"/>`); });
   }
   // شكل المناطق: blobs = بقع تتسع (قد تتداخل)، cells = فسيفساء (لكل موقع خلية بلون مالكه)، zones = أراضٍ ثابتة لكل أسرة والمالك بلون الموقع
-  const TERR = M.tiles ? "blobs" : (opt.terr || S.terr || "blobs"), dark = T === THEMES.night;
+  const TERR = M.tiles ? "blobs" : (opt.terr || S.terr || "art"), dark = T === THEMES.night;
+  const ART = TERR === "art";
+  if (ART) for (let k = 0; k < 9; k++) { const y0 = 70 + k * 125, a = 14 + (k % 3) * 6; o.push(`<path d="M-20 ${y0} C 200 ${y0 - a}, 400 ${y0 + a}, 620 ${y0} S 1040 ${y0 - a}, 1240 ${y0} S 1500 ${y0 + a}, 1640 ${y0}" fill="none" stroke="${T.bg2}" stroke-width="5" opacity=".7"/>`); }
   if (TERR !== "blobs") {
     const cells = voronoiCells(M.nodes);
+    if (ART) M.nodes.forEach((n, i) => { const P = cells[i]; if (!P || P.length < 3) return; const f = ownOf(n.id), c = f < 0 ? T.neu : S.families[f].color;
+      o.push(`<path d="M${P.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L")}Z" fill="${c}" stroke="${c}" stroke-width="10" stroke-linejoin="round" opacity=".85"/>`); });
     M.nodes.forEach((n, i) => {
       const P = cells[i]; if (!P || P.length < 3) return;
       const gap = TERR === "cells" ? 5 : 0, pts = P.map(([px, py]) => { const dx = px - n.x, dy = py - n.y, d = Math.hypot(dx, dy) || 1; return [px - dx / d * gap, py - dy / d * gap]; });
       const d = "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "Z";
-      const f = TERR === "cells" ? ownOf(n.id) : n.fam, col = f < 0 ? T.neu : S.families[f].color;
+      const f = TERR === "zones" ? n.fam : ownOf(n.id), col = f < 0 ? T.neu : S.families[f].color;
       if (TERR === "cells") o.push(f < 0 ? `<path d="${d}" fill="${T.zone}" stroke="${T.neu}" stroke-width="2.5" stroke-dasharray="9 7" stroke-linejoin="round"/>`
         : `<path d="${d}" fill="${dark ? shade(col, .5) : tint(col, .3)}" stroke="${col}" stroke-width="3.5" stroke-linejoin="round"/>`);
-      else { const fill = f < 0 ? T.zone : dark ? shade(col, .6) : tint(col, .2); o.push(`<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>`); }
+      else { const fill = f < 0 ? T.zone : dark ? shade(col, .6) : tint(col, ART ? .26 : .2); o.push(`<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>`); }
     });
-    if (TERR === "zones") { // حدود كل أسرة: خط بين الخليتين المتجاورتين إذا اختلفت أسرتهما الأصلية
-      const seg = new Map(); M.nodes.forEach((n, i) => (cells[i] || []).forEach((p, k, A) => { const q = A[(k + 1) % A.length], key = [p, q].map(v => v[0].toFixed(0) + "," + v[1].toFixed(0)).sort().join("|"); if (!seg.has(key)) seg.set(key, []); seg.get(key).push({ f: n.fam, p, q }); }));
-      seg.forEach(v => { if (v.length === 2 && v[0].f !== v[1].f) { const c = v[0].f >= 0 ? S.families[v[0].f].color : v[1].f >= 0 ? S.families[v[1].f].color : T.neu; o.push(`<line x1="${v[0].p[0]}" y1="${v[0].p[1]}" x2="${v[0].q[0]}" y2="${v[0].q[1]}" stroke="${T.road}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`); } });
+    if (TERR === "zones" || ART) { // حدود كل أسرة: خط بين الخليتين المتجاورتين إذا اختلفت أسرتهما الأصلية
+      const seg = new Map(); M.nodes.forEach((n, i) => (cells[i] || []).forEach((p, k, A) => { const q = A[(k + 1) % A.length], key = [p, q].map(v => v[0].toFixed(0) + "," + v[1].toFixed(0)).sort().join("|"); if (!seg.has(key)) seg.set(key, []); seg.get(key).push({ f: ART ? ownOf(n.id) : n.fam, p, q }); }));
+      seg.forEach(v => {
+        if (v.length === 2 && v[0].f !== v[1].f) { if (ART) { o.push(`<line x1="${v[0].p[0]}" y1="${v[0].p[1]}" x2="${v[0].q[0]}" y2="${v[0].q[1]}" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/><line x1="${v[0].p[0]}" y1="${v[0].p[1]}" x2="${v[0].q[0]}" y2="${v[0].q[1]}" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 6" stroke-linecap="round"/>`); return; } const c = v[0].f >= 0 ? S.families[v[0].f].color : v[1].f >= 0 ? S.families[v[1].f].color : T.neu; o.push(`<line x1="${v[0].p[0]}" y1="${v[0].p[1]}" x2="${v[0].q[0]}" y2="${v[0].q[1]}" stroke="${T.road}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`); } });
     }
     if (M.layout === "clean") o.push(`<text x="${CX}" y="${CY - 132}" text-anchor="middle" font-size="20" font-weight="800" fill="${T.zoneInk}">الواحة الكبرى</text>`);
   }
@@ -1027,7 +1059,7 @@ function mapSVG(opt = {}) {
     // كل موقع برمز يدل عليه: بئر للمحايد، بيت بقبة للمدينة، قلعة للأسرة، وحصن بقبة للواحة الكبرى
     const gk = n.center ? "fort" : n.kind === "capital" ? "castle" : n.kind === "neutral" ? "well" : "house";
     const free = ow < 0, gs = r * (n.center ? 1.6 : n.kind === "capital" ? 1.4 : 1.3);
-    const shape = `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${free ? "#fffaf0" : tint(col, .32)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 5}"/>` +
+    const shape = ART ? siteArt(n, x, y, r, col, free) : `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${free ? "#fffaf0" : tint(col, .32)}" stroke="${col}" stroke-width="${n.kind === "capital" ? 7 : 5}"/>` +
       (n.kind === "capital" ? `<circle cx="${x}" cy="${y}" r="${r - 9}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".6"/>` : "") +
       glyph(gk, x, y + (gk === "house" || gk === "castle" ? -1 : 0), gs, free ? col : shade(col, .18));
     const ring = isT ? `<circle cx="${x}" cy="${y}" r="${r + 12}" fill="none" stroke="#c0392b" stroke-width="5" stroke-dasharray="8 6"/>` :
@@ -1132,7 +1164,7 @@ function qView() {
 function mapView() {
   const models = Object.entries(LAYOUTS).map(([k, L]) => `<button class="model" data-layout="${k}" aria-pressed="${S.map.layout === k}">${mapSVG({ map: buildLayout(k, FAM_DEF.map((f, i) => ({ ...f, ...S.families[i] }))), game: null, mini: true, idp: "p" + k })}<b>${L.name}</b><span class="hint">${L.desc}</span></button>`).join("");
   const themes = Object.entries(THEMES).map(([k, t]) => `<button data-theme="${k}" aria-pressed="${S.theme === k}">${t.name}</button>`).join("");
-  const terrs = [["blobs", "البقع"], ["cells", "الفسيفساء"], ["zones", "الأراضي الثابتة"]].map(([k, t]) => `<button data-terr="${k}" aria-pressed="${(S.terr || "blobs") === k}">${t}</button>`).join("");
+  const terrs = [["art", "المرسومة"], ["blobs", "البقع"], ["cells", "الفسيفساء"], ["zones", "الأراضي الثابتة"]].map(([k, t]) => `<button data-terr="${k}" aria-pressed="${(S.terr || "art") === k}">${t}</button>`).join("");
   const tools = [["move", "تحريك"], ["city", "إضافة مدينة"], ["oasis", "إضافة واحة"], ["link", "ربط / فك طريق"], ["del", "حذف موقع"]].map(([k, t]) => `<button data-tool="${k}" aria-pressed="${tool === k}">${t}</button>`).join("");
   const sel = selNode && byId(selNode);
   const toolHint = { move: "اسحب أي موقع لتغيير مكانه. واضغط موقعًا لتعديل اسمه.", city: "اختر الأسرة، ثم اضغط مكانًا فارغًا في الخريطة: تُضاف مدينة وتُربط بأقرب موقع للأسرة.", oasis: "اضغط مكانًا فارغًا: تُضاف واحة محايدة وتُربط بأقرب واحة.", link: "اضغط موقعين: إن لم يكن بينهما طريق أُضيف، وإن كان حُذف. بين أسرتين يصير خط مواجهة.", del: "اضغط موقعًا لحذفه مع طرقه." }[tool];
