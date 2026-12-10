@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="15851c066e2a";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="a6fd45affe6d";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -1782,9 +1782,8 @@ function mapSVG(opt = {}) {
   }
   if (opt.hl) o.push(`<rect width="${W}" height="${H}" fill="${T === THEMES.night ? "#000" : T === THEMES.navy ? "#15203b" : "#2c2416"}" opacity=".38"/>`);
   // تسليط الضوء أثناء المعركة: يظلَّل كل شيء إلا المهاجم والهدف
-  const BT = g && g.battle && !mini && !editing && !opt.hl ? g.battle : null, SPOT = BT ? new Set([BT.target, BT.home, BT.counter && BT.counter.target].filter(Boolean)) : null;
+  const BT = g && g.battle && !mini && !editing && !opt.hl ? g.battle : null, SPOT = BT && (BT.target || (BT.counter && BT.counter.target)) ? new Set([BT.target, BT.home, BT.counter && BT.counter.target].filter(Boolean)) : null;
   if (SPOT) { const a = by(BT.home), t = by(BT.target), ac = S.families[BT.att] ? S.families[BT.att].color : "#c0392b";
-    o.push(`<rect class="spot-bg" width="${W}" height="${H}" fill="#1a1209" opacity=".58" pointer-events="none"/>`);
     [a, t].forEach(n => n && o.push(`<circle class="spot-halo" cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 120 : 95}" fill="#fff3c4" opacity=".5" pointer-events="none"/><circle cx="${n.x}" cy="${n.y}" r="${n.kind === "capital" ? 88 : 68}" fill="#fff8e1" opacity=".55" pointer-events="none"/>`));
     if (a && t) o.push(`<line x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="#fff3c4" stroke-width="16" stroke-linecap="round" opacity=".35" pointer-events="none"/><line class="spot-beam" x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="${ac}" stroke-width="6" stroke-dasharray="16 10" stroke-linecap="round" pointer-events="none"/>`); }
   if (opt.hl && opt.home && by(opt.home)) { const a = by(opt.home); opt.hl.forEach(id => { const t = by(id); if (t) o.push(`<line x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" stroke="#1f9d55" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity=".75"/>`); }); }
@@ -1819,7 +1818,7 @@ function mapSVG(opt = {}) {
       isPick ? `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="4" stroke-dasharray="4 5"/>` :
       opt.home === n.id ? `<circle cx="${x}" cy="${y}" r="${r + 11}" fill="none" stroke="${T === THEMES.night ? "#fff" : "#2c2416"}" stroke-width="6"/>` :
       opt.hl && opt.hl.has(n.id) ? `<circle cx="${x}" cy="${y}" r="${r + 22}" fill="#fff6a8" opacity=".9"/><circle class="pulse" cx="${x}" cy="${y}" r="${r + 14}" fill="none" stroke="#1f9d55" stroke-width="8"/>` : "";
-    const dim = (opt.hl && !opt.hl.has(n.id) && opt.home !== n.id) || (SPOT && !SPOT.has(n.id));
+    const dim = (opt.hl && !opt.hl.has(n.id) && opt.home !== n.id) ;
     const lf = n.kind === "city" && M.layout === "clean" && !mini && !n.hide && !arenaOn() ? FR(n) : undefined;
     const roleMark = (lf === undefined ? "" : `<g transform="translate(${x + r * .95} ${y - r * .85})" pointer-events="none">${lineBadge(lf)}</g>`) + (g && !mini && arenaOn() && g.hp && g.hp[n.id] != null ? (() => { const mx = maxHp(n), hv = g.hp[n.id], w2 = mx * 22 + 10; return `<g transform="translate(${x} ${y - r - 20})" pointer-events="none"><rect x="${-w2 / 2}" y="-14" width="${w2}" height="28" rx="14" fill="#fffaf0" stroke="#7a2e1f" stroke-width="2.5"/>${Array.from({ length: mx }, (_, i) => `<circle cx="${-((mx - 1) * 22) / 2 + i * 22}" cy="0" r="8" fill="${i < hv ? "#c0392b" : "#fff"}" stroke="#7a2e1f" stroke-width="2.5"/>`).join("")}</g>`; })() : "");
     const below = y < H - 120, ty = n.kind === "capital" ? (n.lp === "above" ? y - 112 : n.lp === "below" ? y + 52 : y > CY ? y - 112 : y + 52) : (below ? y + r + 6 : y - r - 38);
