@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="20220979dfef";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="277bbd3be6c2";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -421,6 +421,10 @@ button.wide { width: 100% }
 details.more > summary { cursor: pointer; font-weight: 700; color: var(--muted); margin-top: 8px }
 details.card.more > summary { margin: 0; color: var(--ink) }
 .undo-mini { display: flex; gap: 8px; margin-bottom: 12px } .undo-mini button { flex: 1 }
+.h-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100% }
+body.host .h-mini2 { background: #fff; border: 1px solid #dfe3ea; border-radius: 10px; padding: 6px 14px; color: #15203b; font-weight: 700 }
+body.host .h-del { background: #fff4f2 !important; border-color: #f0c9c2 !important; color: #8a1c12 !important }
+.h-add { display: inline-flex; gap: 6px } .h-add input { border: 1px solid #dfe3ea; border-radius: 10px; padding: 6px 10px; min-width: 140px; font: inherit }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
@@ -1337,7 +1341,8 @@ function switchWeek(w) {
   HS.seen = ""; HS.wk = 0; saveHS(); push("g"); render();
 }
 const ORD = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة", "الثانية عشرة"];
-const maxR = () => G.maxRounds || 6;
+const maxR = () => G.maxRounds === 0 ? Infinity : (G.maxRounds || 6);
+const ofR = () => maxR() === Infinity ? "" : ` من ${AR(maxR())}`;
 const roundKey = () => `${G.week}-${G.round}`;
 const canEdit = () => !window.OASIS || !!OASIS.token();
 function hostLogin() {
@@ -1375,24 +1380,27 @@ function hostView() {
 function hostView2() {
   const st = HS.st;
   if (st === "splash") return `<div class="h-full h-splash" data-hgo="menu" role="button" tabindex="0" aria-label="ابدأ"><div class="h-emb">${ic("palm")}</div><h1>لعبة الواحات</h1><p>دوري غِراس</p><img src="/logo.png" alt="غِراس" onerror="this.remove()"><small>اضغط في أي مكان</small></div>`;
-  if (st === "menu") return `<div class="h-full h-menu h-main"><div class="h-emb sm">${ic("palm")}</div><h1>لعبة الواحات</h1><p>الأسبوع ${AR(G.week)}${gameOn() ? ` • الجولة ${AR(Math.min(G.round, maxR()))} من ${AR(maxR())}` : ""}</p>
+  if (st === "menu") return `<div class="h-full h-menu h-main"><div class="h-emb sm">${ic("palm")}</div><h1>لعبة الواحات</h1><p>الأسبوع ${AR(G.week)}${gameOn() ? ` • الجولة ${AR(Math.min(G.round, maxR()))}${ofR()}` : ""}</p>
     <div class="h-weeks" role="group" aria-label="الأسبوع">${[1, 2, 3, 4].map(w => `<button data-hwk="${w}" aria-pressed="${G.week === w}" class="${weekClosed(w) ? "done" : ""}"><b>الأسبوع ${AR(w)}</b><small>${G.week === w ? "المفتوح الآن" : weekClosed(w) ? "انتهى • للاطلاع" : weekSaved(w) ? "محفوظ" + (G.season[w] ? " • معتمد" : "") : G.season[w] ? "نتيجته معتمدة" : "لم يبدأ"}</small></button>`).join("")}</div>
     ${HS.wk && HS.wk !== G.week ? `<div class="confirm">${weekSaved(HS.wk) ? `فتح الأسبوع ${AR(HS.wk)} المحفوظ كما هو.` : `بدء الأسبوع ${AR(HS.wk)} بخريطة جديدة.`} ويُحفظ الأسبوع ${AR(G.week)} كما هو، وتستطيع الرجوع إليه. <div class="row" style="margin-top:6px"><button class="ok" id="hWeekYes">نعم</button><button id="hWeekNo">إلغاء</button></div></div>` : ""}
     <div class="h-btns">${gameOn() ? `<button class="h-b gold" data-hgo="play">${ic("play")}متابعة الأسبوع ${AR(G.week)}</button>` : ""}<button class="h-b ${gameOn() ? "" : "gold"}" data-hgo="setup">${ic("flag")}ابدأ الليلة</button><a class="h-b" href="/oasis.html" target="_blank" rel="noopener">${ic("gear")}الإعدادات</a><a class="h-b" href="/oasis-rules.pdf" target="_blank" rel="noopener">${ic("scroll")}القواعد</a></div>${hostLogin()}</div>`;
   if (st === "setup") {
-    const fams = S.families.map((fm, q) => `<div class="h-fam" style="--c:${fm.color}"><b>أسرة ${esc(fm.name)}</b><div class="seg">${attackersOf(q).map(m => `<button data-absent="${esc(m)}" aria-pressed="${isAbsent(m)}">${esc(m)}${isAbsent(m) ? " — غائب" : ""}</button>`).join("")}</div></div>`).join("");
+    const ed = !!HS.edn;
+    const fams = S.families.map((fm, q) => `<div class="h-fam" style="--c:${fm.color}"><b>أسرة ${esc(fm.name)}</b><div class="seg">${ed
+      ? membersOf(fm).map(m => `<button class="h-del" data-hdel="${q}|${esc(m)}" aria-label="حذف ${esc(m)}">${esc(m)} ×</button>`).join("") + `<span class="h-add"><input id="hadd${q}" placeholder="اسم جديد" aria-label="اسم جديد لأسرة ${esc(fm.name)}"><button data-hadd="${q}">إضافة</button></span>`
+      : attackersOf(q).map(m => `<button data-absent="${esc(m)}" aria-pressed="${isAbsent(m)}">${esc(m)}${isAbsent(m) ? " — غائب" : ""}</button>`).join("")}</div></div>`).join("");
     return `<div class="h-full h-setup">${hBack()}<h2>إعداد الليلة</h2>${hostLogin()}
       <div class="h-row"><b>الأسبوع</b><div class="seg">${[1, 2, 3, 4].map(w => `<button data-hweek="${w}" aria-pressed="${G.week === w}" ${weekClosed(w) ? "disabled" : ""}>الأسبوع ${AR(w)}${weekClosed(w) ? " (انتهى)" : ""}</button>`).join("")}</div></div>
       ${HS.wk && HS.wk !== G.week ? `<div class="confirm">${weekSaved(HS.wk) ? `فتح الأسبوع ${AR(HS.wk)} المحفوظ كما هو.` : `بدء الأسبوع ${AR(HS.wk)} بخريطة جديدة.`} ويُحفظ الأسبوع ${AR(G.week)} كما هو. <div class="row" style="margin-top:6px"><button class="ok" id="hWeekYes">نعم</button><button id="hWeekNo">إلغاء</button></div></div>` : ""}
-      <div class="h-row"><b>عدد الجولات</b><div class="seg">${[4, 5, 6, 7, 8].map(n => `<button data-hrounds="${n}" aria-pressed="${maxR() === n}">${AR(n)}</button>`).join("")}</div></div>
-      <div class="h-row col"><b>الحضور <small>(اضغط اسم الغائب)</small></b>${fams}</div>
+      <div class="h-row"><b>عدد الجولات</b><div class="seg">${[4, 5, 6, 7, 8, 10, 12].map(n => `<button data-hrounds="${n}" aria-pressed="${maxR() === n}">${AR(n)}</button>`).join("")}<button data-hrounds="0" aria-pressed="${maxR() === Infinity}">مفتوح</button></div></div>
+      <div class="h-row col"><div class="h-rowhead"><b>${ed ? "الأسماء <small>(اضغط × للحذف، أو أضف اسمًا)</small>" : "الحضور <small>(اضغط اسم الغائب)</small>"}</b><button id="hEdNames" class="h-mini2">${ed ? "تم" : "تعديل الأسماء"}</button></div>${fams}</div>
       <div class="h-next"><button class="h-b gold" data-hgo="qmode">التالي ${ic("back")}</button></div></div>`;
   }
   if (st === "qmode") return `<div class="h-full h-menu">${hBack()}<h2>أين تظهر الأسئلة؟</h2>
     <div class="h-btns"><button class="h-b gold" data-hqs="0">${ic("users")}على جوال الحكم<small>يفتح الحكم صفحة «مشرف الأسئلة» على جواله، والشاشة تعرض الحرف فقط</small></button><button class="h-b" data-hqs="1">${ic("screen")}على الشاشة بجانب الخريطة<small>يظهر السؤال للجميع، والجواب حين تضغط «عرض الإجابة»</small></button></div></div>`;
   if (st === "round") {
     const s = seatsNow(), has = s.some(a => a.length);
-    return `<div class="h-full h-round"><div class="h-rt"><small>الجولة</small><b>${ORD[G.round] || AR(G.round)}</b><span>من ${AR(maxR())}</span></div>
+    return `<div class="h-full h-round"><div class="h-rt"><small>الجولة</small><b>${ORD[G.round] || AR(G.round)}</b><span>${ofR()}</span></div>
       ${has ? `<div class="h-seats">${S.families.map((fm, q) => `<div class="h-seat" style="--c:${fm.color};animation-delay:${q * .35}s"><b>${esc(fm.name)}</b>${s[q].map(m => `<span>${esc(m)}</span>`).join("") || "<span>—</span>"}</div>`).join("")}</div>` : `<p class="h-sub">من يجلس في الساحة هذه الجولة؟</p>`}
       <div class="h-btns row">${has ? `<button class="h-b" id="seatDraw">${ic("users")}قرعة جديدة</button><button class="h-b gold" id="hStart">${ic("play")}ابدأ الجولة</button>` : `<button class="h-b gold" id="seatDraw">${ic("users")}قرعة الساحة</button>`}</div>${hostLogin()}</div>`;
   }
@@ -1423,7 +1431,7 @@ function hostView2() {
   }
   const r = ranking();
   return `<div class="h-play"><div class="h-map">${mapSVG({ noNames: false })}</div><aside class="h-side">
-    <div class="h-top"><b>الجولة ${ORD[G.round] || AR(G.round)}</b><span>من ${AR(maxR())}</span><button class="h-mini" data-hgo="menu" aria-label="القائمة">${ic("back")}</button><button class="h-mini" id="undo" ${undo.length ? "" : "disabled"} aria-label="تراجع">${ic("undo")}</button></div>
+    <div class="h-top"><b>الجولة ${ORD[G.round] || AR(G.round)}</b><span>${ofR()}</span><button class="h-mini" data-hgo="end" aria-label="إنهاء الليلة" title="إنهاء الليلة">${ic("flag")}</button><button class="h-mini" data-hgo="menu" aria-label="القائمة">${ic("back")}</button><button class="h-mini" id="undo" ${undo.length ? "" : "disabled"} aria-label="تراجع">${ic("undo")}</button></div>
     ${side}
     <ol class="h-sc">${r.map(x => `<li style="--c:${S.families[x.f].color}"><b>${esc(S.families[x.f].name)}</b><span>${AR(x.s)}</span><small>${seatNames(x.f).map(esc).join(" و")}</small></li>`).join("")}</ol>${hostLogin()}</aside></div>`;
 }
@@ -2094,7 +2102,9 @@ function render() {
   authUI();
   closeWeek1(); themeV2();
   if (!SCREEN && !HOST) document.body.classList.add("ref");
-  if (HOST) { document.body.classList.add("host"); document.getElementById("app").innerHTML = hostView(); return; }
+  if (HOST) { document.body.classList.add("host"); const sy = window.scrollY, sc = [...document.querySelectorAll(".h-full,.h-side,.h-play")].map(e => e.scrollTop), fid = document.activeElement && document.activeElement.id;
+    document.getElementById("app").innerHTML = hostView();
+    window.scrollTo(0, sy); [...document.querySelectorAll(".h-full,.h-side,.h-play")].forEach((e, i) => { if (sc[i]) e.scrollTop = sc[i]; }); if (fid && /^hadd/.test(fid)) { const e = document.getElementById(fid); if (e) e.focus(); } return; }
   if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = `<div class="card fam-end"><h2>انتهى استخدام رابط الأسرة</h2><p>تابعوا اللعب على الشاشة، والحكم يدير الهجوم والساحة.</p></div>`; return; }
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
   document.getElementById("meta").textContent = `الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}`;
@@ -2183,8 +2193,11 @@ app.addEventListener("click", e => {
     if (hb && hb.dataset.hwk) { const w = +hb.dataset.hwk; HS.wk = w === G.week ? 0 : w; saveHS(); render(); return; }
     if (hb && hb.id === "hWeekYes") { switchWeek(HS.wk); return; }
     if (hb && hb.dataset.hrounds) { const n = +hb.dataset.hrounds; commit(() => { G.maxRounds = n; }); return; }
+    if (hb && hb.id === "hEdNames") { HS.edn = !HS.edn; saveHS(); render(); return; }
+    if (hb && hb.dataset.hdel) { const [q, m] = [+hb.dataset.hdel.split("|")[0], hb.dataset.hdel.slice(hb.dataset.hdel.indexOf("|") + 1)]; const fm = S.families[q]; fm.members = membersOf(fm).filter(x => x !== m).join("\n"); push("s"); render(); return; }
+    if (hb && hb.dataset.hadd) { const q = +hb.dataset.hadd, inp = document.getElementById("hadd" + q), v = inp && inp.value.trim(); if (!v) return; const fm = S.families[q]; if (!membersOf(fm).includes(v)) { fm.members = [...membersOf(fm), v].join("\n"); push("s"); } render(); return; }
     if (hb && hb.id === "hStart") { HS.seen = roundKey(); hgo("play"); return; }
-    if (hb && hb.id === "hMore") { commit(() => { G.maxRounds = G.round; }); HS.seen = ""; hgo("play"); return; }
+    if (hb && hb.id === "hMore") { if (G.round <= maxR()) { hgo("play"); return; } commit(() => { G.maxRounds = G.round; }); HS.seen = ""; hgo("play"); return; }
     if (hb && hb.id === "hlogin") { (async () => { const r = await OASIS.login(document.getElementById("hpin").value); if (r.ok) render(); else { const m = document.getElementById("hmsg"); if (m) m.textContent = "الرمز غير صحيح"; } })(); return; }
   }
   if (view === "map" && e.target.closest("#edsvg")) {
