@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="d79c757aaa81";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="6493be63b118";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -312,7 +312,7 @@ body.host { overflow: auto; padding: 0; background: #2a1d10 } body.host .top { d
 .h-row .seg button, .h-fam .seg button { font-size: max(14px, 2vh); min-height: 44px } .h-row .seg button[aria-pressed="true"] { background: #f3c75b; color: #3b2611; border-color: #f3c75b }
 .h-fam { border-inline-start: 6px solid var(--c); padding-inline-start: 12px; margin: .6vh 0 } .h-fam b { color: #fbf1d8; font-size: max(16px, 2.3vh) } .h-fam .seg { flex-wrap: wrap; margin-top: 6px }
 .h-fam .seg button[aria-pressed="true"] { background: #8a2b1f; color: #fff; border-color: #8a2b1f; text-decoration: line-through }
-.h-weeks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1vw; width: min(820px, 94vw) } .h-weeks button { background: rgba(255,250,235,.08); border: 2px solid rgba(243,199,91,.55); color: #fbf1d8; border-radius: 14px; padding: 1.2vh .6vw; display: flex; flex-direction: column; gap: .4vh; min-height: 48px; cursor: pointer } .h-weeks b { font-size: max(17px, 2.4vh) } .h-weeks small { font-size: max(12px, 1.7vh); opacity: .85 } .h-weeks button[aria-pressed="true"] { background: #f3c75b; color: #3b2611; border-color: #f3c75b }
+.h-weeks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1vw; width: min(820px, 94vw) } .h-weeks button { background: rgba(255,250,235,.08); border: 2px solid rgba(243,199,91,.55); color: #fbf1d8; border-radius: 14px; padding: 1.2vh .6vw; display: flex; flex-direction: column; gap: .4vh; min-height: 48px; cursor: pointer } .h-weeks b { font-size: max(17px, 2.4vh) } .h-weeks small { font-size: max(12px, 1.7vh); opacity: .85 } .h-weeks button.done { border-style: dashed; opacity: .9 } .h-weeks button[aria-pressed="true"] { background: #f3c75b; color: #3b2611; border-color: #f3c75b }
 .h-main { gap: 1.8vh } .h-main h1 { font-size: max(63px, 9vh) } .h-main .h-b { flex-direction: row; gap: 1vw; padding: 1.4vh 2vw; font-size: max(20px, 2.8vh) }
 .h-next { width: min(1100px, 94vw); display: flex; justify-content: flex-end } .h-next .h-b { flex-direction: row }
 .h-login { background: #fffaf0; color: #2c2416; border-radius: 16px; padding: 1.4vh 1.6vw; display: flex; flex-direction: column; gap: .8vh; align-items: center; font-size: max(14px, 2vh) }
@@ -859,7 +859,7 @@ const tkOf = g => `${g.week}-${g.round}-${g.turn}-${g.order[g.turn]}`;
 const leftMs = () => (G.turnAt && !G.battle ? Math.max(0, turnMs() - (nowS() - G.turnAt)) : null);
 const timerTxt = () => { const l = leftMs(); if (l == null) return ""; if (!l) return "انتهى الوقت"; const sec = Math.ceil(l / 1000); return `${AR(Math.floor(sec / 60))}:${AR(String(sec % 60).padStart(2, "0"))}`; };
 const timerHTML = () => G.turnAt && !G.battle ? `<span class="timer${leftMs() === 0 ? " out" : leftMs() < 15000 ? " low" : ""}" data-timer>${ic("timer")}<span class="tt">${timerTxt()}</span></span>` : "";
-let wasOut = null, gMissing = false;
+let wasOut = null, gMissing = false, gLoaded = false;
 setInterval(() => {
   document.querySelectorAll("[data-timer]").forEach(el => { const tt = el.querySelector(".tt"); if (tt) tt.textContent = timerTxt(); else el.textContent = timerTxt(); const l = leftMs(); el.classList.toggle("out", l === 0); el.classList.toggle("low", l != null && l > 0 && l < 15000); });
   autoCheck();
@@ -1234,8 +1234,19 @@ const saveHS = () => { try { localStorage.setItem("oasis-host", JSON.stringify(H
 const hgo = st => { HS.st = st; saveHS(); render(); };
 // كل أسبوع يُحفظ كما هو (الخريطة والنتيجة والسجل)، والرجوع إليه يعيده كما كان
 const weekSaved = w => !!(G.archive && G.archive[w]);
+const weekClosed = w => (G.closed || []).includes(w) && weekSaved(w);
+// الأسبوع الأول انتهى: يُحفظ بنتيجته للاطلاع فقط، ويبدأ الأسبوع الثاني جديدًا (مرة واحدة، من جهاز اللجنة بعد تحميل الحالة من الخادم)
+const W1_RESULT = [6, 4, 8, 10]; // النخيل ٣، السدر ٤، الطلح ٢، الغضا ١
+function closeWeek1() {
+  if (FAMKEY || SCREEN || !window.OASIS || !OASIS.token() || !gLoaded || !G || G.week !== 1 || G.w1closed || (G.archive || {})[1]) return;
+  const cur = JSON.parse(JSON.stringify(G)); delete cur.archive; cur.battle = null;
+  const season = { ...(G.season || {}) }; if (!season[1]) season[1] = W1_RESULT;
+  const A = { 1: cur }, mr = G.maxRounds;
+  G = freshGame(2, season); G.archive = A; G.closed = [1]; G.w1closed = 1; if (mr) G.maxRounds = mr;
+  HS.seen = ""; saveHS(); push("g");
+}
 function switchWeek(w) {
-  if (w === G.week) return;
+  if (w === G.week || weekClosed(w)) return;
   pushUndo(JSON.stringify(G), `الانتقال إلى الأسبوع ${AR(w)}`);
   const A = G.archive || {}, cur = JSON.parse(JSON.stringify(G)); delete cur.archive; A[G.week] = cur;
   const mr = G.maxRounds, season = G.season;
@@ -1257,15 +1268,32 @@ function hostView() {
   if (HS.st === "play" && !G.battle && G.round > maxR()) HS.st = "end";
   if (HS.st === "play" && HS.seen !== roundKey()) HS.st = "round";
   const st = HS.st;
+  if (st === "view") {
+    const w = HS.vw, g = (G.archive || {})[w];
+    if (g) {
+      const sp = G.season[w], key = x => sp ? sp[x.f] * 1000 + x.s : x.s;
+      const sc = [0, 1, 2, 3].map(f => ({ f, s: scoreOf(g, f), c: countOf(g, f) })).sort((a, b) => key(b) - key(a)); let rk = 0; sc.forEach((x, i) => { if (i && key(x) < key(sc[i - 1])) rk = i; x.rank = i ? rk : 0; });
+      return `<div class="h-play"><div class="h-map">${mapSVG({ game: g })}</div><aside class="h-side">
+        <div class="h-top"><b>الأسبوع ${AR(w)}</b><span>انتهى • للاطلاع</span><button class="h-mini" data-hgo="menu" aria-label="القائمة">${ic("back")}</button></div>
+        <p class="h-hint">الخريطة كما انتهت، ولا يمكن تعديلها.</p>
+        <ol class="h-sc">${sc.map(x => `<li style="--c:${S.families[x.f].color}"><b>${AR(x.rank + 1)}. ${esc(S.families[x.f].name)}</b><span>${AR(x.s)}</span><small>${AR(x.c)} موقع${sp ? ` • ${AR(sp[x.f])} نقاط للموسم` : ""}</small></li>`).join("")}</ol>
+        <button class="h-b gold" data-hgo="menu">${ic("back")}العودة للقائمة</button></aside></div>`;
+    }
+    HS.st = "menu";
+  }
+  return hostView2();
+}
+function hostView2() {
+  const st = HS.st;
   if (st === "splash") return `<div class="h-full h-splash" data-hgo="menu" role="button" tabindex="0" aria-label="ابدأ"><div class="h-emb">${ic("palm")}</div><h1>لعبة الواحات</h1><p>دوري غِراس</p><img src="/logo.png" alt="غِراس" onerror="this.remove()"><small>اضغط في أي مكان</small></div>`;
   if (st === "menu") return `<div class="h-full h-menu h-main"><div class="h-emb sm">${ic("palm")}</div><h1>لعبة الواحات</h1><p>الأسبوع ${AR(G.week)}${gameOn() ? ` • الجولة ${AR(Math.min(G.round, maxR()))} من ${AR(maxR())}` : ""}</p>
-    <div class="h-weeks" role="group" aria-label="الأسبوع">${[1, 2, 3, 4].map(w => `<button data-hwk="${w}" aria-pressed="${G.week === w}"><b>الأسبوع ${AR(w)}</b><small>${G.week === w ? "المفتوح الآن" : weekSaved(w) ? "محفوظ" + (G.season[w] ? " • معتمد" : "") : G.season[w] ? "نتيجته معتمدة" : "لم يبدأ"}</small></button>`).join("")}</div>
+    <div class="h-weeks" role="group" aria-label="الأسبوع">${[1, 2, 3, 4].map(w => `<button data-hwk="${w}" aria-pressed="${G.week === w}" class="${weekClosed(w) ? "done" : ""}"><b>الأسبوع ${AR(w)}</b><small>${G.week === w ? "المفتوح الآن" : weekClosed(w) ? "انتهى • للاطلاع" : weekSaved(w) ? "محفوظ" + (G.season[w] ? " • معتمد" : "") : G.season[w] ? "نتيجته معتمدة" : "لم يبدأ"}</small></button>`).join("")}</div>
     ${HS.wk && HS.wk !== G.week ? `<div class="confirm">${weekSaved(HS.wk) ? `فتح الأسبوع ${AR(HS.wk)} المحفوظ كما هو.` : `بدء الأسبوع ${AR(HS.wk)} بخريطة جديدة.`} ويُحفظ الأسبوع ${AR(G.week)} كما هو، وتستطيع الرجوع إليه. <div class="row" style="margin-top:6px"><button class="ok" id="hWeekYes">نعم</button><button id="hWeekNo">إلغاء</button></div></div>` : ""}
     <div class="h-btns">${gameOn() ? `<button class="h-b gold" data-hgo="play">${ic("play")}متابعة الأسبوع ${AR(G.week)}</button>` : ""}<button class="h-b ${gameOn() ? "" : "gold"}" data-hgo="setup">${ic("flag")}ابدأ الليلة</button><a class="h-b" href="/oasis.html" target="_blank" rel="noopener">${ic("gear")}الإعدادات</a><a class="h-b" href="/oasis-rules.pdf" target="_blank" rel="noopener">${ic("scroll")}القواعد</a></div>${hostLogin()}</div>`;
   if (st === "setup") {
     const fams = S.families.map((fm, q) => `<div class="h-fam" style="--c:${fm.color}"><b>أسرة ${esc(fm.name)}</b><div class="seg">${attackersOf(q).map(m => `<button data-absent="${esc(m)}" aria-pressed="${isAbsent(m)}">${esc(m)}${isAbsent(m) ? " — غائب" : ""}</button>`).join("")}</div></div>`).join("");
     return `<div class="h-full h-setup">${hBack()}<h2>إعداد الليلة</h2>${hostLogin()}
-      <div class="h-row"><b>الأسبوع</b><div class="seg">${[1, 2, 3, 4].map(w => `<button data-hweek="${w}" aria-pressed="${G.week === w}">الأسبوع ${AR(w)}</button>`).join("")}</div></div>
+      <div class="h-row"><b>الأسبوع</b><div class="seg">${[1, 2, 3, 4].map(w => `<button data-hweek="${w}" aria-pressed="${G.week === w}" ${weekClosed(w) ? "disabled" : ""}>الأسبوع ${AR(w)}${weekClosed(w) ? " (انتهى)" : ""}</button>`).join("")}</div></div>
       ${HS.wk && HS.wk !== G.week ? `<div class="confirm">${weekSaved(HS.wk) ? `فتح الأسبوع ${AR(HS.wk)} المحفوظ كما هو.` : `بدء الأسبوع ${AR(HS.wk)} بخريطة جديدة.`} ويُحفظ الأسبوع ${AR(G.week)} كما هو. <div class="row" style="margin-top:6px"><button class="ok" id="hWeekYes">نعم</button><button id="hWeekNo">إلغاء</button></div></div>` : ""}
       <div class="h-row"><b>عدد الجولات</b><div class="seg">${[4, 5, 6, 7, 8].map(n => `<button data-hrounds="${n}" aria-pressed="${maxR() === n}">${AR(n)}</button>`).join("")}</div></div>
       <div class="h-row col"><b>الحضور <small>(اضغط اسم الغائب)</small></b>${fams}</div>
@@ -1965,6 +1993,7 @@ function setView() {
 function render() {
   if (SCREEN) { if (!document.body.classList.contains("screen")) { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"; } document.body.classList.add("screen"); document.getElementById("app").innerHTML = screenView(); return; }
   authUI();
+  closeWeek1();
   if (HOST) { document.body.classList.add("host"); document.getElementById("app").innerHTML = hostView(); return; }
   if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = famTabNow() === "atk" && sReady && PQ >= 0 ? famGameView() : planView(); return; }
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
@@ -2050,6 +2079,7 @@ app.addEventListener("click", e => {
     if (hb && hb.dataset.hqs !== undefined) { HS.qs = hb.dataset.hqs === "1"; HS.seen = ""; hgo("play"); return; }
     if (hb && hb.dataset.hweek) { const w = +hb.dataset.hweek; HS.wk = w === G.week ? 0 : w; saveHS(); render(); return; }
     if (hb && hb.id === "hWeekNo") { HS.wk = 0; saveHS(); render(); return; }
+    if (hb && hb.dataset.hwk && weekClosed(+hb.dataset.hwk)) { HS.vw = +hb.dataset.hwk; HS.wk = 0; hgo("view"); return; }
     if (hb && hb.dataset.hwk) { const w = +hb.dataset.hwk; HS.wk = w === G.week ? 0 : w; saveHS(); render(); return; }
     if (hb && hb.id === "hWeekYes") { switchWeek(HS.wk); return; }
     if (hb && hb.dataset.hrounds) { const n = +hb.dataset.hrounds; commit(() => { G.maxRounds = n; }); return; }
@@ -2184,7 +2214,7 @@ claude.use("db").then(d => {
   gameRef.onSnapshot(snap => {
     clearTimeout(timer);
     // الخادم هو المرجع: نطبّق حالته دائمًا، إلا أثناء حفظ تعديل من هذا الجهاز (يُدمج عند الحفظ)
-    if (snap.exists) { try { const raw = snap.data().data, g = JSON.parse(raw); if (!writing.g && !pending.g) { G = g; srvRaw.g = raw; srvBase.g = snap.base; local("oasis-game", G); if (!drag) render(); } } catch (e) {} }
+    gLoaded = true; if (snap.exists) { try { const raw = snap.data().data, g = JSON.parse(raw); if (!writing.g && !pending.g) { G = g; srvRaw.g = raw; srvBase.g = snap.base; local("oasis-game", G); if (!drag) render(); } } catch (e) {} }
     else if (firstG) { gMissing = true; push("g"); }
     firstG = false; setSync("متزامن بين الأجهزة");
   }, () => setSync("انقطع الاتصال، يعمل محليًا"));
