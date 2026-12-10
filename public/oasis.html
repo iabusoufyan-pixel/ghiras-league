@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="5dc1edb815e3";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="e5aa20c9db34";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -425,6 +425,12 @@ details.card.more > summary { margin: 0; color: var(--ink) }
 body.host .h-mini2 { background: #fff; border: 1px solid #dfe3ea; border-radius: 10px; padding: 6px 14px; color: #15203b; font-weight: 700 }
 body.host .h-del { background: #fff4f2 !important; border-color: #f0c9c2 !important; color: #8a1c12 !important }
 .h-add { display: inline-flex; gap: 6px } .h-add input { border: 1px solid #dfe3ea; border-radius: 10px; padding: 6px 10px; min-width: 140px; font: inherit }
+.bank-add { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 } .bank-add input { flex: 1; min-width: 160px; border: 1px solid var(--line, #dfe3ea); border-radius: 10px; padding: 8px 10px; font: inherit } .bank-add select { border-radius: 10px; padding: 8px; font: inherit }
+.bank-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 } .bank-letters button { min-width: 52px; display: grid; justify-items: center; padding: 6px 8px; font-size: 20px; font-weight: 700 } .bank-letters small { font-size: 11px; opacity: .7 }
+.bank-letters button[aria-pressed="true"] { background: #15203b; color: #fff; border-color: #15203b }
+.bank-list { display: grid; gap: 6px; max-height: 60vh; overflow: auto } .bank-list .crow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #dfe3ea; border-radius: 10px; background: #fff; text-align: start } .bank-list .crow div { display: grid } .bank-list .crow small { color: #1f7a4a } .bank-list .crow.off { opacity: .5 }
+body.host .bank { width: 100%; color: #15203b; text-align: start } body.host .h-man { display: grid; gap: 10px; width: min(1100px, 94vw); background: #fff; border-radius: 14px; padding: 12px; color: #15203b }
+body.host .h-ph.bad { color: #fff !important } body.host .bank .hint, body.host .bank p { color: #5b6478 !important; font-size: 16px }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
@@ -1173,7 +1179,16 @@ const maxHp = n => !n ? 1 : (n.center || n.kind === "capital") ? 3 : n.kind === 
 const hpOf = id => { const v = (G.hp || {})[id]; return v == null ? maxHp(byId(id)) : v; };
 const LBANK = (() => { const o = {}; LETTER_BANK.split("\n").forEach((l, i) => { const p = l.split("|").map(x => x.trim()); if (p.length < 3 || !p[0]) return; (o[p[0]] = o[p[0]] || []).push({ id: p[0] + "|" + p[1], k: p[0], q: p[1], a: p[2] }); }); return o; })();
 const lexOff = id => (S.lex || []).includes(id);
-const letQs = k => (LBANK[k] || []).filter(x => !lexOff(x.id));
+const lbAdded = () => (S.lbAdd || []).map(l => { const p = l.split("|").map(x => x.trim()); return { id: p[0] + "|" + p[1], k: p[0], q: p[1], a: p[2] || "", add: 1 }; }).filter(x => x.k && x.q);
+const lbAll = k => [...(LBANK[k] || []), ...lbAdded().filter(x => x.k === k)];
+const letQs = k => lbAll(k).filter(x => !lexOff(x.id));
+function bankHTML() {
+  const open = HS.bk || "";
+  return `<div class="bank"><p class="hint">لكل حرف أسئلته. «استبعاد» يخفي السؤال من اللعب، و«إرجاع» يعيده. وتستطيع إضافة سؤال جديد لأي حرف.</p>
+    <div class="bank-add"><select id="bkL" aria-label="الحرف">${LETTERS.map(k => `<option ${k === open ? "selected" : ""}>${k}</option>`).join("")}</select><input id="bkQ" placeholder="السؤال" aria-label="السؤال"><input id="bkA" placeholder="الجواب" aria-label="الجواب"><button class="ok" id="bkAdd">إضافة</button></div>
+    <div class="bank-letters">${LETTERS.map(k => `<button data-bk="${k}" aria-pressed="${open === k}">${k}<small>${AR(letQs(k).length)}</small></button>`).join("")}</div>
+    ${open ? `<div class="bank-list">${lbAll(open).map(x => `<div class="crow${lexOff(x.id) ? " off" : ""}"><div><b>${esc(x.q)}</b><small>${esc(x.a)}${x.add ? " • مضاف" : ""}</small></div>${x.add ? `<button class="bad" data-bkdel="${esc(x.id)}">حذف</button>` : `<button data-bkx="${esc(x.id)}">${lexOff(x.id) ? "إرجاع" : "استبعاد"}</button>`}</div>`).join("")}</div>` : `<p class="hint">اختر حرفًا لترى أسئلته.</p>`}</div>`;
+}
 const usedOf = () => { G.lused = G.lused || {}; return (G.lused[G.week] = G.lused[G.week] || []); };
 // سؤال الحرف الآن: يبدأ بما لم يُسأل الليلة، ثم يدور على البقية
 function letQ(b) {
@@ -1275,7 +1290,7 @@ function arenaPanel() {
   let act;
   if (b.counter && !b.counter.target) {
     const opts = nodes().filter(n => n.kind === "city" && own(G, n.id) === b.att);
-    act = `<div class="phase def">${ic("bolt")} هجوم مرتد! يختار ممثلا ${esc(def.name)} مدينة من مدن ${esc(atk.name)}:</div><div class="row">${opts.map(n => `<button data-ctr="${n.id}">${esc(n.name)} <small>(${AR(hpOf(n.id))})</small></button>`).join("")}</div>`;
+    act = `<div class="phase def">${ic("bolt")} هجوم مرتد! اضغط على الخريطة مدينة من مدن ${esc(atk.name)} يختارها ممثلا ${esc(def.name)}:</div><div class="row">${opts.map(n => `<button data-ctr="${n.id}">${esc(n.name)} <small>(${AR(hpOf(n.id))})</small></button>`).join("")}</div>`;
   } else if (b.counter) {
     const ct = b.counter.target;
     act = `<div class="phase def">${ic("bolt")} هجوم مرتد على ${esc(nameOf(ct))} <span class="hp">${pips(hpOf(ct), maxHp(byId(ct)))}</span></div>
@@ -1384,7 +1399,8 @@ function hostView2() {
   if (st === "menu") return `<div class="h-full h-menu h-main"><div class="h-emb sm">${ic("palm")}</div><h1>لعبة الواحات</h1><p>الأسبوع ${AR(G.week)}${gameOn() ? ` • الجولة ${AR(Math.min(G.round, maxR()))}${ofR()}` : ""}</p>
     <div class="h-weeks" role="group" aria-label="الأسبوع">${[1, 2, 3, 4].map(w => `<button data-hwk="${w}" aria-pressed="${G.week === w}" class="${weekClosed(w) ? "done" : ""}"><b>الأسبوع ${AR(w)}</b><small>${G.week === w ? "المفتوح الآن" : weekClosed(w) ? "انتهى • للاطلاع" : weekSaved(w) ? "محفوظ" + (G.season[w] ? " • معتمد" : "") : G.season[w] ? "نتيجته معتمدة" : "لم يبدأ"}</small></button>`).join("")}</div>
     ${HS.wk && HS.wk !== G.week ? `<div class="confirm">${weekSaved(HS.wk) ? `فتح الأسبوع ${AR(HS.wk)} المحفوظ كما هو.` : `بدء الأسبوع ${AR(HS.wk)} بخريطة جديدة.`} ويُحفظ الأسبوع ${AR(G.week)} كما هو، وتستطيع الرجوع إليه. <div class="row" style="margin-top:6px"><button class="ok" id="hWeekYes">نعم</button><button id="hWeekNo">إلغاء</button></div></div>` : ""}
-    <div class="h-btns">${gameOn() ? `<button class="h-b gold" data-hgo="play">${ic("play")}متابعة الأسبوع ${AR(G.week)}</button>` : ""}<button class="h-b ${gameOn() ? "" : "gold"}" data-hgo="setup">${ic("flag")}ابدأ الليلة</button><a class="h-b" href="/oasis.html" target="_blank" rel="noopener">${ic("gear")}الإعدادات</a><a class="h-b" href="/oasis-rules.pdf" target="_blank" rel="noopener">${ic("scroll")}القواعد</a></div>${hostLogin()}</div>`;
+    <div class="h-btns">${gameOn() ? `<button class="h-b gold" data-hgo="play">${ic("play")}متابعة الأسبوع ${AR(G.week)}</button>` : ""}<button class="h-b ${gameOn() ? "" : "gold"}" data-hgo="setup">${ic("flag")}ابدأ الليلة</button><button class="h-b" data-hgo="bank">${ic("quiz")}بنك الأسئلة</button><a class="h-b" href="/oasis.html" target="_blank" rel="noopener">${ic("gear")}الإعدادات</a><a class="h-b" href="/oasis-rules.pdf" target="_blank" rel="noopener">${ic("scroll")}القواعد</a></div>${hostLogin()}</div>`;
+  if (st === "bank") return `<div class="h-full h-setup">${hBack()}<h2>بنك الأسئلة</h2>${hostLogin()}<div class="h-row col">${bankHTML()}</div></div>`;
   if (st === "setup") {
     const ed = !!HS.edn;
     const fams = S.families.map((fm, q) => `<div class="h-fam" style="--c:${fm.color}"><b>أسرة ${esc(fm.name)}</b><div class="seg">${ed
@@ -1403,7 +1419,8 @@ function hostView2() {
     const s = seatsNow(), has = s.some(a => a.length);
     return `<div class="h-full h-round"><div class="h-rt"><small>الجولة</small><b>${ORD[G.round] || AR(G.round)}</b><span>${ofR()}</span></div>
       ${has ? `<div class="h-seats">${S.families.map((fm, q) => `<div class="h-seat" style="--c:${fm.color};animation-delay:${q * .35}s"><b>${esc(fm.name)}</b>${s[q].map(m => `<span>${esc(m)}</span>`).join("") || "<span>—</span>"}</div>`).join("")}</div>` : `<p class="h-sub">من يجلس في الساحة هذه الجولة؟</p>`}
-      <div class="h-btns row">${has ? `<button class="h-b" id="seatDraw">${ic("users")}قرعة جديدة</button><button class="h-b gold" id="hStart">${ic("play")}ابدأ الجولة</button>` : `<button class="h-b gold" id="seatDraw">${ic("users")}قرعة الساحة</button>`}</div>${hostLogin()}</div>`;
+      ${HS.man ? `<div class="h-man">${S.families.map((fm, q) => `<div class="h-fam" style="--c:${fm.color}"><b>${esc(fm.name)}</b><div class="seg">${attackersOf(q).filter(m => !isAbsent(m)).map(m => `<button data-seat="${q}|${esc(m)}" aria-pressed="${s[q].includes(m)}">${esc(m)} <small>(${AR(seatCount(m) - (s[q].includes(m) ? 1 : 0))})</small></button>`).join("")}</div></div>`).join("")}</div>` : ""}
+      <div class="h-btns row"><button class="h-b" id="seatDraw">${ic("users")}${has ? "قرعة جديدة" : "قرعة"}</button><button class="h-b" data-hman="1">${ic("users")}${HS.man ? "إخفاء الأسماء" : "اختيار الأسماء"}</button>${has ? `<button class="h-b gold" id="hStart">${ic("play")}ابدأ الجولة</button>` : ""}</div>${hostLogin()}</div>`;
   }
   if (st === "end") {
     const r = ranking(), saved = !!G.season[G.week];
@@ -1420,7 +1437,7 @@ function hostView2() {
     const atk = S.families[b.att], def = b.def < 0 ? null : S.families[b.def], q = letQ(b), ct = b.counter && b.counter.target, tid = ct || b.target;
     const who = x => seatNames(x).length ? seatNames(x).map(esc).join(" و") : esc(S.families[x].name);
     let act;
-    if (b.counter && !ct) act = `<div class="h-ph bad">${ic("bolt")} هجوم مرتد! تختار ${esc(def.name)} مدينة:</div><div class="h-ctr">${nodes().filter(n => n.kind === "city" && own(G, n.id) === b.att).map(n => `<button data-ctr="${n.id}">${esc(n.name)}</button>`).join("")}</div>`;
+    if (b.counter && !ct) act = `<div class="h-ph bad">${ic("bolt")} هجوم مرتد! اضغط على الخريطة مدينة تختارها ${esc(def.name)}:</div><div class="h-ctr">${nodes().filter(n => n.kind === "city" && own(G, n.id) === b.att).map(n => `<button data-ctr="${n.id}">${esc(n.name)}</button>`).join("")}</div>`;
     else if (b.counter) act = `<div class="h-ph bad">${ic("bolt")} هجوم مرتد على ${esc(nameOf(ct))}</div><div class="h-res"><button class="bad" data-ares="d">${esc(def.name)} أسرع</button><button class="ok" data-ares="a">${esc(atk.name)} أسرع</button></div>`;
     else if (!def) act = `<div class="h-res"><button class="ok" data-ares="a">${ic("check")}صحيحة</button><button class="bad" data-ares="d">خطأ</button></div>`;
     else act = `<div class="h-res"><button class="ok" data-ares="a">${esc(atk.name)} أسرع</button><button class="bad" data-ares="d">${esc(def.name)} أسرع</button></div>`;
@@ -1431,7 +1448,8 @@ function hostView2() {
       <div class="h-tools">${HS.qs ? `<button id="lAns">${G.showAns ? "إخفاء الإجابة" : "عرض الإجابة"}</button><button id="lNew">سؤال جديد</button>${q ? `<button id="lOff">استبعاد</button>` : ""}` : ""}<button data-ares="n">لم يُصب أحد</button><button id="cancel">إلغاء</button></div>`;
   }
   const r = ranking();
-  return `<div class="h-play"><div class="h-map">${mapSVG({ noNames: false })}</div><aside class="h-side">
+  const ctrHL = G.battle && G.battle.arena && G.battle.counter && !G.battle.counter.target ? { hl: new Set(nodes().filter(n => n.kind === "city" && own(G, n.id) === G.battle.att).map(n => n.id)) } : {};
+  return `<div class="h-play"><div class="h-map">${mapSVG({ noNames: false, ...ctrHL })}</div><aside class="h-side">
     <div class="h-top"><b>الجولة ${ORD[G.round] || AR(G.round)}</b><span>${ofR()}</span><button class="h-mini" data-hgo="end" aria-label="إنهاء الليلة" title="إنهاء الليلة">${ic("flag")}</button><button class="h-mini" data-hgo="menu" aria-label="القائمة">${ic("back")}</button><button class="h-mini" id="undo" ${undo.length ? "" : "disabled"} aria-label="تراجع">${ic("undo")}</button></div>
     ${side}
     <ol class="h-sc">${r.map(x => `<li style="--c:${S.families[x.f].color}"><b>${esc(S.families[x.f].name)}</b><span>${AR(x.s)}</span><small>${seatNames(x.f).map(esc).join(" و")}</small></li>`).join("")}</ol>${hostLogin()}</aside></div>`;
@@ -2085,6 +2103,7 @@ function setView() {
       ${confirmRebuild ? `<div class="confirm">تُبنى الخريطة من جديد بالشكل الحالي، وتبدأ الليلة من البداية، وتبقى نقاط الموسم. <div class="row" style="margin-top:6px"><button class="bad" id="yesRebuild">نعم، أعد البناء</button><button id="noRebuild">إلغاء</button></div></div>` : ""}</div>
     <div class="card"><h2>بنك الأسئلة</h2><p class="hint">سطر لكل سؤال، والجواب بعد العلامة | — والسطر الذي يبدأ بـ «تحدٍّ» يظهر تحديًا. الأسطر بين قوسين ملاحظات لا تظهر.</p>
       <div class="set-grid">${[1, 2, 3, 4].map(w => `<div><label for="bk${w}">الأسبوع ${AR(w)}</label><textarea id="bk${w}" data-b="${w}">${esc(S.bank[w])}</textarea><div class="row" style="margin-top:6px"><button data-qbank="${w}">ضع بنك القرآن (تبارك وعم)</button><button data-qgen="${w}">ضع البنك المنوّع (مجالات + قرآن)</button></div></div>`).join("")}</div></div>
+    ${arenaOn() ? `<div class="card" id="bankCard"><h2>بنك الأسئلة (الحروف)</h2>${bankHTML()}</div>` : ""}
     <div class="card"><h2>طريقة اللعب</h2>
       <div class="row"><button data-arena="1" aria-pressed="${arenaOn()}">${arenaOn() ? "✔ " : ""}الساحة والحروف</button><button data-arena="0" aria-pressed="${!arenaOn()}">${!arenaOn() ? "✔ " : ""}الطريقة السابقة (المهاجم والأسئلة)</button></div>
       <p class="hint">الساحة: يجلس اثنان من كل أسرة في كل جولة، وكل هجوم ٣ أسئلة بحرف عشوائي، والصمود: مدينة ٢، بئر ١، قلعة ٣.</p>
@@ -2111,7 +2130,7 @@ function render() {
   document.getElementById("meta").textContent = `الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}`;
   const app = document.getElementById("app");
   const rq = !G.battle && !G.pre && !editMode && reqOf(current());
-  const hlOpt = rq && rq.st === "sent" ? { hl: new Set([rq.target]), home: homeOf(current(), rq.att) } : !G.battle && G.pre && !editMode ? { hl: targetsFor(current(), G.pre), home: homeOf(current(), G.pre) } : G.battle && G.battle.home ? { home: G.battle.home } : {};
+  const cb0 = G.battle, hlOpt = cb0 && cb0.arena && cb0.counter && !cb0.counter.target ? { hl: new Set(nodes().filter(n => n.kind === "city" && own(G, n.id) === cb0.att).map(n => n.id)) } : rq && rq.st === "sent" ? { hl: new Set([rq.target]), home: homeOf(current(), rq.att) } : !G.battle && G.pre && !editMode ? { hl: targetsFor(current(), G.pre), home: homeOf(current(), G.pre) } : G.battle && G.battle.home ? { home: G.battle.home } : {};
   if (view === "ref") app.innerHTML = `${statusBar(null)}<div class="layout"><div class="mapbox">${mapSVG(hlOpt)}</div><div class="panel">${refPanel()}</div></div>`;
   else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>شاشة البروجكتر</h2><p class="hint">صفحة للعرض فقط: الخريطة كاملة الشاشة، والأسماء مخفية، ومعها الترتيب والنقاط (يمكن إخفاؤه). تتحدّث وحدها مع كل خطوة.</p><div class="row"><a class="btn" href="?screen" target="_blank" rel="noopener">${ic("screen")}افتح شاشة العرض</a><a class="btn" href="?host" target="_blank" rel="noopener">${ic("play")}وضع المقدّم (شاشة واحدة)</a></div></div><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
   else if (view === "q") app.innerHTML = qView();
@@ -2170,6 +2189,8 @@ const app = document.getElementById("app");
 function nodeClick(id) {
   if (view !== "ref" || (HOST && HS.st !== "play")) return;
   if (editMode) { picked = { id }; render(); return; }
+  const cb = G.battle;
+  if (cb && cb.arena && cb.counter && !cb.counter.target) { const n = byId(id); if (n && n.kind === "city" && own(G, id) === cb.att) commit(() => { G.battle.counter.target = id; addLog(`الهجوم المرتد على ${nameOf(id)}`); }); else { picked = { id, why: "اختر مدينة من مدن الأسرة المهاجمة" }; render(); } return; }
   if (G.battle) return; arenaOn() ? startArena(id) : startBattle(id);
 }
 app.addEventListener("pointerdown", e => {
@@ -2218,6 +2239,11 @@ app.addEventListener("click", e => {
   if (t.dataset.me !== undefined) { ME = t.dataset.me; try { localStorage.setItem("oasis-me-" + FAMKEY, ME); } catch (e) {} render(); return; }
   if (t.dataset.arena !== undefined) { S.arena = t.dataset.arena === "1"; push("s"); render(); return; }
   if (t.dataset.lexon !== undefined) { S.lex = (S.lex || []).filter((x, i) => i !== +t.dataset.lexon); push("s"); render(); return; }
+  if (t.dataset.bk) { HS.bk = HS.bk === t.dataset.bk ? "" : t.dataset.bk; saveHS(); render(); return; }
+  if (t.dataset.bkx) { const id = t.dataset.bkx; S.lex = lexOff(id) ? S.lex.filter(x => x !== id) : [...(S.lex || []), id]; push("s"); render(); return; }
+  if (t.dataset.bkdel) { const id = t.dataset.bkdel; S.lbAdd = (S.lbAdd || []).filter(l => { const p = l.split("|").map(x => x.trim()); return p[0] + "|" + p[1] !== id; }); push("s"); render(); return; }
+  if (t.id === "bkAdd") { const k = document.getElementById("bkL").value, q = document.getElementById("bkQ").value.replace(/\|/g, " ").trim(), a = document.getElementById("bkA").value.replace(/\|/g, " ").trim(); if (!q || !a) return; S.lbAdd = [...(S.lbAdd || []), `${k} | ${q} | ${a}`]; HS.bk = k; saveHS(); push("s"); render(); return; }
+  if (t.dataset.hman !== undefined) { HS.man = !HS.man; saveHS(); render(); return; }
   if (t.dataset.seat !== undefined) { const [q, m] = t.dataset.seat.split("|"); commit(() => toggleSeat(+q, m)); return; }
   if (t.id === "seatDraw") { commit(() => drawSeats()); return; }
   if (t.dataset.ares) return arenaResult(t.dataset.ares);
