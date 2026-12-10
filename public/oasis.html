@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="24a920a0b9d3";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="b519985b76ba";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -291,7 +291,7 @@ button .ic, a .ic { margin-inline-end: 5px }
 .scr-seats span { background: #fffaf0; border: 3px solid var(--c); border-radius: 999px; padding: .4vh 1.2vw; font-size: 2.2vh; font-weight: 700 } .scr-seats b { color: var(--c) }
 /* وضع المقدّم */
 body.host { overflow: auto; padding: 0; background: #2a1d10 } body.host .top { display: none } body.host main { padding: 0; max-width: none; margin: 0 }
-.h-full { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 4vh 4vw; color: #fbf1d8; text-align: center;
+.h-full { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2.2vh; padding: 4vh 4vw; color: #fbf1d8; text-align: center;
   background: radial-gradient(ellipse at 50% 35%, #7a4a1c 0%, #3b2611 55%, #1f150a 100%) }
 .h-full h1 { margin: 0; font-family: var(--f-display); font-size: max(77px, 11vh); color: #f3c75b; text-shadow: 0 .6vh 0 #6b3d12, 0 1.4vh 3vh rgba(0,0,0,.5); letter-spacing: 0 }
 .h-full h2 { margin: 0; font-family: var(--f-display); font-size: max(42px, 6vh); color: #f3c75b }
@@ -359,7 +359,7 @@ body.host { overflow: auto; padding: 0; background: #2a1d10 } body.host .top { d
 @font-face { font-family: "PlexAr"; src: url(/fonts/plex-700.woff) format("woff"); font-weight: 700 800 900; font-display: swap }
 body.host { --nv: #15203b; --nv2: #22305a; --gd: #c9a55a; --bg: #eef1f5; --tx: #15203b; --mu: #6b7487; --gr: #1f7a4a; background: var(--bg); font-family: "PlexAr", "Cairo", Tahoma, sans-serif }
 body.host button, body.host input { font-family: inherit }
-.h-full { color: var(--tx); background: linear-gradient(180deg, var(--nv) 0, var(--nv2) 40vh, var(--bg) 40vh) }
+.h-full { color: var(--tx); background: linear-gradient(180deg, var(--nv) 0, var(--nv2) 47vh, var(--bg) 47vh) }
 .h-full h1, .h-full h2, .h-rt b { font-family: inherit; font-weight: 700; text-shadow: none; letter-spacing: 0 }
 .h-full h1 { color: #fff; font-size: max(56px, 8vh) } .h-full h2 { color: #fff } .h-full p { color: #c9d2e3 }
 .h-emb .ic { color: var(--gd) }
@@ -393,6 +393,7 @@ body.host button, body.host input { font-family: inherit }
 .h-side button:not(.h-mini):not(.ok):not(.bad):not(.h-b) { background: #f5f7fa; border: 1px solid #dde3ec; color: var(--tx); border-radius: 12px }
 .h-sc li { background: #fff; border: 1px solid #e3e8ef; border-inline-start: 5px solid var(--c); border-radius: 14px; padding: 1vh .9vw } .h-sc b { color: var(--tx) } .h-sc span { color: var(--gr) } .h-sc small { color: var(--mu); opacity: 1 }
 .h-side .h-b.gold { margin-top: 8px }
+.h-wres { list-style: none; padding: 0; margin: 1vh 0; width: min(520px, 92vw); display: grid; gap: 1vh } .h-wres li { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 14px; padding: 1.4vh 18px; border-inline-start: 6px solid var(--c); box-shadow: 0 6px 18px rgba(21,32,59,.08); color: #15203b } .h-wres b { flex: 1; text-align: start } .h-wres span { font-weight: 700; color: #1f7a4a; font-size: max(22px, 3vh) } .h-wres small { color: #6b7280 }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
@@ -1275,11 +1276,15 @@ const saveHS = () => { try { localStorage.setItem("oasis-host", JSON.stringify(H
 const hgo = st => { HS.st = st; saveHS(); render(); };
 // كل أسبوع يُحفظ كما هو (الخريطة والنتيجة والسجل)، والرجوع إليه يعيده كما كان
 const weekSaved = w => !!(G.archive && G.archive[w]);
-const weekClosed = w => (G.closed || []).includes(w) && weekSaved(w);
+const weekClosed = w => (G.closed || []).includes(w);
 // الأسبوع الأول انتهى: يُحفظ بنتيجته للاطلاع فقط، ويبدأ الأسبوع الثاني جديدًا (مرة واحدة، من جهاز اللجنة بعد تحميل الحالة من الخادم)
 const W1_RESULT = [6, 4, 8, 10]; // النخيل ٣، السدر ٤، الطلح ٢، الغضا ١
 function closeWeek1() {
-  if (FAMKEY || SCREEN || !window.OASIS || !OASIS.token() || !gLoaded || !G || G.week !== 1 || G.w1closed || (G.archive || {})[1]) return;
+  if (FAMKEY || SCREEN || !window.OASIS || !OASIS.token() || !gLoaded || !G || G.w1closed || (G.archive || {})[1]) return;
+  if (G.week > 1) { // انتقلوا إلى الأسبوع الثاني قبل الإغلاق: نغلق الأسبوع الأول بنتيجته فقط، ولا نمس الأسبوع المفتوح
+    G.season = { ...(G.season || {}) }; if (!G.season[1]) G.season[1] = W1_RESULT;
+    G.closed = [...new Set([...(G.closed || []), 1])]; G.w1closed = 1; push("g"); return;
+  }
   const cur = JSON.parse(JSON.stringify(G)); delete cur.archive; cur.battle = null;
   const season = { ...(G.season || {}) }; if (!season[1]) season[1] = W1_RESULT;
   const A = { 1: cur }, mr = G.maxRounds;
@@ -1319,6 +1324,13 @@ function hostView() {
         <p class="h-hint">الخريطة كما انتهت، ولا يمكن تعديلها.</p>
         <ol class="h-sc">${sc.map(x => `<li style="--c:${S.families[x.f].color}"><b>${AR(x.rank + 1)}. ${esc(S.families[x.f].name)}</b><span>${AR(x.s)}</span><small>${AR(x.c)} موقع${sp ? ` • ${AR(sp[x.f])} نقاط للموسم` : ""}</small></li>`).join("")}</ol>
         <button class="h-b gold" data-hgo="menu">${ic("back")}العودة للقائمة</button></aside></div>`;
+    }
+    const sp = (G.season || {})[w];
+    if (sp) { // أسبوع انتهى بلا خريطة محفوظة: الترتيب ونقاط الموسم فقط
+      const sc = [0, 1, 2, 3].map(f => ({ f, p: sp[f] })).sort((a, b) => b.p - a.p);
+      return `<div class="h-full h-menu"><h2>الأسبوع ${AR(w)}</h2><p>انتهى • للاطلاع</p>
+        <ol class="h-sc h-wres">${sc.map((x, i) => `<li style="--c:${S.families[x.f].color}"><b>${AR(i + 1)}. ${esc(S.families[x.f].name)}</b><span>${AR(x.p)}</span><small>نقاط للموسم</small></li>`).join("")}</ol>
+        <button class="h-b gold" data-hgo="menu">${ic("back")}العودة للقائمة</button></div>`;
     }
     HS.st = "menu";
   }
