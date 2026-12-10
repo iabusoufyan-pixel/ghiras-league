@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="bc8644c79a08";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="5700f105703c";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -691,6 +691,7 @@ const nodes = () => S.map.nodes, byId = id => S.map.nodes.find(n => n.id === id)
 function adj() { const A = {}; nodes().forEach(n => A[n.id] = new Set()); S.map.edges.forEach(([a, b]) => { if (A[a] && A[b]) { A[a].add(b); A[b].add(a); } }); return A; }
 const edgeKind = (a, b) => { const x = byId(a), y = byId(b); return x && y && x.fam >= 0 && y.fam >= 0 && x.fam !== y.fam ? "front" : "road"; };
 function freshGame(week = 1, season = { 1: null, 2: null, 3: null, 4: null }) {
+  if (week > 1 && !season[1]) season = { ...season, 1: [6, 4, 8, 10] }; // نتيجة الأسبوع الأول المسجّلة: الغضا ١، الطلح ٢، النخيل ٣، السدر ٤
   const owners = {}; nodes().forEach(n => owners[n.id] = n.fam);
   const g = { week, round: 1, turn: 0, owners, protected: [], battle: null, log: [], season, qi: { 1: 0, 2: 0, 3: 0, 4: 0 }, ci: { 1: 0, 2: 0, 3: 0, 4: 0 }, qmode: "q", showAns: false, rev: 0, done: { 0: [], 1: [], 2: [], 3: [] }, pre: "", turnAt: 0 };
   g.order = orderFor(g); return g;
