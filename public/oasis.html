@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="b519985b76ba";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="f193bbf94714";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -394,6 +394,20 @@ body.host button, body.host input { font-family: inherit }
 .h-sc li { background: #fff; border: 1px solid #e3e8ef; border-inline-start: 5px solid var(--c); border-radius: 14px; padding: 1vh .9vw } .h-sc b { color: var(--tx) } .h-sc span { color: var(--gr) } .h-sc small { color: var(--mu); opacity: 1 }
 .h-side .h-b.gold { margin-top: 8px }
 .h-wres { list-style: none; padding: 0; margin: 1vh 0; width: min(520px, 92vw); display: grid; gap: 1vh } .h-wres li { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 14px; padding: 1.4vh 18px; border-inline-start: 6px solid var(--c); box-shadow: 0 6px 18px rgba(21,32,59,.08); color: #15203b } .h-wres b { flex: 1; text-align: start } .h-wres span { font-weight: 700; color: #1f7a4a; font-size: max(22px, 3vh) } .h-wres small { color: #6b7280 }
+/* صفحة الحكم: الطراز الكحلي */
+body.ref { --sand: #eef1f5; --sand-2: #f6f1e4; --paper: #fff; --ink: #15203b; --muted: #5b6478; --brown: #1b2a4e; --gold: #c9a55a; --line: #dfe3ea; --tint: #f1f4f9; --tint-ok: #e5f2ea; --ok: #1f7a4a;
+  --f-display: "PlexAr", Tahoma, sans-serif; --f-head: "PlexAr", sans-serif; --f-body: "PlexAr", Tahoma, sans-serif; background: var(--sand); background-image: none }
+body.ref .top { background: linear-gradient(180deg, #15203b, #22305a); color: #fff; border-bottom: 3px solid var(--gold); border-radius: 0 0 16px 16px; padding: 12px 16px; margin: 0 0 12px }
+body.ref .top h1 { color: #fff } body.ref .top .meta { color: #c9d2e3 }
+body.ref .top .back, body.ref .top #auth button, body.ref .top #auth input, body.ref .top .sync { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); color: #fff }
+body.ref .top a.btn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25) }
+body.ref .tabs { background: #fff; border-radius: 14px; padding: 6px; box-shadow: 0 6px 18px rgba(21,32,59,.07) }
+body.ref .tabs button { border-color: transparent; background: transparent }
+body.ref .card { border: 0; outline: 0; border-top: 3px solid var(--gold); box-shadow: 0 8px 22px rgba(21,32,59,.08); border-radius: 14px }
+body.ref .card h2 { font-weight: 700 } body.ref .card h2::after { border-top-color: #e6e9ef }
+body.ref button { border-radius: 10px } body.ref .mapbox { border-color: var(--line); box-shadow: 0 8px 22px rgba(21,32,59,.08) }
+body.ref input:not([type=color]), body.ref textarea, body.ref select { background: #f7f9fc; border-color: var(--line) } body.ref .confirm { background: #fff8e6 }
+.fam-end { max-width: 520px; margin: 40px auto; text-align: center }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
@@ -2023,7 +2037,6 @@ function setView() {
       <button id="newNight">ليلة جديدة (الخريطة من البداية)</button></div>
       ${confirmReset ? `<div class="confirm">تبدأ الخريطة من جديد للأسبوع المختار، وتبقى نقاط الموسم المعتمدة. <div class="row" style="margin-top:6px"><button class="bad" id="yesReset">نعم، ابدأ</button><button id="noReset">إلغاء</button></div></div>` : ""}
       <p class="hint">في الأسبوع ٤ تُحتل القلعة بإجابتين فقط. ولتغيير شكل الخريطة أو إضافة مدن وواحات افتح تبويب «الخريطة».</p></div>
-    ${window.OASIS ? famCard() : ""}
     <div class="set-grid">${fam}</div>
     <div class="card"><h2>مدن الأعضاء</h2><p class="hint">بعد تعديل الأعضاء أو أسماء القلاع، أعد بناء الخريطة لتصير لكل عضو مدينة باسمه في ديار أسرته.</p>
       <button id="rebuild">إعادة بناء الخريطة بأسماء الأعضاء</button>
@@ -2047,8 +2060,9 @@ function render() {
   if (SCREEN) { if (!document.body.classList.contains("screen")) { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"; } document.body.classList.add("screen"); document.getElementById("app").innerHTML = screenView(); return; }
   authUI();
   closeWeek1();
+  if (!SCREEN && !HOST) document.body.classList.add("ref");
   if (HOST) { document.body.classList.add("host"); document.getElementById("app").innerHTML = hostView(); return; }
-  if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = famTabNow() === "atk" && sReady && PQ >= 0 ? famGameView() : planView(); return; }
+  if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = `<div class="card fam-end"><h2>انتهى استخدام رابط الأسرة</h2><p>تابعوا اللعب على الشاشة، والحكم يدير الهجوم والساحة.</p></div>`; return; }
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
   document.getElementById("meta").textContent = `الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}`;
   const app = document.getElementById("app");
@@ -2242,7 +2256,7 @@ app.addEventListener("change", e => { const pd = e.target.dataset && e.target.da
 render();
 
 /* ───── المزامنة بين الأجهزة ───── */
-if (FAMKEY) { planStart(); setInterval(famPoll, 2000); }
+
 if (window.OASIS) { window.OASIS.onReqs = () => { if (!drag) render(); }; window.OASIS.onStatus = ok => setSync(ok ? "عاد الاتصال — متزامن" : "انقطع الاتصال — يعاد المحاولة تلقائيًا"); }
 if (SCREEN) {
   document.addEventListener("click", e => { const t = e.target.closest("[data-scr]"); if (!t) return; const k = t.dataset.scr;
