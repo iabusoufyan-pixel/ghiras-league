@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="a3773c511380";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="64b371297edc";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -289,6 +289,66 @@ button .ic, a .ic { margin-inline-end: 5px }
 .scr-seats { position: absolute; top: 1.5%; inset-inline: 2%; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; pointer-events: none }
 .scr-board li:has(.seat) { grid-template-areas: "rk nm pt" "rk st pt" "rk ct pt" } .scr-board .ct.seat { grid-area: st; font-weight: 800; color: #2c2416 }
 .scr-seats span { background: #fffaf0; border: 3px solid var(--c); border-radius: 999px; padding: .4vh 1.2vw; font-size: 2.2vh; font-weight: 700 } .scr-seats b { color: var(--c) }
+/* وضع المقدّم */
+body.host { overflow: hidden; padding: 0; background: #2a1d10 } body.host .top { display: none } body.host main { padding: 0; max-width: none; margin: 0 }
+.h-full { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 4vh 4vw; color: #fbf1d8; text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #7a4a1c 0%, #3b2611 55%, #1f150a 100%) }
+.h-full h1 { margin: 0; font-family: var(--f-display); font-size: 11vh; color: #f3c75b; text-shadow: 0 .6vh 0 #6b3d12, 0 1.4vh 3vh rgba(0,0,0,.5); letter-spacing: 0 }
+.h-full h2 { margin: 0; font-family: var(--f-display); font-size: 6vh; color: #f3c75b }
+.h-full p { margin: 0; font-size: 3vh; color: #ead9b0 }
+.h-emb .ic { width: 18vh; height: 18vh; color: #f3c75b } .h-emb.sm .ic { width: 10vh; height: 10vh }
+.h-splash { cursor: pointer } .h-splash img { height: 9vh; opacity: .9 } .h-splash small { font-size: 2.2vh; opacity: .7; animation: hblink 1.6s infinite }
+@keyframes hblink { 50% { opacity: .25 } }
+.h-btns { display: flex; flex-direction: column; gap: 1.6vh; width: min(560px, 90vw) } .h-btns.row { flex-direction: row; justify-content: center; flex-wrap: wrap; width: auto }
+.h-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6vh; padding: 2vh 3vw; border-radius: 18px; border: 3px solid #f3c75b; background: rgba(255,250,235,.08); color: #fbf1d8; font-size: 3.2vh; font-weight: 800; text-decoration: none; cursor: pointer; min-height: 48px }
+.h-b .ic { width: 3.4vh; height: 3.4vh } .h-b small { font-size: 1.9vh; font-weight: 500; opacity: .85 }
+.h-b.gold { background: #f3c75b; color: #3b2611; border-color: #f3c75b } .h-b:hover { filter: brightness(1.08) }
+.h-back { position: absolute; top: 2.5vh; inset-inline-start: 2vw; background: transparent; border: 2px solid rgba(243,199,91,.6); color: #f3c75b; border-radius: 999px; padding: .8vh 1.4vw; font-size: 2vh; font-weight: 700; display: flex; gap: 6px; align-items: center; cursor: pointer }
+.h-setup { justify-content: flex-start; overflow-y: auto; max-height: 100vh; text-align: start }
+.h-setup h2 { margin-top: 3vh } .h-row { display: flex; gap: 2vw; align-items: center; flex-wrap: wrap; width: min(1100px, 94vw); background: rgba(255,250,235,.06); border-radius: 16px; padding: 1.6vh 2vw }
+.h-row.col { flex-direction: column; align-items: stretch } .h-row > b { font-size: 2.6vh; color: #f3c75b }
+.h-full .seg button, .h-side button:not(.h-mini):not(.ok):not(.bad), .h-full .confirm button:not(.bad) { color: #2c2416 }
+.h-full .confirm { color: #2c2416; background: #fffaf0; border-radius: 14px; padding: 1.4vh 1.4vw; font-size: 2.2vh }
+.h-row .seg button, .h-fam .seg button { font-size: 2vh; min-height: 44px } .h-row .seg button[aria-pressed="true"] { background: #f3c75b; color: #3b2611; border-color: #f3c75b }
+.h-fam { border-inline-start: 6px solid var(--c); padding-inline-start: 12px; margin: .6vh 0 } .h-fam b { color: #fbf1d8; font-size: 2.3vh } .h-fam .seg { flex-wrap: wrap; margin-top: 6px }
+.h-fam .seg button[aria-pressed="true"] { background: #8a2b1f; color: #fff; border-color: #8a2b1f; text-decoration: line-through }
+.h-next { width: min(1100px, 94vw); display: flex; justify-content: flex-end } .h-next .h-b { flex-direction: row }
+.h-login { background: #fffaf0; color: #2c2416; border-radius: 16px; padding: 1.4vh 1.6vw; display: flex; flex-direction: column; gap: .8vh; align-items: center; font-size: 2vh }
+.h-login input { padding: 8px 10px; border: 1px solid #b88a2e; border-radius: 10px; font-size: 18px; width: 12em } .h-login small { color: #8a2b1f }
+.h-round .h-rt { display: flex; flex-direction: column; align-items: center; animation: hzoom .7s cubic-bezier(.2,1.4,.4,1) both }
+.h-rt small { font-size: 5vh; color: #ead9b0 } .h-rt b { font-family: var(--f-display); font-size: 18vh; line-height: 1; color: #f3c75b; text-shadow: 0 .8vh 0 #6b3d12 } .h-rt span { font-size: 3vh; color: #ead9b0 }
+@keyframes hzoom { from { transform: scale(.3); opacity: 0 } to { transform: none; opacity: 1 } }
+.h-sub { font-size: 3.4vh !important }
+.h-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6vw; width: min(1400px, 96vw) }
+.h-seat { background: #fffaf0; color: #2c2416; border-top: 1.2vh solid var(--c); border-radius: 18px; padding: 2vh 1vw; display: flex; flex-direction: column; gap: 1vh; animation: hup .6s both }
+.h-seat b { color: var(--c); font-size: 3.4vh } .h-seat span { font-size: 3vh; font-weight: 800 }
+@keyframes hup { from { transform: translateY(6vh); opacity: 0 } to { transform: none; opacity: 1 } }
+.h-pod { display: flex; gap: 1.6vw; align-items: flex-end; justify-content: center; width: min(1300px, 96vw) }
+.h-p { flex: 1; background: #fffaf0; color: #2c2416; border-radius: 18px 18px 8px 8px; border-top: 1.4vh solid var(--c); padding: 2vh 1vw; display: flex; flex-direction: column; gap: .8vh; align-items: center; animation: hup .6s both }
+.h-p.r0 { min-height: 40vh; order: 2; box-shadow: 0 0 0 .6vh #f3c75b, 0 1vh 4vh rgba(243,199,91,.5) } .h-p.r1 { min-height: 32vh; order: 1 } .h-p.r2 { min-height: 26vh; order: 3 } .h-p.r3 { min-height: 22vh; order: 4 }
+.h-p .rk { font-size: 7vh; font-weight: 900; color: var(--c); line-height: 1 } .h-p b { font-size: 4vh } .h-p span { font-size: 2.4vh } .h-p small { font-size: 2vh; color: #6b4a26 }
+.h-ok { font-size: 2.6vh; color: #b7e4a0; font-weight: 800; display: flex; gap: 8px; align-items: center }
+.h-play { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 520px); height: 100vh; background: #f1e4c4 }
+.h-map { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1vh }
+.h-map svg { width: 100%; height: 100%; max-height: 98vh }
+.h-side { background: #2f2012; color: #fbf1d8; display: flex; flex-direction: column; gap: 1.4vh; padding: 1.6vh 1.2vw; overflow-y: auto }
+.h-top { display: flex; align-items: center; gap: 8px } .h-top b { font-size: 2.8vh; color: #f3c75b } .h-top span { flex: 1; opacity: .8 }
+.h-mini { background: transparent; border: 1.5px solid rgba(243,199,91,.6); color: #f3c75b; border-radius: 10px; min-width: 44px; min-height: 44px; display: grid; place-items: center } .h-mini:disabled { opacity: .35 }
+.h-turn { background: var(--c); border-radius: 16px; padding: 1.6vh 1vw; display: flex; flex-direction: column; gap: .4vh; color: #fff } .h-turn b { font-size: 4vh } .h-turn small, .h-turn span { font-size: 2vh; opacity: .92 }
+.h-hint { font-size: 2vh; opacity: .85; margin: 0 }
+.h-side .banner { color: #2c2416 }
+.h-side button:not(.h-mini) { min-height: 48px; font-size: 2vh; font-weight: 800 }
+.h-vs { font-size: 2.6vh; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline } .h-vs small { width: 100%; font-size: 1.9vh; opacity: .85 }
+.h-let { display: flex; align-items: center; gap: 1vw } .h-let .L { width: 15vh; height: 15vh; flex: none; display: grid; place-items: center; border-radius: 20px; background: #6b2fa0; color: #ffd84a; font-size: 11vh; font-weight: 900; line-height: 1; box-shadow: 0 .6vh 0 #43206a }
+.h-let > div:last-child { display: flex; flex-direction: column; gap: 1vh; font-size: 2.6vh }
+.h-q { font-size: 3vh; font-weight: 800; margin: 0; line-height: 1.5 } .h-a { margin: 0; font-size: 2.6vh; color: #b7e4a0; font-weight: 800 }
+.h-res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .h-res button { min-height: 9vh !important; font-size: 2.6vh !important; border-radius: 14px }
+.h-ph { font-size: 2.4vh; font-weight: 800; color: #ffb4a6 }
+.h-ctr { display: flex; flex-wrap: wrap; gap: 6px }
+.h-tools { display: flex; flex-wrap: wrap; gap: 6px } .h-tools button { flex: 1 1 40% }
+.h-sc { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.h-sc li { display: grid; grid-template-columns: 1fr auto; border-inline-start: 6px solid var(--c); background: rgba(255,250,235,.08); border-radius: 10px; padding: .8vh .8vw } .h-sc b { font-size: 2.4vh } .h-sc span { font-size: 3vh; font-weight: 900; color: #f3c75b; grid-row: span 2; align-self: center } .h-sc small { font-size: 1.7vh; opacity: .8 }
+@media (max-aspect-ratio: 1/1) { .h-play { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height: auto; overflow: auto } body.host { overflow: auto } .h-seats { grid-template-columns: repeat(2, 1fr) } .h-pod { flex-wrap: wrap } }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
@@ -1164,6 +1224,77 @@ function scrArena() {
   return `${seats}<div class="scr-letter${tn && tn.y > H / 2 ? " up" : ""}"><div class="L">${esc(b.letter)}</div><div class="I"><b>${esc(S.families[b.att].name)} ← ${esc(nameOf(b.target))}</b><span>${b.counter ? `${ic("bolt")} هجوم مرتد${ct ? " على " + esc(nameOf(ct)) : ""} • ` : ""}السؤال ${AR(Math.min(b.qn + 1, 3))} من ٣</span><span class="hp big">${pips(hpOf(ct || b.target), maxHp(byId(ct || b.target)))}</span></div></div>`;
 }
 
+/* ───── وضع المقدّم: اللعبة كلها على شاشة واحدة خطوة بعد خطوة ───── */
+const HOST = new URLSearchParams(location.search).has("host");
+let HS = (() => { try { return { st: "splash", qs: false, seen: "", ...JSON.parse(localStorage.getItem("oasis-host") || "{}") }; } catch (e) { return { st: "splash", qs: false, seen: "" }; } })();
+const saveHS = () => { try { localStorage.setItem("oasis-host", JSON.stringify(HS)); } catch (e) {} };
+const hgo = st => { HS.st = st; saveHS(); render(); };
+const ORD = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة", "الثانية عشرة"];
+const maxR = () => G.maxRounds || 6;
+const roundKey = () => `${G.week}-${G.round}`;
+const canEdit = () => !window.OASIS || !!OASIS.token();
+function hostLogin() {
+  if (canEdit()) return "";
+  return `<div class="h-login"><b>${ic("lock")} دخول اللجنة</b><span>حتى تُحفظ خطوات اللعب للجميع</span><div class="row"><input id="hpin" type="password" placeholder="رمز اللجنة" aria-label="رمز اللجنة"><button class="ok" id="hlogin">دخول</button></div><small id="hmsg"></small></div>`;
+}
+const hBack = () => `<button class="h-back" data-hgo="menu">${ic("back")}القائمة</button>`;
+function hostView() {
+  // الجولة انتهت؟ إعلان الجولة التالية أو نهاية الليلة
+  if (HS.st === "play" && !G.battle && G.round > maxR()) HS.st = "end";
+  if (HS.st === "play" && HS.seen !== roundKey()) HS.st = "round";
+  const st = HS.st;
+  if (st === "splash") return `<div class="h-full h-splash" data-hgo="menu" role="button" tabindex="0" aria-label="ابدأ"><div class="h-emb">${ic("palm")}</div><h1>لعبة الواحات</h1><p>دوري غِراس</p><img src="/logo.png" alt="غِراس" onerror="this.remove()"><small>اضغط في أي مكان</small></div>`;
+  if (st === "menu") return `<div class="h-full h-menu"><div class="h-emb sm">${ic("palm")}</div><h1>لعبة الواحات</h1><p>الأسبوع ${AR(G.week)}${gameOn() ? ` • الجولة ${AR(Math.min(G.round, maxR()))} من ${AR(maxR())}` : ""}</p>
+    <div class="h-btns">${gameOn() ? `<button class="h-b gold" data-hgo="play">${ic("play")}متابعة الليلة</button>` : ""}<button class="h-b ${gameOn() ? "" : "gold"}" data-hgo="setup">${ic("flag")}ابدأ الليلة</button><a class="h-b" href="/oasis.html" target="_blank" rel="noopener">${ic("gear")}الإعدادات</a><a class="h-b" href="/oasis-rules.pdf" target="_blank" rel="noopener">${ic("scroll")}القواعد</a></div>${hostLogin()}</div>`;
+  if (st === "setup") {
+    const fams = S.families.map((fm, q) => `<div class="h-fam" style="--c:${fm.color}"><b>أسرة ${esc(fm.name)}</b><div class="seg">${attackersOf(q).map(m => `<button data-absent="${esc(m)}" aria-pressed="${isAbsent(m)}">${esc(m)}${isAbsent(m) ? " — غائب" : ""}</button>`).join("")}</div></div>`).join("");
+    return `<div class="h-full h-setup">${hBack()}<h2>إعداد الليلة</h2>${hostLogin()}
+      <div class="h-row"><b>الأسبوع</b><div class="seg">${[1, 2, 3, 4].map(w => `<button data-hweek="${w}" aria-pressed="${G.week === w}">الأسبوع ${AR(w)}</button>`).join("")}</div></div>
+      ${HS.wk && HS.wk !== G.week ? `<div class="confirm">بدء الأسبوع ${AR(HS.wk)} يعيد الخريطة من البداية، وتبقى نقاط الموسم. <div class="row" style="margin-top:6px"><button class="bad" id="hWeekYes">نعم، ابدأ الأسبوع ${AR(HS.wk)}</button><button id="hWeekNo">إلغاء</button></div></div>` : ""}
+      <div class="h-row"><b>عدد الجولات</b><div class="seg">${[4, 5, 6, 7, 8].map(n => `<button data-hrounds="${n}" aria-pressed="${maxR() === n}">${AR(n)}</button>`).join("")}</div></div>
+      <div class="h-row col"><b>الحضور <small>(اضغط اسم الغائب)</small></b>${fams}</div>
+      <div class="h-next"><button class="h-b gold" data-hgo="qmode">التالي ${ic("back")}</button></div></div>`;
+  }
+  if (st === "qmode") return `<div class="h-full h-menu">${hBack()}<h2>أين تظهر الأسئلة؟</h2>
+    <div class="h-btns"><button class="h-b gold" data-hqs="0">${ic("users")}على جوال الحكم<small>يفتح الحكم صفحة «مشرف الأسئلة» على جواله، والشاشة تعرض الحرف فقط</small></button><button class="h-b" data-hqs="1">${ic("screen")}على الشاشة بجانب الخريطة<small>يظهر السؤال للجميع، والجواب حين تضغط «عرض الإجابة»</small></button></div></div>`;
+  if (st === "round") {
+    const s = seatsNow(), has = s.some(a => a.length);
+    return `<div class="h-full h-round"><div class="h-rt"><small>الجولة</small><b>${ORD[G.round] || AR(G.round)}</b><span>من ${AR(maxR())}</span></div>
+      ${has ? `<div class="h-seats">${S.families.map((fm, q) => `<div class="h-seat" style="--c:${fm.color};animation-delay:${q * .35}s"><b>${esc(fm.name)}</b>${s[q].map(m => `<span>${esc(m)}</span>`).join("") || "<span>—</span>"}</div>`).join("")}</div>` : `<p class="h-sub">من يجلس في الساحة هذه الجولة؟</p>`}
+      <div class="h-btns row">${has ? `<button class="h-b" id="seatDraw">${ic("users")}قرعة جديدة</button><button class="h-b gold" id="hStart">${ic("play")}ابدأ الجولة</button>` : `<button class="h-b gold" id="seatDraw">${ic("users")}قرعة الساحة</button>`}</div>${hostLogin()}</div>`;
+  }
+  if (st === "end") {
+    const r = ranking(), saved = !!G.season[G.week];
+    return `<div class="h-full h-end">${hBack()}<h2>نهاية الليلة</h2><div class="h-pod">${r.map(x => `<div class="h-p r${x.rank}" style="--c:${S.families[x.f].color}"><span class="rk">${AR(x.rank + 1)}</span><b>${esc(S.families[x.f].name)}</b><span>${AR(x.s)} نقطة • ${AR(countOf(G, x.f))} موقع</span><small>${AR(POINTS[G.week][x.rank])} نقاط للموسم</small></div>`).join("")}</div>
+      <div class="h-btns row">${saved ? `<span class="h-ok">${ic("check")} اعتُمدت النتيجة في جدول الموسم</span>` : `<button class="h-b gold" id="save">${ic("check")}اعتماد نتيجة الأسبوع ${AR(G.week)}</button>`}<button class="h-b" id="hMore">جولة إضافية</button></div>${hostLogin()}</div>`;
+  }
+  // اللعب: الخريطة وبجانبها الحرف والسؤال والنقاط
+  const f = current(), fam = S.families[f], b = G.battle;
+  let side;
+  if (!b) side = `<div class="h-turn" style="--c:${fam.color}"><small>الدور الآن</small><b>أسرة ${esc(fam.name)}</b><span>${seatNames(f).map(esc).join(" و") || ""}</span></div>
+      <p class="h-hint">تتشاور الأسرة، ثم اضغط الهدف على الخريطة.</p>${picked && picked.why ? `<div class="banner">${esc(nameOf(picked.id))}: ${esc(picked.why)}</div>` : ""}
+      <div class="row"><button id="skip">تجاوز الدور</button></div>`;
+  else {
+    const atk = S.families[b.att], def = b.def < 0 ? null : S.families[b.def], q = letQ(b), ct = b.counter && b.counter.target, tid = ct || b.target;
+    const who = x => seatNames(x).length ? seatNames(x).map(esc).join(" و") : esc(S.families[x].name);
+    let act;
+    if (b.counter && !ct) act = `<div class="h-ph bad">${ic("bolt")} هجوم مرتد! تختار ${esc(def.name)} مدينة:</div><div class="h-ctr">${nodes().filter(n => n.kind === "city" && own(G, n.id) === b.att).map(n => `<button data-ctr="${n.id}">${esc(n.name)}</button>`).join("")}</div>`;
+    else if (b.counter) act = `<div class="h-ph bad">${ic("bolt")} هجوم مرتد على ${esc(nameOf(ct))}</div><div class="h-res"><button class="bad" data-ares="d">${esc(def.name)} أسرع</button><button class="ok" data-ares="a">${esc(atk.name)} أسرع</button></div>`;
+    else if (!def) act = `<div class="h-res"><button class="ok" data-ares="a">${ic("check")}صحيحة</button><button class="bad" data-ares="d">خطأ</button></div>`;
+    else act = `<div class="h-res"><button class="ok" data-ares="a">${esc(atk.name)} أسرع</button><button class="bad" data-ares="d">${esc(def.name)} أسرع</button></div>`;
+    side = `<div class="h-vs"><b style="color:${atk.color}">${esc(atk.name)}</b> ← <b>${esc(nameOf(b.target))}</b>${def ? `<small>${who(b.att)} ضد ${who(b.def)}</small>` : `<small>موقع خالٍ</small>`}</div>
+      <div class="h-let"><div class="L">${esc(b.letter)}</div><div><b>السؤال ${AR(Math.min(b.qn + 1, 3))} من ٣</b><span class="hp big">${pips(hpOf(tid), maxHp(byId(tid)))}</span></div></div>
+      ${HS.qs && q ? `<p class="h-q">${esc(q.q)}</p>${G.showAns ? `<p class="h-a">${esc(q.a)}</p>` : ""}` : ""}
+      ${act}
+      <div class="h-tools">${HS.qs ? `<button id="lAns">${G.showAns ? "إخفاء الإجابة" : "عرض الإجابة"}</button><button id="lNew">سؤال جديد</button>${q ? `<button id="lOff">استبعاد</button>` : ""}` : ""}<button data-ares="n">لم يُصب أحد</button><button id="cancel">إلغاء</button></div>`;
+  }
+  const r = ranking();
+  return `<div class="h-play"><div class="h-map">${mapSVG({ noNames: false })}</div><aside class="h-side">
+    <div class="h-top"><b>الجولة ${ORD[G.round] || AR(G.round)}</b><span>من ${AR(maxR())}</span><button class="h-mini" data-hgo="menu" aria-label="القائمة">${ic("back")}</button><button class="h-mini" id="undo" ${undo.length ? "" : "disabled"} aria-label="تراجع">${ic("undo")}</button></div>
+    ${side}
+    <ol class="h-sc">${r.map(x => `<li style="--c:${S.families[x.f].color}"><b>${esc(S.families[x.f].name)}</b><span>${AR(x.s)}</span><small>${seatNames(x.f).map(esc).join(" و")}</small></li>`).join("")}</ol>${hostLogin()}</aside></div>`;
+}
+
 /* ───── رسم الخريطة ───── */
 /* ───── الخريطة المرسومة: رسمة لكل موقع، لون المالك في القاعدة والقبة والراية ───── */
 const MUD = "#f1dcb0", MUD2 = "#e6c98f", INK = "#6b4a26", LEAF = "#5f7f3a";
@@ -1818,6 +1949,7 @@ function setView() {
 function render() {
   if (SCREEN) { if (!document.body.classList.contains("screen")) { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"; } document.body.classList.add("screen"); document.getElementById("app").innerHTML = screenView(); return; }
   authUI();
+  if (HOST) { document.body.classList.add("host"); document.getElementById("app").innerHTML = hostView(); return; }
   if (FAMKEY) { document.querySelector(".tabs").style.display = "none"; document.getElementById("sync").style.display = "none"; document.getElementById("meta").textContent = "رابط الأسرة"; document.getElementById("app").innerHTML = famTabNow() === "atk" && sReady && PQ >= 0 ? famGameView() : planView(); return; }
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
   document.getElementById("meta").textContent = `الأسبوع ${AR(G.week)} • الجولة ${AR(G.round)}`;
@@ -1825,7 +1957,7 @@ function render() {
   const rq = !G.battle && !G.pre && !editMode && reqOf(current());
   const hlOpt = rq && rq.st === "sent" ? { hl: new Set([rq.target]), home: homeOf(current(), rq.att) } : !G.battle && G.pre && !editMode ? { hl: targetsFor(current(), G.pre), home: homeOf(current(), G.pre) } : G.battle && G.battle.home ? { home: G.battle.home } : {};
   if (view === "ref") app.innerHTML = `${statusBar(null)}<div class="layout"><div class="mapbox">${mapSVG(hlOpt)}</div><div class="panel">${refPanel()}</div></div>`;
-  else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>شاشة البروجكتر</h2><p class="hint">صفحة للعرض فقط: الخريطة كاملة الشاشة، والأسماء مخفية، ومعها الترتيب والنقاط (يمكن إخفاؤه). تتحدّث وحدها مع كل خطوة.</p><div class="row"><a class="btn" href="?screen" target="_blank" rel="noopener">${ic("screen")}افتح شاشة العرض</a></div></div><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
+  else if (view === "show") app.innerHTML = `<div class="layout show"><div class="mapbox">${mapSVG()}</div><div class="panel"><div class="card"><h2>شاشة البروجكتر</h2><p class="hint">صفحة للعرض فقط: الخريطة كاملة الشاشة، والأسماء مخفية، ومعها الترتيب والنقاط (يمكن إخفاؤه). تتحدّث وحدها مع كل خطوة.</p><div class="row"><a class="btn" href="?screen" target="_blank" rel="noopener">${ic("screen")}افتح شاشة العرض</a><a class="btn" href="?host" target="_blank" rel="noopener">${ic("play")}وضع المقدّم (شاشة واحدة)</a></div></div><div class="card"><h2>النتيجة</h2>${scoreTable()}</div><div class="card"><h2>الموسم</h2>${seasonTable()}</div></div></div>`;
   else if (view === "q") app.innerHTML = qView();
   else if (view === "map") app.innerHTML = mapView();
   else app.innerHTML = setView();
@@ -1880,7 +2012,7 @@ document.getElementById("auth").addEventListener("keydown", e => { if (e.key ===
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.dataset.view; picked = null; if (view === "set" && window.OASIS && OASIS.token() && (!famInfo || famInfo.error || famInfo.login)) famLoad(); selNode = null; linkFrom = null; render(); });
 const app = document.getElementById("app");
 function nodeClick(id) {
-  if (view !== "ref") return;
+  if (view !== "ref" || (HOST && HS.st !== "play")) return;
   if (editMode) { picked = { id }; render(); return; }
   if (G.battle) return; arenaOn() ? startArena(id) : startBattle(id);
 }
@@ -1896,6 +2028,18 @@ app.addEventListener("pointermove", e => {
 });
 window.addEventListener("pointerup", () => { if (!drag) return; const moved = drag.moved, before = drag.before; drag = null; if (moved) { snap(before); mapChanged(false); } render(); });
 app.addEventListener("click", e => {
+  if (HOST) {
+    const hg = e.target.closest("[data-hgo]"); if (hg) { hgo(hg.dataset.hgo); return; }
+    const hb = e.target.closest("button");
+    if (hb && hb.dataset.hqs !== undefined) { HS.qs = hb.dataset.hqs === "1"; HS.seen = ""; hgo("play"); return; }
+    if (hb && hb.dataset.hweek) { const w = +hb.dataset.hweek; HS.wk = w === G.week ? 0 : w; saveHS(); render(); return; }
+    if (hb && hb.id === "hWeekNo") { HS.wk = 0; saveHS(); render(); return; }
+    if (hb && hb.id === "hWeekYes") { pushUndo(JSON.stringify(G), "بدء أسبوع جديد"); const mr = G.maxRounds; G = freshGame(HS.wk, G.season); if (mr) G.maxRounds = mr; HS.wk = 0; HS.seen = ""; saveHS(); push("g"); render(); return; }
+    if (hb && hb.dataset.hrounds) { const n = +hb.dataset.hrounds; commit(() => { G.maxRounds = n; }); return; }
+    if (hb && hb.id === "hStart") { HS.seen = roundKey(); hgo("play"); return; }
+    if (hb && hb.id === "hMore") { commit(() => { G.maxRounds = G.round; }); HS.seen = ""; hgo("play"); return; }
+    if (hb && hb.id === "hlogin") { (async () => { const r = await OASIS.login(document.getElementById("hpin").value); if (r.ok) render(); else { const m = document.getElementById("hmsg"); if (m) m.textContent = "الرمز غير صحيح"; } })(); return; }
+  }
   if (view === "map" && e.target.closest("#edsvg")) {
     const n = e.target.closest(".node"), id = n && n.dataset.id;
     if (tool === "city" || tool === "oasis") { if (!n) { const [x, y] = svgPoint(e); addNode(tool, x, y); } else { selNode = id; render(); } return; }
