@@ -872,7 +872,7 @@ function hero(){
   const done=S.matches.length,total=S.fixtures.length,ld=lastDay();
   const sc=scorers(),top=sc[0],goals=S.matches.reduce((s,m)=>s+m.ga+m.gb,0),lead=table()[0];
   const prog=DAYS().map(d=>`<div><div class="pday">${S.fixtures.filter(f=>f.day===d).sort((x,y)=>x.slot-y.slot).map(f=>`<span class="${matchAt(d,f.slot)?'on':''}"></span>`).join('')}</div><div class="plabel">${ar(d)}</div></div>`).join('');
-  return `<header class="hero" style="--ndays:${nDays()}"><div class="hero-top"><span class="lj-title"><small>لوحة اللجنة</small><b>مسيرة الدوري</b></span><a class="hpill" href="/oasis.html" style="text-decoration:none">🌴 لعبة الواحات</a>
+  return `<header class="hero" style="--ndays:${nDays()}"><div class="hero-top"><span class="lj-title"><small>لوحة اللجنة</small><b>مسيرة الدوري</b></span><a class="hpill" href="/oasis.html?host" style="text-decoration:none">🌴 لعبة الواحات</a>
   <span class="hpill">${ld?dayLabel(ld):'قبل الانطلاق'}</span></div>
   <div class="hero-meta num">${ar(done)} من ${ar(total)} ${noun(total,'match')}</div>
   <div class="progress" aria-label="تقدم الدوري">${prog}</div>
@@ -880,7 +880,7 @@ function hero(){
   </header>`;
 }
 const TABS=[['table','الترتيب'],['matches','المباريات'],['scorers','الهدافون'],['squads','التشكيلات'],['challenges','التحديات'],['polls','التصويت'],['news','الأخبار'],['reports','التقارير'],['money','الخزينة والسوق'],['posts','المنشورات']];
-function tabs(){return `<nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join('')}<a class="tab tab-oasis" href="/oasis.html">🌴 لعبة الواحات</a></nav>`}
+function tabs(){return `<nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button class="tab" role="tab" data-act="tab" data-k="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join('')}<a class="tab tab-oasis" href="/oasis.html?host">🌴 لعبة الواحات</a></nav>`}
 function status(){
   if(!isLajna())return !LOADED?`<div class="status">جارٍ تحميل آخر النتائج…</div>`:'';
   if(!LOADED)return `<div class="status">جارٍ تحميل آخر البيانات…</div>`;
@@ -1477,7 +1477,7 @@ function scrapView(){
   // challenges
   body+=ch('challenges','التحديات','نفّذ التحدي واكسب لفريقك',`<div class="sc-players">${(S.challenges||[]).map(c=>`<div class="sc-pl"><span class="nm">${esc(c.title)}</span><b class="num rw">${money(c.reward)}</b></div>`).join('')}</div>`,true,'challenges');
   /* index */
-  const idx=`<section class="sc-index sheet" id="sc-index">${tag(1)}<div class="paper kraft"><h2>الفهرس</h2><div class="sc-idx">${chs.map(([id,t],i)=>`<a href="#sc-${id}" data-act="scjump" data-k="${id}"><span class="num">${ar(String(i+1).padStart(2,'0'))}</span>${t.replace(/<[^>]+>/g,'')}${saved.includes(id)?' <i>محفوظ</i>':''}</a>`).join('')}<a href="/oasis.html"><span class="num">🌴</span>لعبة الواحات</a><a href="/oasis-rules.pdf" target="_blank" rel="noopener"><span class="num">📄</span>قواعد لعبة الواحات</a></div></div></section>`;
+  const idx=`<section class="sc-index sheet" id="sc-index">${tag(1)}<div class="paper kraft"><h2>الفهرس</h2><div class="sc-idx">${chs.map(([id,t],i)=>`<a href="#sc-${id}" data-act="scjump" data-k="${id}"><span class="num">${ar(String(i+1).padStart(2,'0'))}</span>${t.replace(/<[^>]+>/g,'')}${saved.includes(id)?' <i>محفوظ</i>':''}</a>`).join('')}<a href="/oasis.html?host"><span class="num">🌴</span>لعبة الواحات</a><a href="/oasis-rules.pdf" target="_blank" rel="noopener"><span class="num">📄</span>قواعد لعبة الواحات</a></div></div></section>`;
   /* hidden poster stage for sharing images */
   const keep=ui.pday;ui.pday=Math.max(1,ld);
   let stage=withPid('standings',pTable);
@@ -1500,7 +1500,7 @@ function fanView(){
   if(!ui.sdayPicked||!ui.sday||ui.sday>Math.max(1,ld))ui.sday=Math.max(1,ld);
   const keep=ui.pday;
   const head=`<header class="fan-top"><span class="brand"><img src="${LOGO}" alt="شعار غراس" width="52" height="50"><span><h1>دوري غراس</h1><small>تنظيم فريق غراس التطوعي</small></span></span><span class="hpill">${ld?dayLabel(ld):'قبل الانطلاق'}</span></header>
-  <div class="oasis-links"><a href="/oasis.html">🌴 لعبة الواحات</a><a href="/oasis-rules.pdf" target="_blank" rel="noopener">📄 قواعد الواحات</a></div>
+  <div class="oasis-links"><a href="/oasis.html?host">🌴 لعبة الواحات</a><a href="/oasis-rules.pdf" target="_blank" rel="noopener">📄 قواعد الواحات</a></div>
   ${ld?`<div class="fan-facts"><div><small>المتصدر</small><b>${esc(T(lead.id).name)}</b><span class="num">${count(lead.pts,'point')}</span></div><div><small>الهداف</small><b>${esc(sc[0]?sc[0].name:'—')}</b><span class="num">${count(sc[0]?sc[0].g:0,'goal')}</span></div><div><small>الجولة القادمة</small><b>${nd?dayLabel(nd).replace('الجولة ',''):'—'}</b><span>${nd&&S.dayDates[nd]?esc(S.dayDates[nd]):'من '+(nDays()===1?'جولة واحدة':nDays()===2?'جولتين':ar(nDays())+' '+(nDays()<=10?'جولات':'جولة'))}</span></div></div>`:''}
   <nav class="fan-nav" aria-label="أقسام الصفحة">${SECTIONS.filter(([k])=>k!=='next'||nd).filter(([k])=>k!=='results'||ld).filter(([k])=>k!=='report'||paperRounds().length).filter(([k])=>k!=='poll'||fanPolls().length).map(([k,l])=>`<a href="#sec-${k}" data-act="jump" data-k="${k}">${l}</a>`).join('')}</nav>`;
   let html='';

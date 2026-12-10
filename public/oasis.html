@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/logo.png">
-<script>window.OASIS_BUILD="f193bbf94714";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
+<script>window.OASIS_BUILD="3f160b844e52";(function(){async function chk(){if(document.hidden)return;try{const r=await fetch("/oasis-version.json",{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==window.OASIS_BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload();}}catch(e){}}setInterval(chk,30000);document.addEventListener("visibilitychange",chk);})();</script>
 <meta property="og:title" content="لعبة الواحات — فريق غراس">
 <meta property="og:image" content="https://ghiras-league.vercel.app/og.jpg">
 <script>
@@ -408,6 +408,8 @@ body.ref .card h2 { font-weight: 700 } body.ref .card h2::after { border-top-col
 body.ref button { border-radius: 10px } body.ref .mapbox { border-color: var(--line); box-shadow: 0 8px 22px rgba(21,32,59,.08) }
 body.ref input:not([type=color]), body.ref textarea, body.ref select { background: #f7f9fc; border-color: var(--line) } body.ref .confirm { background: #fff8e6 }
 .fam-end { max-width: 520px; margin: 40px auto; text-align: center }
+body.host .h-b.gold, body.host .h-side .h-b.gold { color: #fff !important } body.host .h-b.gold .ic { color: var(--gd) }
+body.ref .top .hostlink { background: var(--gold); color: #15203b; border-color: var(--gold) }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-palm" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"><path d="M11.1 22.5l.5-11.8h.8l.5 11.8z"/><path d="M12 10.8C10 7.2 6.4 6.1 2.8 7.6c3.5-.1 6.3 1 9.2 3.2zM12 10.8c2-3.6 5.6-4.7 9.2-3.2-3.5-.1-6.3 1-9.2 3.2zM12 10.8C11 7 8.8 4.3 5.2 3.6c2.9 1.7 5 4 6.8 7.2zM12 10.8c1-3.8 3.2-6.5 6.8-7.2-2.9 1.7-5 4-6.8 7.2zM12 10.8c-.6-3.2 0-6.4 1.6-8.6-1.9 2.2-2.4 5.4-1.6 8.6z"/></g></symbol>
@@ -439,7 +441,7 @@ body.ref input:not([type=color]), body.ref textarea, body.ref select { backgroun
 
 <div class="top">
   <div class="brand"><span class="emb"><svg class="ic" aria-hidden="true"><use href="#i-palm"/></svg></span><div><h1>لعبة الواحات</h1><span class="meta" id="meta"></span></div></div>
-  <div class="toplinks"><a class="back" href="/"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>الفعاليات</a><a class="back" href="/oasis-rules.pdf" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-scroll"/></svg>قواعد اللعبة</a></div>
+  <div class="toplinks"><a class="back" href="/"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>الفعاليات</a><a class="back" href="/oasis-rules.pdf" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-scroll"/></svg>قواعد اللعبة</a><a class="back hostlink" href="/oasis.html?host"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>وضع المقدّم</a></div>
   <nav class="tabs" role="tablist" aria-label="الأوضاع">
     <button role="tab" data-view="ref" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>الحَكَم</button>
     <button role="tab" data-view="q" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-quiz"/></svg>مشرف الأسئلة</button>
@@ -1294,7 +1296,14 @@ const weekClosed = w => (G.closed || []).includes(w);
 // الأسبوع الأول انتهى: يُحفظ بنتيجته للاطلاع فقط، ويبدأ الأسبوع الثاني جديدًا (مرة واحدة، من جهاز اللجنة بعد تحميل الحالة من الخادم)
 const W1_RESULT = [6, 4, 8, 10]; // النخيل ٣، السدر ٤، الطلح ٢، الغضا ١
 function closeWeek1() {
-  if (FAMKEY || SCREEN || !window.OASIS || !OASIS.token() || !gLoaded || !G || G.w1closed || (G.archive || {})[1]) return;
+  if (FAMKEY || SCREEN || !window.OASIS || !OASIS.token() || !gLoaded || !G || (G.archive || {})[1]) return;
+  if (G.w1closed && !(G.week === 2 && JSON.stringify((G.season || {})[2]) === "[9,6,12,15]")) return;
+  if (G.week === 2 && JSON.stringify((G.season || {})[2]) === "[9,6,12,15]") { // لُعب الأسبوع الأول باسم الأسبوع الثاني: نحفظه أسبوعًا أول ونبدأ الثاني جديدًا
+    const cur = JSON.parse(JSON.stringify(G)); delete cur.archive; cur.battle = null; cur.week = 1;
+    const season = { ...(G.season || {}) }; season[1] = W1_RESULT; season[2] = null; cur.season = season;
+    const mr = G.maxRounds; G = freshGame(2, season); G.archive = { 1: cur }; G.closed = [1]; G.w1closed = 1; if (mr) G.maxRounds = mr;
+    HS.seen = ""; saveHS(); push("g"); return;
+  }
   if (G.week > 1) { // انتقلوا إلى الأسبوع الثاني قبل الإغلاق: نغلق الأسبوع الأول بنتيجته فقط، ولا نمس الأسبوع المفتوح
     G.season = { ...(G.season || {}) }; if (!G.season[1]) G.season[1] = W1_RESULT;
     G.closed = [...new Set([...(G.closed || []), 1])]; G.w1closed = 1; push("g"); return;
