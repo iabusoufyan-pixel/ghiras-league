@@ -8,9 +8,11 @@
 // POST /api/wahat {a:"tick", r}                                → تقديم المرحلة إن انتهى وقتها
 // POST /api/wahat {a:"team", r, pid, t}                         → تغيير فريق اللاعب (t=-1 متفرج)
 // POST /api/wahat {a:"shuffle"|"reset"|"cfg", r, hk, ...}       (للمضيف في الانتظار)
+// POST /api/wahat {a:"skip", r, hk}                             → تخطي السؤال الحالي وتسجيله للمراجعة
+// GET  /api/wahat?solo=N                                        → أسئلة التحدي الفردي
 import crypto from "node:crypto";
 import { R, hobj } from "./_wahat/redis.js";
-import { buildMap, legal, scores, nextQuestion, resolve, NAMES, COLORS } from "./_wahat/game.js";
+import { buildMap, legal, scores, nextQuestion, resolve, soloSet, NAMES, COLORS, PALETTE } from "./_wahat/game.js";
 
 const TTL = 12 * 3600;
 const P = "wahat:r:";
@@ -19,7 +21,7 @@ const K = {
   pk: (r, q) => `${P}${r}:pk:${q}`, an: (r, q) => `${P}${r}:an:${q}`,
 };
 const qk = (st) => (st.qBase || 0) + st.qi;
-const REVEAL_MS = 3500, RES_MS = 9000, GRACE = 600;
+const REVEAL_MS = 3500, RES_MS = 9000, GRACE = 600, CD_MS = 3000;
 const CODE_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const okCode = (r) => typeof r === "string" && /^[A-Z0-9]{4}$/.test(r);
 const okPid = (p) => typeof p === "string" && /^[a-z0-9]{12}$/.test(p);
@@ -68,8 +70,9 @@ async function advance(st, now, force) {
       for (const [t, id] of Object.entries(raw)) if (legal(st, Number(t), id)) st.picks[t] = id;
       st.phase = "reveal"; st.pEnd = now + REVEAL_MS;
     } else if (st.phase === "reveal") {
+      // عدّ تنازلي ٣، ٢، ١ قبل ظهور السؤال للجميع في اللحظة نفسها
       nextQuestion(st);
-      st.phase = "q"; st.qStart = now; st.pEnd = now + st.cfg.tQ * 1000;
+      st.phase = "q"; st.qStart = now + CD_MS; st.pEnd = st.qStart + st.cfg.tQ * 1000;
     } else if (st.phase === "q") {
       const pl2 = await players(r);
       const an = hobj(await R(["HGETALL", K.an(r, qk(st))]));
@@ -84,7 +87,15 @@ async function advance(st, now, force) {
       st.log = (st.log || []).concat({ qi: st.qi, l: st.cur.l, a: st.cur.o[st.cur.a], f: st.last.fastest, res: st.last.res }).slice(-80);
       st.phase = "res"; st.pEnd = now + RES_MS;
     } else if (st.phase === "res") {
-      if (st.qi + 1 >= st.cfg.nq) { st.phase = "end"; st.pEnd = 0; }
+      if (st.qi + 1 >= st.cfg.nq) {
+        st.phase = "end"; st.pEnd = 0;
+        // الجولة لصاحب أعلى نقاط، والتعادل في القمة لا يعطي أحدًا جولة
+        const sc = scores(st), top = Math.max(...sc), w = sc.filter((x) => x === top).length === 1 ? sc.indexOf(top) : -1;
+        st.wins = st.wins || st.cfg.teams.map(() => 0);
+        st.roundWinner = w;
+        if (w >= 0) st.wins[w] += 1;
+        st.matchOver = st.wins.some((x) => x >= (st.cfg.bo || 1));
+      }
       else { st.qi += 1; st.picks = {}; st.last = null; st.cur = null; st.phase = "pick"; st.pEnd = now + st.cfg.tPick * 1000; }
     }
     await save(st);
@@ -99,6 +110,7 @@ async function view(st, pid, now) {
     code: r, cfg: st.cfg, phase: st.phase, qi: st.qi, pEnd: st.pEnd, now, nodes: st.nodes, scores: scores(st),
     roster: st.cfg.teams.map((_, t) => Object.values(pl).filter((p) => p.t === t).map((p) => p.n)),
     me: me ? { n: me.n, t: me.t } : null,
+    round: st.round || 1, wins: st.wins || st.cfg.teams.map(() => 0), roundWinner: st.roundWinner ?? -1, matchOver: !!st.matchOver,
     spec: Object.values(pl).filter((p) => p.t < 0).map((p) => p.n),
     log: (st.log || []).slice(-40),
   };
@@ -108,7 +120,11 @@ async function view(st, pid, now) {
     if (myT >= 0) v.myPick = pk[myT] || null;
   }
   if (["reveal", "q", "res"].includes(st.phase)) v.picks = st.picks || {};
-  if (st.phase === "q") {
+  // الوضع الغامض: صمود مواقع الخصوم مخفي حتى نهاية اللعبة
+  if (st.cfg.mys && st.phase !== "end") v.nodes = st.nodes.map((n) => (n.o === myT && myT >= 0 ? n : { ...n, hp: null }));
+  if (st.phase === "q") v.qStart = st.qStart;
+  if (st.phase === "q" && now < st.qStart) { v.cd = true; v.answered = st.cfg.teams.map(() => 0); }
+  else if (st.phase === "q") {
     const an = hobj(await R(["HGETALL", K.an(r, qk(st))]));
     v.cur = { l: st.cur.l, q: st.cur.q, o: st.cur.o };
     v.answered = st.cfg.teams.map((_, t) => Object.keys(an).filter((p) => pl[p] && pl[p].t === t).length);
@@ -132,6 +148,9 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const now = Date.now();
   try {
+    if (req.method === "GET" && req.query.solo) {
+      return res.json({ qs: soloSet(Math.max(5, Math.min(40, Number(req.query.solo) || 30))) });
+    }
     if (req.method === "GET") {
       const r = String(req.query.r || "").toUpperCase();
       if (!okCode(r)) return res.status(400).json({ error: "code" });
@@ -146,13 +165,14 @@ export default async function handler(req, res) {
     const b = await readBody(req);
     if (b.a === "create") {
       const n = Math.max(2, Math.min(6, Array.isArray(b.teams) ? b.teams.length : 4));
-      const teams = Array.from({ length: n }, (_, i) => ({ n: clean(b.teams && b.teams[i], 20) || NAMES[i], c: COLORS[i] }));
+      const cols = Array.isArray(b.colors) ? b.colors : [];
+      const teams = Array.from({ length: n }, (_, i) => ({ n: clean(b.teams && b.teams[i], 20) || NAMES[i], c: PALETTE.includes(cols[i]) ? cols[i] : COLORS[i] }));
       const pick = (x, arr, d) => (arr.includes(Number(x)) ? Number(x) : d);
-      const cfg = { teams, nq: pick(b.nq, [5, 10, 15, 20, 30], 20), tPick: pick(b.tPick, [8, 10, 15, 20], 10), tQ: pick(b.tQ, [10, 15, 20, 30], 15) };
+      const cfg = { teams, title: clean(b.title, 40), bo: pick(b.bo, [1, 2, 3], 1), mys: !!b.mys, nq: pick(b.nq, [5, 10, 15, 20, 30], 20), tPick: pick(b.tPick, [8, 10, 15, 20], 10), tQ: pick(b.tQ, [10, 15, 20, 30], 15) };
       let code = "";
       for (let k = 0; k < 8; k++) { code = rnd(4, CODE_CH); if (!(await R(["EXISTS", K.s(code)]))) break; }
       const hk = rnd(24, "abcdefghijklmnopqrstuvwxyz0123456789");
-      const st = { code, hk, created: now, cfg, phase: "lobby", qi: 0, pEnd: 0, nodes: buildMap(n), used: [], picks: {}, cur: null, last: null };
+      const st = { code, hk, created: now, cfg, round: 1, wins: teams.map(() => 0), phase: "lobby", qi: 0, pEnd: 0, nodes: buildMap(n), used: [], picks: {}, cur: null, last: null };
       await save(st);
       return res.json({ code, hk });
     }
@@ -181,6 +201,8 @@ export default async function handler(req, res) {
         st.cfg.nq = pick(b.nq, [5, 10, 15, 20, 30], st.cfg.nq);
         st.cfg.tQ = pick(b.tQ, [10, 15, 20, 30], st.cfg.tQ);
         st.cfg.tPick = pick(b.tPick, [8, 10, 15, 20], st.cfg.tPick);
+        st.cfg.bo = pick(b.bo, [1, 2, 3], st.cfg.bo || 1);
+        if (typeof b.mys === "boolean") st.cfg.mys = b.mys;
         await save(st);
         return res.json({ ok: true });
       }
@@ -195,13 +217,28 @@ export default async function handler(req, res) {
       return res.json({ ok: true });
     }
     if (b.a === "tick") { await advance(st, now); return res.json({ ok: true }); }
+    if (b.a === "skip") {
+      if (!host) return res.status(403).json({ error: "host" });
+      if (st.phase !== "q") return res.status(409).json({ error: "phase" });
+      // يُحفظ السؤال المتخطى في قائمة مراجعة، ويأتي سؤال جديد بعدّ جديد ومفتاح إجابات جديد
+      await R(["LPUSH", "wahat:skipped", JSON.stringify({ l: st.cur.l, q: st.cur.q, a: st.cur.o[st.cur.a], at: now })]);
+      await R(["LTRIM", "wahat:skipped", 0, 499]);
+      st.qBase = (st.qBase || 0) + 1000;
+      nextQuestion(st);
+      st.qStart = now + CD_MS; st.pEnd = st.qStart + st.cfg.tQ * 1000; st.skips = (st.skips || 0) + 1;
+      await save(st);
+      return res.json({ ok: true });
+    }
     if (b.a === "start" || b.a === "next" || b.a === "again") {
       if (!host) return res.status(403).json({ error: "host" });
       if (b.a === "start" && st.phase === "lobby") { st.phase = "pick"; st.qi = 0; st.pEnd = now + st.cfg.tPick * 1000; await save(st); }
       else if (b.a === "next" && st.phase === "res") await advance(st, now, true);
       else if (b.a === "again" && st.phase === "end") {
         // مفاتيح الأسئلة تُبنى برقم السؤال، فنبدأ العدّ من رقم جديد حتى لا تختلط باللعبة السابقة
-        Object.assign(st, { phase: "lobby", qi: 0, pEnd: 0, nodes: buildMap(st.cfg.teams.length), picks: {}, cur: null, last: null, log: [], qBase: (st.qBase || 0) + 1000 });
+        // بعد حسم المباراة تبدأ مباراة جديدة من الصفر، وإلا فهي الجولة التالية
+        const fresh = !!st.matchOver || b.fresh === true;
+        Object.assign(st, { phase: "lobby", qi: 0, pEnd: 0, nodes: buildMap(st.cfg.teams.length), picks: {}, cur: null, last: null, log: [], qBase: (st.qBase || 0) + 1000,
+          round: fresh ? 1 : (st.round || 1) + 1, wins: fresh ? st.cfg.teams.map(() => 0) : st.wins, matchOver: false, roundWinner: -1 });
         await save(st);
       }
       return res.json({ ok: true });
@@ -230,7 +267,7 @@ export default async function handler(req, res) {
     }
     if (b.a === "answer") {
       const c = Number(b.c);
-      if (st.phase !== "q" || now > st.pEnd + GRACE || !(c >= 0 && c < 4)) return res.status(409).json({ error: "phase" });
+      if (st.phase !== "q" || now < st.qStart || now > st.pEnd + GRACE || !(c >= 0 && c < 4)) return res.status(409).json({ error: "phase" });
       if (me.t < 0) return res.status(403).json({ error: "spectator" });
       const ok = await R(["HSETNX", K.an(r, qk(st)), b.pid, JSON.stringify({ c, ms: now - st.qStart })]);
       await R(["EXPIRE", K.an(r, qk(st)), TTL]);

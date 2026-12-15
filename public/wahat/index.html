@@ -56,6 +56,38 @@ input, select { font: inherit; }
 .opt.ok { background: #e8f5e9; border-color: var(--ok); color: #1b5e20; }
 .opt.no { background: #fdecec; border-color: var(--bad); color: #8e1b1b; }
 .opt.mine { border-color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.top .brand small { display: block; font-size: 13px; font-weight: 400; color: var(--gold2); }
+.tools { display: inline-flex; gap: 4px; align-items: center; }
+.tools button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 8px; min-width: 30px; height: 30px; font: inherit; font-weight: 700; cursor: pointer; }
+.tools button[data-fs="0"] { font-size: 12px; } .tools button[data-fs="1"] { font-size: 15px; } .tools button[data-fs="2"] { font-size: 19px; }
+.tools button.on { background: var(--gold); color: var(--navy); }
+.sw { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.sw button { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.sw button.on { box-shadow: 0 0 0 3px var(--gold); }
+.solo-card { border-top-color: #e2b13c; background: linear-gradient(160deg, #fff 60%, #fff4d6); }
+.cd { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 220px; gap: 6px; }
+.cd b { font-size: 110px; line-height: 1; color: var(--navy); animation: pop .9s ease-out infinite; }
+.cd span { color: var(--mut); font-size: 17px; }
+@keyframes pop { 0% { transform: scale(1.5); opacity: .2 } 30% { transform: scale(1); opacity: 1 } 100% { transform: scale(.92); opacity: .85 } }
+.banner { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(15,42,74,.86); color: #fff; flex-direction: column; gap: 8px; animation: bfade 2.6s ease forwards; pointer-events: none; }
+.banner b { font-size: clamp(44px, 9vw, 96px); color: var(--gold2); animation: bzoom 2.6s ease forwards; }
+.banner span { font-size: clamp(18px, 3vw, 28px); }
+@keyframes bfade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes bzoom { 0% { transform: scale(.6); opacity: 0 } 18% { transform: scale(1.08); opacity: 1 } 30% { transform: scale(1) } }
+.modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal .card { max-width: 440px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.modal ol { padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; line-height: 1.6; }
+.wins { display: flex; gap: 4px; } .wins i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); display: inline-block; } .wins i.w { background: var(--gold); }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+.confetti i { position: absolute; top: -40px; font-style: normal; font-size: 28px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+.solo { max-width: 560px; margin: 0 auto; padding: 14px 16px 30px; display: flex; flex-direction: column; gap: 12px; }
+.solo .hud { display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 14px; padding: 10px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.07); font-weight: 700; font-size: 18px; }
+.solo .hud .hearts { letter-spacing: 2px; }
+.solo svg { width: 100%; max-width: 360px; margin: 0 auto; display: block; }
+.opt.right { background: #e3f4e4; border-color: var(--ok); color: var(--ok); } .opt.wrong { background: #fbe3e3; border-color: var(--bad); color: var(--bad); }
+@keyframes pulse { 0%, 100% { opacity: .25 } 50% { opacity: 1 } } .pulse { animation: pulse 1.1s ease-in-out infinite; }
+.chip.me { outline: 2px solid var(--gold); }
 .status { background: #fff7dc; border-bottom: 2px solid var(--gold); color: var(--navy); font-weight: 700; font-size: 19px; text-align: center; padding: 10px 16px; line-height: 1.5; }
 .status small { display: block; font-weight: 400; font-size: 14px; color: var(--mut); }
 .tcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
@@ -113,6 +145,7 @@ const app = document.getElementById("app");
 const QS = new URLSearchParams(location.search);
 const HOST = (QS.get("host") || "").toUpperCase();
 const ROOM = HOST || (QS.get("r") || "").toUpperCase();
+const SOLO = !ROOM && QS.has("solo");
 const NAMES = ["النخيل", "السدر", "الطلح", "الغضا", "الأثل", "السمر"];
 const COLORS = ["#2e7d32", "#8d5524", "#c62828", "#1565c0", "#6a1b9a", "#ef6c00"];
 const FULL = { city: 2, well: 1, castle: 3, center: 3 };
@@ -120,6 +153,28 @@ const AR = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
+let lastCdPoll = 0, FS = Number(LS.get("wahat:fs") || 1);
+const shown = new Set();
+const buzz = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch {} };
+// مؤثرات تظهر مرة واحدة: لافتة الجولة، والاحتفال بالنهاية، والاهتزاز عند ظهور السؤال
+function effects(prev) {
+  const key = (k) => { if (shown.has(k)) return false; shown.add(k); return true; };
+  if (V.phase === "pick" && V.qi === 0 && now() - (V.pEnd - V.cfg.tPick * 1000) < 2500 && key("b" + V.code + V.round)) {
+    const d = document.createElement("div"); d.className = "banner";
+    d.innerHTML = `<b>${V.cfg.bo > 1 ? "الجولة " + AR(V.round) : "انطلقت المباراة"}</b><span>${esc(V.cfg.title || "اختاروا أهدافكم")}</span>`;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 2700);
+  }
+  const mineQ = V.me && V.me.t >= 0;
+  if (V.phase === "q" && !V.cd && prev && prev.cd && mineQ) buzz(90);
+  if (V.phase === "res" && prev && prev.phase !== "res" && mineQ) { const mr = V.last && V.last.res.find((x) => x.t === V.me.t); if (mr && (mr.r === "take" || mr.r === "hit")) buzz([60, 40, 60]); }
+  if (V.phase === "end" && key("e" + V.code + V.round)) {
+    const w = V.roundWinner, c = document.createElement("div"); c.className = "confetti";
+    const sym = ["🌴", "⭐", "✨", "🏆"];
+    for (let i = 0; i < 36; i++) { const x = document.createElement("i"); x.textContent = sym[i % sym.length]; x.style.left = Math.random() * 100 + "vw"; x.style.animationDuration = 2.5 + Math.random() * 2.5 + "s"; x.style.animationDelay = Math.random() * 1.2 + "s"; if (w >= 0) x.style.color = teamColor(w); c.appendChild(x); }
+    document.body.appendChild(c); setTimeout(() => c.remove(), 6000);
+    if (mineQ && V.me.t === w) buzz([80, 60, 80, 60, 160]);
+  }
+}
 let V = null, ver = 0, off = 0, busy = false, lastTick = 0, err = "", sel = null;
 let hk = ROOM ? LS.get("wahat:hk:" + ROOM) : null;
 let pid = ROOM ? LS.get("wahat:pid:" + ROOM) : null;
@@ -145,8 +200,11 @@ async function poll(force) {
     if (j.same) return;
     const changed = !V || V.phase !== j.phase || V.qi !== j.qi;
     if (changed) sel = null;
+    const prev = V;
     V = j; ver = j.v; err = "";
     render();
+    effects(prev);
+    maybeGuide();
   } catch { /* نعيد المحاولة في الدورة التالية */ }
   finally { busy = false; }
 }
@@ -173,7 +231,7 @@ function legal(t, id) {
   if (n.k === "center") { const w = V.nodes.filter((x) => x.k === "well"); return w.filter((x) => x.o === t).length >= Math.min(2, w.length); }
   return true;
 }
-const hpDots = (n) => { const f = FULL[n.k]; return "●".repeat(n.hp) + "○".repeat(Math.max(0, f - n.hp)); };
+const hpDots = (n) => { if (n.hp == null) return "؟"; const f = FULL[n.k]; return "●".repeat(n.hp) + "○".repeat(Math.max(0, f - n.hp)); };
 function origin(t, target) {
   let best = null, bd = 1e9;
   for (const n of V.nodes) if (n.o === t && n.id !== target.id) { const d = (n.x - target.x) ** 2 + (n.y - target.y) ** 2; if (d < bd) { bd = d; best = n; } }
@@ -198,7 +256,7 @@ function mapSVG() {
     else if (nd.k === "well") s += `<circle cx="${nd.x}" cy="${nd.y}" r="26" fill="#fff" stroke="${col}" stroke-width="7"/><circle cx="${nd.x}" cy="${nd.y}" r="11" fill="#4aa3df"/>`;
     else s += `<circle cx="${nd.x}" cy="${nd.y}" r="28" fill="${col}" stroke="#fff" stroke-width="6"/>`;
     const f = FULL[nd.k];
-    if (nd.hp < f) for (let k = 0; k < f; k++) s += `<circle cx="${nd.x - (f - 1) * 12 + k * 24}" cy="${nd.y - (nd.k === "center" ? 82 : 54)}" r="9" fill="${k < nd.hp ? "#c62828" : "#fff"}" stroke="#c62828" stroke-width="3"/>`;
+    if (nd.hp != null && nd.hp < f) for (let k = 0; k < f; k++) s += `<circle cx="${nd.x - (f - 1) * 12 + k * 24}" cy="${nd.y - (nd.k === "center" ? 82 : 54)}" r="9" fill="${k < nd.hp ? "#c62828" : "#fff"}" stroke="#c62828" stroke-width="3"/>`;
     if (nd.k === "castle") s += `<text x="${nd.x}" y="${nd.y + 64}" font-size="26" font-weight="700" text-anchor="middle" fill="#3b2a12">${esc(teamName(nd.s))}</text>`;
   }
   const picks = V.picks || {};
@@ -234,7 +292,8 @@ const ranking = () => V.cfg.teams.map((tm, t) => ({ t, s: V.scores[t] })).sort((
 const scoreChips = () => ranking().map(({ t, s }) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)}</b></div>`).join("");
 const timerBar = (total) => `<div class="timer"><i data-total="${total}"></i></div>`;
 const PH = { lobby: "الانتظار", pick: "اختيار الأهداف", reveal: "كشف الأهداف", q: "السؤال", res: "النتيجة", end: "انتهت اللعبة" };
-const topBar = () => `<div class="top"><div class="brand">🌴 واحات</div><div class="meta">${V ? `<span>الغرفة <b style="direction:ltr;display:inline-block">${esc(V.code)}</b></span>${V.phase !== "lobby" && V.phase !== "end" ? `<span>السؤال ${AR(V.qi + 1)} من ${AR(V.cfg.nq)}</span>` : ""}<span class="badge">${PH[V.phase] || ""}</span>` : ""}</div></div>`;
+const tools = () => `<span class="tools"><button data-fs="0" class="${FS === 0 ? "on" : ""}" title="خط صغير">أ</button><button data-fs="1" class="${FS === 1 ? "on" : ""}" title="خط متوسط">أ</button><button data-fs="2" class="${FS === 2 ? "on" : ""}" title="خط كبير">أ</button><button id="help" title="كيف ألعب؟">؟</button></span>`;
+const topBar = () => `<div class="top"><div class="brand">🌴 واحات${V && V.cfg.title ? `<small>${esc(V.cfg.title)}</small>` : ""}</div><div class="meta">${V && V.cfg.mys ? `<span class="badge">🌫️ غامض</span>` : ""}${V && V.cfg.bo > 1 ? `<span>الجولة ${AR(V.round)} • الفوز بـ${AR(V.cfg.bo)}</span>` : ""}${V ? `<span>الغرفة <b style="direction:ltr;display:inline-block">${esc(V.code)}</b></span>${V.phase !== "lobby" && V.phase !== "end" ? `<span>السؤال ${AR(V.qi + 1)} من ${AR(V.cfg.nq)}</span>` : ""}<span class="badge">${PH[V.phase] || ""}</span>` : ""}${tools()}</div></div>`;
 const phaseTotal = () => V.phase === "pick" ? V.cfg.tPick * 1000 : V.phase === "q" ? V.cfg.tQ * 1000 : V.phase === "reveal" ? 3500 : V.phase === "res" ? 9000 : 0;
 
 // —— شريط الحالة: جملة واحدة تقول ما المطلوب الآن ——
@@ -251,6 +310,7 @@ function statusBar(host) {
     if (playing) { a = V.myPick ? `هدفكم: ${nodeName(byId(V.myPick))}` : "اختاروا هدفكم سرًّا"; b = V.myPick ? "تستطيعون تغييره حتى ينتهي الوقت" : "لا يرى الفرق الأخرى اختياركم"; }
     else { a = "الفرق تختار أهدافها سرًّا"; b = `اختار ${AR(V.picked.filter(Boolean).length)} من ${AR(V.cfg.teams.length)}`; }
   } else if (V.phase === "reveal") { a = "انكشفت الأهداف! استعدّوا للسؤال"; }
+  else if (V.phase === "q" && V.cd) { a = "استعدّوا… السؤال بعد لحظات"; }
   else if (V.phase === "q") {
     if (playing && V.myAns) { a = "سُجّلت إجابتك — انتظر النتيجة"; }
     else if (playing) { a = `أجب الآن — حرف «${V.cur.l}»`; b = "أول إجابة صحيحة من فريقك هي التي تُحسب"; }
@@ -259,7 +319,11 @@ function statusBar(host) {
     const mr = playing && V.last ? V.last.res.find((x) => x.t === myT) : null;
     a = mr ? resLine(mr)[0].replace(/<[^>]+>/g, "") : V.last && V.last.fastest >= 0 ? `الأسرع: ${teamName(V.last.fastest)}` : "لم يُجب أحد إجابة صحيحة";
     b = V.qi + 1 >= V.cfg.nq ? "بعدها النتيجة النهائية" : "السؤال التالي بعد لحظات";
-  } else if (V.phase === "end") { const rk = ranking(); a = `🏆 انتهت اللعبة — الفائز ${teamName(rk[0].t)}`; }
+  } else if (V.phase === "end") {
+    const w = V.roundWinner;
+    if (V.cfg.bo > 1) { a = V.matchOver ? `🏆 بطل المباراة: ${teamName(V.wins.indexOf(Math.max(...V.wins)))}` : w >= 0 ? `${teamName(w)} كسب الجولة ${AR(V.round)}` : `الجولة ${AR(V.round)} انتهت بالتعادل`; b = V.matchOver ? "" : "بانتظار المضيف لبدء الجولة التالية"; }
+    else a = w >= 0 ? `🏆 انتهت اللعبة — الفائز ${teamName(w)}` : "انتهت اللعبة بالتعادل";
+  }
   if (!playing && me && V.phase !== "lobby" && V.phase !== "end" && !host) b = "أنت تتفرج — تستطيع الانضمام لفريق في أي وقت";
   return `<div class="status">${esc(a)}${b ? `<small>${esc(b)}</small>` : ""}</div>`;
 }
@@ -289,30 +353,64 @@ function pickList(myT, cur) {
   }).join("");
 }
 const nameForm = (btn) => `<div class="field"><label>اسمك</label><input id="nm" maxlength="24" value="${esc(LS.get("wahat:name") || "")}" placeholder="اكتب اسمك"></div><button class="btn gold wide" id="enter">${btn}</button>`;
+// —— الدليل السريع: يظهر أول مرة لكل دور، وزر «؟» يعيده ——
+const GUIDE = {
+  host: ["شارك رمز الغرفة أو الرابط، فيدخل كل لاعب باسمه.", "وزّعهم بـ«توزيع عشوائي»، أو اترك كل لاعب يضغط «انضم» تحت فريقه.", "اختر الإعدادات، وإن أردت أن تلعب معهم فادخل باسمك وانضم لفريق.", "اضغط «ابدأ اللعبة». بعدها تجري اللعبة وحدها، ولك زر «تخطي السؤال» إن كان السؤال غير مناسب."],
+  player: ["اكتب اسمك، ثم اضغط «انضم» تحت فريقك.", "في كل سؤال: اختاروا هدفكم على الخريطة سرًّا.", "بعد العدّ ٣، ٢، ١ يظهر سؤال جوابه يبدأ بحرف معيّن: أجب بسرعة.", "كل فريق أجاب صحيحًا يضرب هدفه، والأسرع ضربته مضاعفة، وصاحب الهدف إن سبق المهاجم صدّ الهجوم."],
+  solo: ["معك ٩٠ ثانية وقلعة بثلاث نقاط صمود.", "كل إجابة صحيحة تفتح موقعًا على خريطتك، وثلاث إجابات متتالية تعطيك نقطة إضافية.", "الإجابة الخاطئة تُنقص صمود قلعتك، وتنتهي المحاولة إذا سقطت القلعة أو انتهى الوقت."],
+};
+function guide(role) {
+  document.querySelectorAll(".modal").forEach((m) => m.remove());
+  const d = document.createElement("div"); d.className = "modal";
+  d.innerHTML = `<div class="card"><h2>${role === "host" ? "كيف تدير المباراة" : role === "solo" ? "التحدي الفردي" : "كيف تلعب"}</h2><ol>${GUIDE[role].map((x) => `<li>${esc(x)}</li>`).join("")}</ol><button class="btn gold wide" data-close>فهمت</button></div>`;
+  d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-close]")) d.remove(); });
+  document.body.appendChild(d);
+}
+const myRole = () => SOLO ? "solo" : HOST && hk ? "host" : "player";
+let guided = false;
+function maybeGuide() { const r = myRole(); if (guided) return; guided = true; if (!LS.get("wahat:guide:" + r)) { LS.set("wahat:guide:" + r, "1"); guide(r); } }
+function applyFs() { document.documentElement.style.setProperty("zoom", [0.9, 1, 1.15][FS] || 1); }
 // —— الصفحة الرئيسية ——
-let homeN = 4, homeNq = 20, homeTq = 15, homeTp = 10;
+let homeN = 4, homeNq = 20, homeTq = 15, homeTp = 10, homeBo = 1, homeMys = false, homeTitle = "";
+const homeNames = NAMES.slice(), homeCols = COLORS.slice();
+const PALETTE = [...COLORS, "#00838f", "#ad1457", "#455a64", "#9e9d24"];
 function renderHome() {
-  const names = Array.from({ length: homeN }, (_, i) => `<div class="field"><label><i class="dot" style="background:${COLORS[i]}"></i>الفريق ${AR(i + 1)}</label><input data-tn="${i}" value="${esc(NAMES[i])}" maxlength="20"></div>`).join("");
+  // لكل فريق اسم ولون؛ اللون المأخوذ لفريق آخر لا يُعرض
+  const names = Array.from({ length: homeN }, (_, i) => `<div class="field"><label><i class="dot" style="background:${homeCols[i]}"></i>الفريق ${AR(i + 1)}</label><input data-tn="${i}" value="${esc(homeNames[i])}" maxlength="20">
+    <div class="sw">${PALETTE.filter((c) => c === homeCols[i] || !homeCols.slice(0, homeN).includes(c)).map((c) => `<button data-col="${i}|${c}" class="${c === homeCols[i] ? "on" : ""}" style="background:${c}" aria-label="لون"></button>`).join("")}</div></div>`).join("");
   const seg = (k, vals, cur, fmt) => `<div class="seg">${vals.map((v) => `<button data-${k}="${v}" class="${v === cur ? "on" : ""}">${fmt(v)}</button>`).join("")}</div>`;
-  app.innerHTML = `<div class="top"><div class="brand">🌴 واحات</div></div>
+  const best = Number(LS.get("wahat:soloBest") || 0);
+  app.innerHTML = `<div class="top"><div class="brand">🌴 واحات</div><div class="meta">${tools()}</div></div>
   <div class="hero"><h1>واحات</h1><p>لعبة فرق: اختر هدفك على الخريطة، وأجب أسرع من خصمك</p></div>
   <div class="home">
+    <div class="card solo-card"><h2>🏜️ التحدي الفردي</h2><p class="mut">وحدك ضد الوقت: ٩٠ ثانية، وكل إجابة صحيحة تفتح موقعًا على خريطتك، والخطأ يُضعف قلعتك.</p>
+      ${best ? `<p style="margin-top:6px">أفضل نتيجة لك: <b>${AR(best)}</b></p>` : ""}<a class="btn gold wide" href="?solo" style="display:block;text-align:center;text-decoration:none;margin-top:10px">ابدأ التحدي</a></div>
     <div class="card"><h2>انضم إلى غرفة</h2>
       <div class="field"><label>رمز الغرفة</label><input id="jc" maxlength="4" style="direction:ltr;text-transform:uppercase;font-size:24px;letter-spacing:6px;text-align:center" placeholder="ABCD"></div>
       <button class="btn gold wide" id="joinGo">دخول</button>
       ${err ? `<p class="err" style="margin-top:10px">${esc(err)}</p>` : ""}
     </div>
     <div class="card"><h2>أنشئ غرفة جديدة</h2>
+      <div class="field"><label>اسم المسابقة (اختياري)</label><input id="ttl" maxlength="40" value="${esc(homeTitle)}" placeholder="مثل: دوري الحي"></div>
       <div class="field"><label>عدد الفرق</label>${seg("n", [2, 3, 4, 5, 6], homeN, AR)}</div>
       ${names}
       <div class="field"><label>عدد الأسئلة</label>${seg("nq", [10, 15, 20, 30], homeNq, AR)}</div>
       <div class="field"><label>وقت السؤال</label>${seg("tq", [10, 15, 20, 30], homeTq, (v) => AR(v) + " ث")}</div>
       <div class="field"><label>وقت اختيار الهدف</label>${seg("tp", [8, 10, 15, 20], homeTp, (v) => AR(v) + " ث")}</div>
+      <div class="field"><label>الفوز بالمباراة</label>${seg("bo", [1, 2, 3], homeBo, (v) => v === 1 ? "جولة واحدة" : "أول من يكسب " + AR(v))}</div>
+      <div class="field"><label>الوضع الغامض</label>${seg("mys", [0, 1], homeMys ? 1 : 0, (v) => v ? "صمود الخصوم مخفي" : "عادي")}</div>
       <button class="btn wide" id="create">إنشاء الغرفة</button>
     </div>
   </div>`;
 }
 
+// بطاقة النهاية: ترتيب الجولة، وعدّاد الجولات إن كانت المباراة من عدة جولات
+function endCards() {
+  const rk = ranking(), w = V.roundWinner;
+  const head = V.cfg.bo > 1 && V.matchOver ? `🏆 بطل المباراة: ${esc(teamName(V.wins.indexOf(Math.max(...V.wins))))}` : w >= 0 ? `🏆 ${V.cfg.bo > 1 ? "كسب الجولة" : "الفائز"}: ${esc(teamName(w))}` : "تعادل في القمة";
+  const wins = V.cfg.bo > 1 ? `<div class="card"><h2>الجولات (الفوز بـ${AR(V.cfg.bo)})</h2><div style="display:flex;flex-direction:column;gap:6px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><span class="wins">${Array.from({ length: V.cfg.bo }, (_, k) => `<i class="${k < V.wins[t] ? "w" : ""}"></i>`).join("")}</span></div>`).join("")}</div></div>` : "";
+  return `<div class="card"><h2>${head}</h2><div class="podium">${rk.map(({ t, s }, i) => `<div class="chip ${V.me && V.me.t === t ? "me" : ""}"><span>${AR(i + 1)}. <i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)} نقطة</b></div>`).join("")}</div></div>` + wins;
+}
 const cfgSeg = (k, vals, cur, fmt) => `<div class="seg">${vals.map((v) => `<button data-${k}="${v}" class="${v === cur ? "on" : ""}">${fmt(v)}</button>`).join("")}</div>`;
 // —— شاشة المضيف ——
 function renderHost() {
@@ -330,7 +428,9 @@ function renderHost() {
       <div class="card"><h2>إعدادات المباراة</h2>
         <div class="field"><label>عدد الأسئلة</label>${cfgSeg("cq", [5, 10, 15, 20, 30], V.cfg.nq, AR)}</div>
         <div class="field"><label>وقت السؤال</label>${cfgSeg("ct", [10, 15, 20, 30], V.cfg.tQ, (v) => AR(v) + " ث")}</div>
-        <div class="field"><label>وقت اختيار الهدف</label>${cfgSeg("cp", [8, 10, 15, 20], V.cfg.tPick, (v) => AR(v) + " ث")}</div></div>
+        <div class="field"><label>وقت اختيار الهدف</label>${cfgSeg("cp", [8, 10, 15, 20], V.cfg.tPick, (v) => AR(v) + " ث")}</div>
+        <div class="field"><label>الفوز بالمباراة</label>${cfgSeg("cb", [1, 2, 3], V.cfg.bo || 1, (v) => v === 1 ? "جولة واحدة" : "أول من يكسب " + AR(v))}</div>
+        <div class="field"><label>الوضع الغامض</label>${cfgSeg("cm", [0, 1], V.cfg.mys ? 1 : 0, (v) => v ? "صمود الخصوم مخفي" : "عادي")}</div></div>
       ${V.me ? "" : `<div class="card"><h2>العب أنت أيضًا</h2><p class="mut" style="margin-bottom:8px">ادخل باسمك ثم اختر فريقك من الأعمدة أعلاه</p>${nameForm("دخول")}</div>`}
       <button class="btn gold wide" id="start" ${withP < 1 ? "disabled" : ""}>ابدأ اللعبة</button>
       ${withP < 2 ? `<p class="mut center">يُفضّل أن يدخل لاعب واحد على الأقل في فريقين</p>` : ""}`;
@@ -341,10 +441,13 @@ function renderHost() {
     const lines = Object.entries(V.picks).map(([t, id]) => `<div class="res r-none"><b>${esc(teamName(+t))}</b> ← ${esc(nodeName(byId(id)))}</div>`);
     const pairs = Object.entries(V.picks).filter(([t, id]) => { const n = byId(id); return n && n.o >= 0 && V.picks[n.o] && byId(V.picks[n.o]).o === +t && +t < n.o; });
     side = `<div class="card"><h2>انكشفت الأهداف!</h2>${pairs.map(([t, id]) => `<div class="res r-blk">⚔️ ${esc(teamName(+t))} و${esc(teamName(byId(id).o))} يهاجمان بعضهما</div>`).join("")}<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${lines.join("") || `<p class="mut">لم يختر أحد هدفًا</p>`}</div><p class="mut center" style="margin-top:8px">استعدّوا… السؤال قادم</p></div>`;
+  } else if (V.phase === "q" && V.cd) {
+    side = `<div class="card"><div class="cd"><b id="cdn">${AR(Math.max(1, Math.ceil((V.qStart - now()) / 1000)))}</b><span>استعدّوا… السؤال ${AR(V.qi + 1)}</span></div></div><button class="btn ghost wide" id="skip">تخطي السؤال</button>`;
   } else if (V.phase === "q") {
     side = `<div class="card"><div class="qhead"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
       <div class="opts">${V.me && V.me.t >= 0 ? V.cur.o.map((o, i) => `<button class="opt ${V.myAns && V.myAns.c === i ? "mine" : ""}" data-ans="${i}" ${V.myAns ? "disabled" : ""}>${esc(o)}</button>`).join("") : V.cur.o.map((o) => `<div class="opt">${esc(o)}</div>`).join("")}</div><div style="margin-top:12px">${timerBar(phaseTotal())}</div></div>
-      <div class="card"><h2>من أجاب؟</h2><div style="display:flex;flex-direction:column;gap:6px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><b>${AR(V.answered[t])} من ${AR(V.roster[t].length)}</b></div>`).join("")}</div><p class="mut center" style="margin-top:6px">لا تظهر الإجابات حتى ينتهي الوقت</p></div>`;
+      <div class="card"><h2>من أجاب؟</h2><div style="display:flex;flex-direction:column;gap:6px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><b>${AR(V.answered[t])} من ${AR(V.roster[t].length)}</b></div>`).join("")}</div><p class="mut center" style="margin-top:6px">لا تظهر الإجابات حتى ينتهي الوقت</p></div>
+      <button class="btn ghost wide" id="skip" title="إن كان السؤال خاطئًا أو غير مناسب">تخطي السؤال</button>`;
   } else if (V.phase === "res") {
     const fast = V.last.fastest >= 0 ? `<div class="res x2">⚡ الأسرع: <b>${esc(teamName(V.last.fastest))}</b> (${AR((V.last.tt[V.last.fastest] / 1000).toFixed(1))} ث)</div>` : `<div class="res r-none">لم يُجب أحد إجابة صحيحة</div>`;
     side = `<div class="card"><div class="qhead"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
@@ -353,9 +456,9 @@ function renderHost() {
       <div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>
       <button class="btn gold wide" id="next">${V.qi + 1 >= V.cfg.nq ? "النتيجة النهائية" : "السؤال التالي"}</button>${timerBar(phaseTotal())}`;
   } else if (V.phase === "end") {
-    const rk = ranking();
-    side = `<div class="card"><h2>🏆 الفائز: ${esc(teamName(rk[0].t))}</h2><div class="podium">${rk.map(({ t, s }, i) => `<div class="chip"><span>${AR(i + 1)}. <i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)} نقطة</b></div>`).join("")}</div></div>
-      <button class="btn gold wide" id="again">لعبة جديدة بنفس الفرق</button>`;
+    side = endCards() + (V.cfg.bo > 1 && !V.matchOver
+      ? `<button class="btn gold wide" id="again">ابدأ الجولة ${AR(V.round + 1)}</button><button class="btn ghost wide" id="fresh">مباراة جديدة من الصفر</button>`
+      : `<button class="btn gold wide" id="again">مباراة جديدة بنفس الفرق</button>`);
   }
   if (V.phase !== "lobby" && V.phase !== "end" && V.phase !== "res") side += `<div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>`;
   if (V.phase !== "lobby") side += logBox(V.phase === "end");
@@ -385,6 +488,8 @@ function renderPlayer() {
     } else if (V.phase === "reveal") {
       const id = V.picks[myT];
       body = head + `<div class="card center"><p class="mut">هدفكم</p><p class="big">${id ? esc(nodeName(byId(id))) : "لم تختاروا هدفًا — يمكنكم الدفاع فقط"}</p><p class="mut" style="margin-top:14px">استعدّوا… السؤال بعد لحظات</p></div><div class="mapbox">${mapSVG()}</div>`;
+    } else if (V.phase === "q" && V.cd) {
+      body = head + `<div class="card"><div class="cd"><b id="cdn">${AR(Math.max(1, Math.ceil((V.qStart - now()) / 1000)))}</b><span>استعدّ… السؤال ${AR(V.qi + 1)}</span></div></div>`;
     } else if (V.phase === "q") {
       const mine = V.myAns ? V.myAns.c : -1;
       body = head + `<div class="card">${timerBar(phaseTotal())}<div class="qhead" style="margin-top:10px"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
@@ -400,8 +505,7 @@ function renderPlayer() {
         ${h ? `<div class="res ${c}">${h}</div>` : ""}
         <div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>`;
     } else if (V.phase === "end") {
-      const rk = ranking(), pos = rk.findIndex((x) => x.t === myT) + 1;
-      body = head + `<div class="card center"><p class="big">${pos === 1 ? "🏆 فاز فريقكم!" : "انتهت اللعبة — مركزكم " + AR(pos)}</p></div><div class="card"><div class="podium">${rk.map(({ t, s }, i) => `<div class="chip"><span>${AR(i + 1)}. <i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)}</b></div>`).join("")}</div></div>`;
+      body = head + endCards();
     }
   }
   if (me && V.phase !== "lobby") body += logBox(false);
@@ -409,9 +513,15 @@ function renderPlayer() {
   updTimers();
 }
 
-function render() { if (!ROOM) return renderHome(); if (HOST) { if (!hk) { err = "هذه الشاشة للمضيف الذي أنشأ الغرفة"; } return renderHost(); } renderPlayer(); }
+function render() { if (SOLO) return renderSolo(); if (!ROOM) return renderHome(); if (HOST) { if (!hk) { err = "هذه الشاشة للمضيف الذي أنشأ الغرفة"; } return renderHost(); } renderPlayer(); }
 function updTimers() {
   if (!V || !V.pEnd) return;
+  // العدّ التنازلي: يتحدّث كل ربع ثانية، وعند الصفر نطلب السؤال فورًا
+  if (V.phase === "q" && V.cd) {
+    const ms = V.qStart - now(), el = document.getElementById("cdn");
+    if (el) { const n = AR(Math.max(1, Math.ceil(ms / 1000))); if (el.textContent !== n) el.textContent = n; }
+    if (ms <= 0 && Date.now() - lastCdPoll > 400) { lastCdPoll = Date.now(); poll(true); }
+  }
   const left = Math.max(0, V.pEnd - now());
   document.querySelectorAll(".timer i").forEach((el) => { const tot = Number(el.dataset.total) || 1; el.style.width = Math.min(100, (left / tot) * 100) + "%"; });
 }
@@ -420,15 +530,25 @@ function updTimers() {
 app.addEventListener("click", async (e) => {
   const b = e.target.closest("button, [data-n]"); if (!b) return;
   const d = b.dataset;
+  if (d.fs != null) { FS = +d.fs; LS.set("wahat:fs", FS); applyFs(); return SOLO ? renderSolo() : render(); }
+  if (b.id === "help") return guide(myRole());
+  if (d.col) { const [i, c] = d.col.split("|"); homeCols[+i] = c; return renderHome(); }
+  if (d.bo) { homeBo = +d.bo; return renderHome(); }
+  if (d.mys != null) { homeMys = d.mys === "1"; return renderHome(); }
+  if (d.cb) return act({ a: "cfg", bo: +d.cb });
+  if (d.cm != null) return act({ a: "cfg", mys: d.cm === "1" });
+  if (b.id === "skip") { b.disabled = true; return act({ a: "skip" }); }
+  if (b.id === "fresh") return act({ a: "again", fresh: true });
+  if (SOLO) return soloClick(b, d);
   if (d.n) { homeN = +d.n; return renderHome(); }
   if (d.nq) { homeNq = +d.nq; return renderHome(); }
   if (d.tq) { homeTq = +d.tq; return renderHome(); }
   if (d.tp) { homeTp = +d.tp; return renderHome(); }
   if (b.id === "joinGo") { const c = (document.getElementById("jc").value || "").trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) { err = "اكتب الرمز من ٤ خانات"; return renderHome(); } location.href = "/wahat/?r=" + c; return; }
   if (b.id === "create") {
-    const teams = [...document.querySelectorAll("[data-tn]")].map((i) => i.value.trim());
+    const teams = homeNames.slice(0, homeN).map((x) => x.trim()), colors = homeCols.slice(0, homeN);
     b.disabled = true;
-    try { const j = await post({ a: "create", teams, nq: homeNq, tQ: homeTq, tPick: homeTp }); LS.set("wahat:hk:" + j.code, j.hk); location.href = "/wahat/?host=" + j.code; }
+    try { const j = await post({ a: "create", teams, colors, title: homeTitle.trim(), bo: homeBo, mys: homeMys, nq: homeNq, tQ: homeTq, tPick: homeTp }); LS.set("wahat:hk:" + j.code, j.hk); location.href = "/wahat/?host=" + j.code; }
     catch { err = "تعذّر إنشاء الغرفة"; b.disabled = false; renderHome(); }
     return;
   }
@@ -457,6 +577,8 @@ app.addEventListener("click", async (e) => {
     return act({ a: "answer", c: +d.ans });
   }
 });
+// حفظ ما يكتبه المضيف قبل إعادة رسم الصفحة
+app.addEventListener("input", (e) => { const t = e.target; if (t.dataset && t.dataset.tn != null) homeNames[+t.dataset.tn] = t.value; else if (t.id === "ttl") homeTitle = t.value; });
 app.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("details.log")) logOpen = e.target.open; }, true);
 app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "jc") document.getElementById("joinGo").click(); });
 
@@ -469,8 +591,93 @@ setInterval(() => {
     if (Date.now() - lastTick > 1200) { lastTick = Date.now(); post({ a: "tick", r: ROOM }).then(() => poll(true)).catch(() => {}); }
   }
 }, 250);
-if (ROOM) { poll(true); setInterval(poll, 800); }
-render();
+// —— التحدي الفردي: لاعب واحد ضد الوقت على جهازه ——
+const SO = { st: "intro", qs: [], i: 0, score: 0, hearts: 3, streak: 0, c: 0, lvl: 1, ok: 0, bad: 0, end: 0, lock: false, pick: -1, msg: "" };
+const SOLO_MS = 90000;
+async function soloFetch() {
+  try { const r = await fetch("/api/wahat?solo=40", { cache: "no-store" }); const j = await r.json(); SO.qs.push(...j.qs); }
+  catch { SO.msg = "تعذّر تحميل الأسئلة، تأكد من الاتصال"; }
+}
+async function soloStart() {
+  Object.assign(SO, { st: "load", qs: [], i: 0, score: 0, hearts: 3, streak: 0, c: 0, lvl: 1, ok: 0, bad: 0, lock: false, pick: -1, msg: "" });
+  renderSolo();
+  await soloFetch();
+  if (!SO.qs.length) { SO.st = "intro"; return renderSolo(); }
+  SO.st = "play"; SO.end = Date.now() + SOLO_MS; renderSolo();
+}
+function soloOver() {
+  SO.st = "over";
+  const best = Number(LS.get("wahat:soloBest") || 0);
+  SO.newBest = SO.score > best;
+  if (SO.newBest) LS.set("wahat:soloBest", String(SO.score));
+  renderSolo();
+  if (SO.newBest && SO.score > 0) { buzz([80, 60, 160]); const c = document.createElement("div"); c.className = "confetti"; for (let i = 0; i < 30; i++) { const x = document.createElement("i"); x.textContent = ["🌴", "⭐", "✨"][i % 3]; x.style.left = Math.random() * 100 + "vw"; x.style.animationDuration = 2.5 + Math.random() * 2 + "s"; x.style.animationDelay = Math.random() + "s"; c.appendChild(x); } document.body.appendChild(c); setTimeout(() => c.remove(), 5500); }
+}
+function soloMap() {
+  // ثمانية مواقع حول قلعتك، ثم الواحة الكبرى في الوسط؛ كل إجابة صحيحة تفتح الموقع التالي
+  const C = 180, R0 = 120, col = "#2e7d32";
+  let g = `<svg viewBox="0 0 360 360"><rect width="360" height="360" rx="22" fill="#efe2bf"/><circle cx="${C}" cy="${C}" r="${R0}" fill="none" stroke="#a88a4a" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+  for (let k = 0; k < 8; k++) {
+    const a = -Math.PI / 2 + (2 * Math.PI * k) / 8, x = C + R0 * Math.cos(a), y = C + R0 * Math.sin(a), on = k < SO.c, well = k % 2 === 1;
+    g += well ? `<circle cx="${x}" cy="${y}" r="17" fill="#fff" stroke="${on ? col : "#9aa5b1"}" stroke-width="6"/><circle cx="${x}" cy="${y}" r="7" fill="#4aa3df"/>` : `<circle cx="${x}" cy="${y}" r="19" fill="${on ? col : "#c9ced6"}" stroke="#fff" stroke-width="5"/>`;
+    if (k === SO.c && SO.st === "play") g += `<circle cx="${x}" cy="${y}" r="27" fill="none" stroke="var(--gold)" stroke-width="4" class="pulse"/>`;
+  }
+  g += `<circle cx="${C}" cy="${C}" r="40" fill="${SO.c >= 9 ? col : "#fff"}" stroke="#c9a227" stroke-width="6"/><text x="${C}" y="${C + 7}" text-anchor="middle" font-size="18" font-weight="700" fill="${SO.c >= 9 ? "#fff" : "#3b2a12"}">${SO.c === 8 ? "هدفك!" : "الكبرى"}</text>`;
+  g += `<text x="${C}" y="346" text-anchor="middle" font-size="15" fill="#6b5a3a">المستوى ${AR(SO.lvl)}</text></svg>`;
+  return g;
+}
+function renderSolo() {
+  const best = Number(LS.get("wahat:soloBest") || 0);
+  let body = "";
+  if (SO.st === "intro" || SO.st === "load") {
+    body = `<div class="card center"><h2>🏜️ التحدي الفردي</h2><ol style="text-align:start;padding-inline-start:22px;line-height:1.8;margin:10px 0">${GUIDE.solo.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      ${best ? `<p>أفضل نتيجة لك: <b>${AR(best)}</b></p>` : ""}${SO.msg ? `<p class="err">${esc(SO.msg)}</p>` : ""}
+      <button class="btn gold wide" id="soloGo" ${SO.st === "load" ? "disabled" : ""}>${SO.st === "load" ? "جارٍ التحميل…" : "ابدأ"}</button></div>`;
+  } else if (SO.st === "play") {
+    const q = SO.qs[SO.i];
+    body = `<div class="hud"><span id="sotime">⏱ ${AR(Math.ceil((SO.end - Date.now()) / 1000))}</span><span class="hearts">${"❤️".repeat(SO.hearts)}${"🤍".repeat(3 - SO.hearts)}</span><span>⭐ ${AR(SO.score)}</span></div>
+      ${timerBar(SOLO_MS)}${soloMap()}
+      <div class="card"><div class="qhead"><div class="letter">${esc(q.l)}</div><div class="qtext">${esc(q.q)}</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${q.o.map((o, i) => `<button class="opt ${SO.lock ? (i === q.a ? "right" : i === SO.pick ? "wrong" : "") : ""}" data-sans="${i}" ${SO.lock ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
+      ${SO.streak >= 2 ? `<p class="center mut" style="margin-top:8px">🔥 ${AR(SO.streak)} صحيحة متتالية</p>` : ""}</div>`;
+  } else {
+    body = `<div class="card center"><h2>${SO.hearts <= 0 ? "سقطت قلعتك" : "انتهى الوقت"}</h2>${SO.newBest && SO.score > 0 ? `<p class="res x2" style="margin-top:8px">🏆 رقم قياسي جديد!</p>` : ""}
+      <p class="big" style="margin:10px 0">⭐ ${AR(SO.score)}</p><p class="mut">صحيحة ${AR(SO.ok)} • خاطئة ${AR(SO.bad)} • المستوى ${AR(SO.lvl)}</p>
+      <p style="margin-top:6px">أفضل نتيجة: <b>${AR(Math.max(best, SO.score))}</b></p></div>${soloMap()}
+      <button class="btn gold wide" id="soloGo">حاول مرة أخرى</button><a class="btn ghost wide" href="./" style="display:block;text-align:center;text-decoration:none">الصفحة الرئيسية</a>`;
+  }
+  app.innerHTML = `<div class="top"><div class="brand">🌴 واحات<small>التحدي الفردي</small></div><div class="meta">${tools()}</div></div><div class="solo">${body}</div>`;
+  soloTick();
+}
+function soloTick() {
+  if (SO.st !== "play") return;
+  const left = Math.max(0, SO.end - Date.now());
+  const t = document.getElementById("sotime"); if (t) t.textContent = "⏱ " + AR(Math.ceil(left / 1000));
+  document.querySelectorAll(".timer i").forEach((el) => (el.style.width = (left / SOLO_MS) * 100 + "%"));
+  if (left <= 0 && !SO.lock) soloOver();
+}
+async function soloClick(b, d) {
+  if (b.id === "soloGo") return soloStart();
+  if (d.sans == null || SO.st !== "play" || SO.lock) return;
+  const q = SO.qs[SO.i], c = +d.sans;
+  SO.lock = true; SO.pick = c;
+  if (c === q.a) {
+    SO.ok++; SO.streak++; SO.score += 1; SO.c += 1;
+    if (SO.streak % 3 === 0) SO.score += 1;
+    if (SO.c >= 9) { SO.score += 3; SO.lvl += 1; }
+    buzz(40);
+  } else { SO.bad++; SO.streak = 0; SO.hearts -= 1; buzz([120]); }
+  renderSolo();
+  await new Promise((r) => setTimeout(r, 750));
+  if (SO.c >= 9) SO.c = 0;
+  SO.i++; SO.lock = false; SO.pick = -1;
+  if (SO.i >= SO.qs.length - 5) soloFetch();
+  if (SO.hearts <= 0 || Date.now() >= SO.end || SO.i >= SO.qs.length) return soloOver();
+  renderSolo();
+}
+applyFs();
+if (SOLO) { renderSolo(); setInterval(soloTick, 200); maybeGuide(); }
+else { if (ROOM) { poll(true); setInterval(poll, 800); } render(); }
 })();
 </script>
 </body>

@@ -4,6 +4,8 @@ import { BANK } from "./bank.js";
 export const FULL = { city: 2, well: 1, castle: 3, center: 3 };
 export const PTS = { city: 1, well: 1, castle: 3, center: 5 };
 export const COLORS = ["#2e7d32", "#8d5524", "#c62828", "#1565c0", "#6a1b9a", "#ef6c00"];
+// ألوان يختار منها المضيف لون كل فريق
+export const PALETTE = [...COLORS, "#00838f", "#ad1457", "#455a64", "#9e9d24"];
 export const NAMES = ["النخيل", "السدر", "الطلح", "الغضا", "الأثل", "السمر"];
 
 export function buildMap(n) {
@@ -40,6 +42,12 @@ export function scores(st) {
 }
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// أسئلة التحدي الفردي: تُرسل مع موضع الجواب لأن اللاعب يلعب وحده على جهازه
+export function soloSet(n) {
+  const pool = shuffle(BANK.slice()).slice(0, n);
+  return pool.map((b) => { const order = shuffle([0, 1, 2, 3]); return { l: b.l, q: b.q, o: order.map((k) => b.o[k]), a: order.indexOf(0) }; });
+}
 
 export function nextQuestion(st) {
   let pool = BANK.filter((b) => !st.used.includes(b.i));
