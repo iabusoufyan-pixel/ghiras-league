@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a4a">
+<title>واحات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --navy:#0f2a4a; --gold:#c9a227; --gold2:#f3d77a; --bg:#eef1f5; --card:#fff; --ink:#1d2733; --mut:#6b7684; --line:#e1e5eb; --ok:#2e7d32; --bad:#c62828; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; background: var(--bg); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; border: 0; }
+input, select { font: inherit; }
+.top { background: var(--navy); color: #fff; border-bottom: 3px solid var(--gold); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.top .brand { font-weight: 700; font-size: 22px; display: flex; align-items: center; gap: 8px; }
+.top .meta { color: var(--gold2); font-size: 15px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.badge { background: var(--gold); color: var(--navy); border-radius: 20px; padding: 3px 12px; font-weight: 700; font-size: 14px; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 16px; }
+.card { background: var(--card); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.07); border-top: 3px solid var(--gold); padding: 16px; }
+.card h2 { color: var(--navy); font-size: 20px; margin-bottom: 10px; }
+.btn { background: var(--navy); color: var(--gold2); border-radius: 12px; padding: 12px 18px; font-weight: 700; font-size: 17px; }
+.btn.gold { background: var(--gold); color: var(--navy); }
+.btn.ghost { background: #f3f5f8; color: var(--navy); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.wide { width: 100%; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.mut { color: var(--mut); font-size: 14px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.field label { font-size: 14px; color: var(--mut); }
+.field input, .field select { border: 2px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; width: 100%; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { background: #f3f5f8; border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; font-weight: 600; color: var(--navy); }
+.seg button.on { background: var(--navy); color: var(--gold2); border-color: var(--navy); }
+.home { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 980px; margin: 24px auto; padding: 0 16px; }
+.hero { text-align: center; padding: 28px 16px 4px; }
+.hero h1 { color: var(--navy); font-size: 44px; }
+.hero p { color: var(--mut); font-size: 17px; margin-top: 4px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-left: 6px; }
+.game { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+.mapbox { background: #efe2bf; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.08); overflow: hidden; position: sticky; top: 12px; }
+.mapbox svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 110px); }
+.side { display: flex; flex-direction: column; gap: 12px; }
+.chip { display: flex; align-items: center; justify-content: space-between; background: #f5f6f8; border-radius: 10px; padding: 8px 12px; font-size: 16px; gap: 8px; }
+.chip b { color: var(--navy); }
+.timer { height: 8px; background: var(--line); border-radius: 8px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--gold); width: 100%; transition: width .25s linear; }
+.letter { width: 72px; height: 72px; border-radius: 16px; background: var(--navy); color: var(--gold2); font-weight: 700; font-size: 44px; display: flex; align-items: center; justify-content: center; flex: none; }
+.qhead { display: flex; gap: 14px; align-items: center; }
+.qtext { font-size: 21px; font-weight: 600; color: var(--navy); line-height: 1.6; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.opt { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 12px; font-size: 18px; font-weight: 600; text-align: center; color: var(--ink); }
+.opt.ok { background: #e8f5e9; border-color: var(--ok); color: #1b5e20; }
+.opt.no { background: #fdecec; border-color: var(--bad); color: #8e1b1b; }
+.opt.mine { border-color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.res { border-radius: 10px; padding: 8px 12px; font-size: 16px; line-height: 1.5; }
+.r-take, .r-hit { background: #e8f5e9; color: #1b5e20; }
+.r-blk { background: #fff4e0; color: #8a5300; }
+.r-miss, .r-none, .r-late, .r-bad, .r-nopick { background: #f1f2f4; color: #555; }
+.x2 { background: #fff8d6; color: #6b5200; border: 1px solid var(--gold); }
+.code { font-size: 64px; font-weight: 700; letter-spacing: 10px; color: var(--navy); text-align: center; direction: ltr; }
+.qr { display: flex; justify-content: center; }
+.qr svg { width: 180px; height: 180px; }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.team { border-radius: 12px; padding: 10px; color: #fff; min-height: 90px; }
+.team h3 { font-size: 17px; margin-bottom: 4px; }
+.team div { font-size: 14px; opacity: .95; }
+.podium { display: flex; flex-direction: column; gap: 8px; }
+.podium .chip:first-child { background: #fff8d6; border: 2px solid var(--gold); font-size: 20px; }
+/* الجوال */
+.phone { max-width: 520px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.tbtn { width: 100%; border-radius: 12px; padding: 14px; color: #fff; font-weight: 700; font-size: 18px; display: flex; justify-content: space-between; }
+.tgt { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: right; color: var(--ink); }
+.tgt.sel { border-color: var(--bad); background: #fdecec; }
+.hp { letter-spacing: 2px; color: var(--bad); font-size: 13px; direction: ltr; }
+.grp { font-size: 14px; color: var(--mut); margin-top: 6px; }
+.big { font-size: 22px; font-weight: 700; color: var(--navy); text-align: center; }
+.center { text-align: center; }
+.err { background: #fdecec; color: #8e1b1b; border-radius: 10px; padding: 10px; }
+@keyframes march { to { stroke-dashoffset: -34; } }
+.arrow { animation: march 1s linear infinite; }
+@media (max-width: 900px) {
+  .home { grid-template-columns: 1fr; }
+  .game { grid-template-columns: 1fr; }
+  .mapbox { position: static; order: -1; }
+  .code { font-size: 48px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(() => {
+const app = document.getElementById("app");
+const QS = new URLSearchParams(location.search);
+const HOST = (QS.get("host") || "").toUpperCase();
+const ROOM = HOST || (QS.get("r") || "").toUpperCase();
+const NAMES = ["النخيل", "السدر", "الطلح", "الغضا", "الأثل", "السمر"];
+const COLORS = ["#2e7d32", "#8d5524", "#c62828", "#1565c0", "#6a1b9a", "#ef6c00"];
+const FULL = { city: 2, well: 1, castle: 3, center: 3 };
+const AR = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+let V = null, ver = 0, off = 0, busy = false, lastTick = 0, err = "", sel = null;
+let hk = ROOM ? LS.get("wahat:hk:" + ROOM) : null;
+let pid = ROOM ? LS.get("wahat:pid:" + ROOM) : null;
+const isHost = !!HOST && !!hk;
+const now = () => Date.now() + off;
+
+async function post(body) {
+  const r = await fetch("/api/wahat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "خطأ");
+  return j;
+}
+async function poll(force) {
+  if (!ROOM || busy) return;
+  busy = true;
+  try {
+    const u = `/api/wahat?r=${ROOM}${pid ? "&pid=" + pid : ""}${!force && ver ? "&since=" + ver : ""}`;
+    const t0 = Date.now();
+    const r = await fetch(u, { cache: "no-store" });
+    const j = await r.json();
+    if (!r.ok) { err = j.error === "room" ? "لم نجد هذه الغرفة. تأكد من الرمز." : "تعذّر الاتصال"; render(); return; }
+    off = j.now - Math.round((t0 + Date.now()) / 2);
+    if (j.same) return;
+    const changed = !V || V.phase !== j.phase || V.qi !== j.qi;
+    if (changed) sel = null;
+    V = j; ver = j.v; err = "";
+    render();
+  } catch { /* نعيد المحاولة في الدورة التالية */ }
+  finally { busy = false; }
+}
+async function act(body) {
+  try { await post({ r: ROOM, pid, hk, ...body }); }
+  catch (e) { err = e.message === "phase" ? "انتهى الوقت" : e.message === "target" ? "لا يمكن مهاجمة هذا الهدف" : "تعذّر الإرسال"; render(); }
+  await poll(true);
+}
+
+// —— الخريطة ——
+const teamName = (t) => (V.cfg.teams[t] || {}).n || NAMES[t];
+const teamColor = (t) => (V.cfg.teams[t] || {}).c || COLORS[t];
+function nodeName(n) {
+  if (n.k === "center") return "الواحة الكبرى";
+  if (n.k === "castle") return "قلعة " + teamName(n.s);
+  if (n.k === "well") return "بئر " + AR(Number(n.id.slice(1)) + 1);
+  return "مدينة " + teamName(n.s) + " " + AR("abc".indexOf(n.id.slice(-1)) + 1);
+}
+const byId = (id) => V.nodes.find((x) => x.id === id);
+function legal(t, id) {
+  const n = byId(id);
+  if (!n || n.o === t) return false;
+  if (n.k === "castle") return n.s === t || V.nodes.some((x) => x.k === "city" && x.s === n.s && x.o === t);
+  if (n.k === "center") { const w = V.nodes.filter((x) => x.k === "well"); return w.filter((x) => x.o === t).length >= Math.min(2, w.length); }
+  return true;
+}
+const hpDots = (n) => { const f = FULL[n.k]; return "●".repeat(n.hp) + "○".repeat(Math.max(0, f - n.hp)); };
+function origin(t, target) {
+  let best = null, bd = 1e9;
+  for (const n of V.nodes) if (n.o === t && n.id !== target.id) { const d = (n.x - target.x) ** 2 + (n.y - target.y) ** 2; if (d < bd) { bd = d; best = n; } }
+  if (best) return best;
+  const k = V.nodes.find((x) => x.id === "k" + t);
+  return k || { x: 500, y: 500 };
+}
+function mapSVG() {
+  const n = V.cfg.teams.length, C = 500;
+  let s = `<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg"><defs>
+    <radialGradient id="vg" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#efe2bf" stop-opacity="0"/><stop offset="100%" stop-color="#a88a4a" stop-opacity=".45"/></radialGradient>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+    <rect width="1000" height="1000" fill="#efe2bf"/>`;
+  const rr = Math.min(230, 300 * Math.sin(Math.PI / n) * 0.98);
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; s += `<circle cx="${C + 305 * Math.cos(a)}" cy="${C + 305 * Math.sin(a)}" r="${rr}" fill="${teamColor(i)}" opacity=".10"/>`; }
+  const L = (a, b) => { const p = byId(a), q = byId(b); return p && q ? `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#a88a4a" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" opacity=".7"/>` : ""; };
+  for (let i = 0; i < n; i++) { s += L("g", `c${i}a`) + L(`c${i}a`, `c${i}b`) + L(`c${i}a`, `c${i}c`) + L(`c${i}b`, "k" + i) + L(`c${i}c`, "k" + i) + L("w" + i, `c${i}c`) + L("w" + i, `c${(i + 1) % n}b`); }
+  for (const nd of V.nodes) {
+    const col = nd.o >= 0 ? teamColor(nd.o) : "#9aa5b1";
+    if (nd.k === "center") s += `<circle cx="${nd.x}" cy="${nd.y}" r="62" fill="${nd.o >= 0 ? col : "#fff"}" stroke="${"#c9a227"}" stroke-width="7"/><text x="${nd.x}" y="${nd.y + 9}" font-size="26" font-weight="700" text-anchor="middle" fill="${nd.o >= 0 ? "#fff" : "#0f2a4a"}">الكبرى</text>`;
+    else if (nd.k === "castle") s += `<rect x="${nd.x - 36}" y="${nd.y - 36}" width="72" height="72" rx="12" fill="${col}" stroke="#fff" stroke-width="6"/><path d="M${nd.x - 18} ${nd.y + 14}v-22h8v8h6v-8h8v8h6v-8h8v22z" fill="#fff" opacity=".9"/>`;
+    else if (nd.k === "well") s += `<circle cx="${nd.x}" cy="${nd.y}" r="26" fill="#fff" stroke="${col}" stroke-width="7"/><circle cx="${nd.x}" cy="${nd.y}" r="11" fill="#4aa3df"/>`;
+    else s += `<circle cx="${nd.x}" cy="${nd.y}" r="28" fill="${col}" stroke="#fff" stroke-width="6"/>`;
+    const f = FULL[nd.k];
+    if (nd.hp < f) for (let k = 0; k < f; k++) s += `<circle cx="${nd.x - (f - 1) * 12 + k * 24}" cy="${nd.y - (nd.k === "center" ? 82 : 54)}" r="9" fill="${k < nd.hp ? "#c62828" : "#fff"}" stroke="#c62828" stroke-width="3"/>`;
+    if (nd.k === "castle") s += `<text x="${nd.x}" y="${nd.y + 64}" font-size="26" font-weight="700" text-anchor="middle" fill="#3b2a12">${esc(teamName(nd.s))}</text>`;
+  }
+  const picks = V.picks || {};
+  const rmap = {}; if (V.last) for (const x of V.last.res) rmap[x.t] = x;
+  for (const [t0, id] of Object.entries(picks)) {
+    const t = Number(t0), b = byId(id); if (!b) continue;
+    const a = V.phase === "res" && V.lastFrom && V.lastFrom[t] ? V.lastFrom[t] : origin(t, b);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, pad = 44;
+    const bx = b.x - (dx / len) * pad, by = b.y - (dy / len) * pad;
+    const mx = (a.x + bx) / 2 - dy * 0.18, my = (a.y + by) / 2 + dx * 0.18;
+    const r = rmap[t]; const blocked = r && !["take", "hit"].includes(r.r) && V.phase === "res";
+    s += `<path class="${V.phase === "res" ? "" : "arrow"}" d="M${a.x} ${a.y} Q${mx} ${my} ${bx} ${by}" fill="none" stroke="${teamColor(t)}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${blocked ? "4 14" : "20 14"}" opacity="${blocked ? 0.45 : 1}" marker-end="url(#ah)"/>`;
+    if (V.phase === "res" && r && r.r === "blk") s += `<g transform="translate(${mx - 22} ${my - 26})"><path d="M22 0L44 9V24C44 39 33 48 22 52C11 48 0 39 0 24V9Z" fill="#f0a020" stroke="#fff" stroke-width="4"/></g>`;
+    if (V.phase === "res" && r && (r.r === "take" || r.r === "hit")) s += `<circle cx="${b.x}" cy="${b.y}" r="52" fill="none" stroke="${teamColor(t)}" stroke-width="6"/>`;
+  }
+  return s + `<rect width="1000" height="1000" fill="url(#vg)" pointer-events="none"/></svg>`;
+}
+
+// —— نصوص النتيجة ——
+function resLine(x) {
+  const T = `<b>${esc(teamName(x.t))}</b>`, nd = x.id ? byId(x.id) : null, N = nd ? esc(nodeName(nd)) : "";
+  const tag = x.x2 ? " ⚡ ضربة مضاعفة" : "";
+  if (x.r === "take") return [`${T} أخذ ${N}${tag}`, "r-take"];
+  if (x.r === "hit") return [`${T} أصاب ${N}${tag}`, "r-hit"];
+  if (x.r === "blk") return [`🛡️ ${esc(teamName(x.by))} صدّ هجوم ${T} على ${N}`, "r-blk"];
+  if (x.r === "late") return [`${T}: سبقه غيره إلى ${N}`, "r-late"];
+  if (x.r === "miss") return [`${T} أخطأ — لا هجوم`, "r-miss"];
+  if (x.r === "nopick") return [`${T} أجاب صحيحًا لكنه لم يختر هدفًا`, "r-nopick"];
+  if (x.r === "bad") return [`${T}: الهدف لم يعد متاحًا`, "r-bad"];
+  return [`${T} لم يُجب`, "r-none"];
+}
+const ranking = () => V.cfg.teams.map((tm, t) => ({ t, s: V.scores[t] })).sort((a, b) => b.s - a.s);
+const scoreChips = () => ranking().map(({ t, s }) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)}</b></div>`).join("");
+const timerBar = (total) => `<div class="timer"><i data-total="${total}"></i></div>`;
+const PH = { lobby: "الانتظار", pick: "اختيار الأهداف", reveal: "كشف الأهداف", q: "السؤال", res: "النتيجة", end: "انتهت اللعبة" };
+const topBar = () => `<div class="top"><div class="brand">🌴 واحات</div><div class="meta">${V ? `<span>الغرفة <b style="direction:ltr;display:inline-block">${esc(V.code)}</b></span>${V.phase !== "lobby" && V.phase !== "end" ? `<span>السؤال ${AR(V.qi + 1)} من ${AR(V.cfg.nq)}</span>` : ""}<span class="badge">${PH[V.phase] || ""}</span>` : ""}</div></div>`;
+const phaseTotal = () => V.phase === "pick" ? V.cfg.tPick * 1000 : V.phase === "q" ? V.cfg.tQ * 1000 : V.phase === "reveal" ? 3500 : V.phase === "res" ? 9000 : 0;
+
+// —— الصفحة الرئيسية ——
+let homeN = 4, homeNq = 20, homeTq = 15, homeTp = 10;
+function renderHome() {
+  const names = Array.from({ length: homeN }, (_, i) => `<div class="field"><label><i class="dot" style="background:${COLORS[i]}"></i>الفريق ${AR(i + 1)}</label><input data-tn="${i}" value="${esc(NAMES[i])}" maxlength="20"></div>`).join("");
+  const seg = (k, vals, cur, fmt) => `<div class="seg">${vals.map((v) => `<button data-${k}="${v}" class="${v === cur ? "on" : ""}">${fmt(v)}</button>`).join("")}</div>`;
+  app.innerHTML = `<div class="top"><div class="brand">🌴 واحات</div></div>
+  <div class="hero"><h1>واحات</h1><p>لعبة فرق: اختر هدفك على الخريطة، وأجب أسرع من خصمك</p></div>
+  <div class="home">
+    <div class="card"><h2>انضم إلى غرفة</h2>
+      <div class="field"><label>رمز الغرفة</label><input id="jc" maxlength="4" style="direction:ltr;text-transform:uppercase;font-size:24px;letter-spacing:6px;text-align:center" placeholder="ABCD"></div>
+      <button class="btn gold wide" id="joinGo">دخول</button>
+      ${err ? `<p class="err" style="margin-top:10px">${esc(err)}</p>` : ""}
+    </div>
+    <div class="card"><h2>أنشئ غرفة جديدة</h2>
+      <div class="field"><label>عدد الفرق</label>${seg("n", [2, 3, 4, 5, 6], homeN, AR)}</div>
+      ${names}
+      <div class="field"><label>عدد الأسئلة</label>${seg("nq", [10, 15, 20, 30], homeNq, AR)}</div>
+      <div class="field"><label>وقت السؤال</label>${seg("tq", [10, 15, 20, 30], homeTq, (v) => AR(v) + " ث")}</div>
+      <div class="field"><label>وقت اختيار الهدف</label>${seg("tp", [8, 10, 15, 20], homeTp, (v) => AR(v) + " ث")}</div>
+      <button class="btn wide" id="create">إنشاء الغرفة</button>
+    </div>
+  </div>`;
+}
+
+// —— شاشة المضيف ——
+function renderHost() {
+  if (!V) { app.innerHTML = topBar() + `<div class="wrap">${err ? `<p class="err">${esc(err)}</p>` : `<p class="mut">جارٍ التحميل…</p>`}</div>`; return; }
+  const url = location.origin + "/wahat/?r=" + V.code;
+  let side = "";
+  if (V.phase === "lobby") {
+    let qr = "";
+    try { if (window.qrcode) { const q = qrcode(0, "M"); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); } } catch {}
+    const withP = V.roster.filter((r) => r.length).length;
+    side = `<div class="card"><h2>ادخلوا من جوالاتكم</h2><div class="code">${esc(V.code)}</div><p class="mut center" style="direction:ltr">${esc(url)}</p>${qr ? `<div class="qr">${qr}</div>` : ""}
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
+      <div class="card"><h2>الفرق</h2><div class="teams">${V.cfg.teams.map((tm, t) => `<div class="team" style="background:${teamColor(t)}"><h3>${esc(tm.n)} (${AR(V.roster[t].length)})</h3><div>${V.roster[t].map(esc).join("، ") || "—"}</div></div>`).join("")}</div></div>
+      <button class="btn gold wide" id="start" ${withP < 1 ? "disabled" : ""}>ابدأ اللعبة</button>
+      ${withP < 2 ? `<p class="mut center">يُفضّل أن يدخل لاعب واحد على الأقل في فريقين</p>` : ""}`;
+  } else if (V.phase === "pick") {
+    side = `<div class="card"><h2>الفرق تختار أهدافها سرًّا</h2>${timerBar(phaseTotal())}<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><b>${V.roster[t].length ? (V.picked[t] ? "✓ اختار" : "…") : "—"}</b></div>`).join("")}</div></div>`;
+  } else if (V.phase === "reveal") {
+    const lines = Object.entries(V.picks).map(([t, id]) => `<div class="res r-none"><b>${esc(teamName(+t))}</b> ← ${esc(nodeName(byId(id)))}</div>`);
+    const pairs = Object.entries(V.picks).filter(([t, id]) => { const n = byId(id); return n && n.o >= 0 && V.picks[n.o] && byId(V.picks[n.o]).o === +t && +t < n.o; });
+    side = `<div class="card"><h2>انكشفت الأهداف!</h2>${pairs.map(([t, id]) => `<div class="res r-blk">⚔️ ${esc(teamName(+t))} و${esc(teamName(byId(id).o))} يهاجمان بعضهما</div>`).join("")}<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${lines.join("") || `<p class="mut">لم يختر أحد هدفًا</p>`}</div><p class="mut center" style="margin-top:8px">استعدّوا… السؤال قادم</p></div>`;
+  } else if (V.phase === "q") {
+    side = `<div class="card"><div class="qhead"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
+      <div class="opts">${V.cur.o.map((o) => `<div class="opt">${esc(o)}</div>`).join("")}</div><div style="margin-top:12px">${timerBar(phaseTotal())}</div></div>
+      <div class="card"><h2>من أجاب؟</h2><div style="display:flex;flex-direction:column;gap:6px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><b>${AR(V.answered[t])} من ${AR(V.roster[t].length)}</b></div>`).join("")}</div><p class="mut center" style="margin-top:6px">لا تظهر الإجابات حتى ينتهي الوقت</p></div>`;
+  } else if (V.phase === "res") {
+    const fast = V.last.fastest >= 0 ? `<div class="res x2">⚡ الأسرع: <b>${esc(teamName(V.last.fastest))}</b> (${AR((V.last.tt[V.last.fastest] / 1000).toFixed(1))} ث)</div>` : `<div class="res r-none">لم يُجب أحد إجابة صحيحة</div>`;
+    side = `<div class="card"><div class="qhead"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
+      <div class="opts">${V.cur.o.map((o, i) => `<div class="opt ${i === V.cur.a ? "ok" : ""}">${esc(o)}${i === V.cur.a ? " ✓" : ""}</div>`).join("")}</div></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:6px">${fast}${V.last.res.map((x) => { const [h, c] = resLine(x); return `<div class="res ${c}">${h}</div>`; }).join("")}</div>
+      <div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>
+      <button class="btn gold wide" id="next">${V.qi + 1 >= V.cfg.nq ? "النتيجة النهائية" : "السؤال التالي"}</button>${timerBar(phaseTotal())}`;
+  } else if (V.phase === "end") {
+    const rk = ranking();
+    side = `<div class="card"><h2>🏆 الفائز: ${esc(teamName(rk[0].t))}</h2><div class="podium">${rk.map(({ t, s }, i) => `<div class="chip"><span>${AR(i + 1)}. <i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)} نقطة</b></div>`).join("")}</div></div>
+      <button class="btn gold wide" id="again">لعبة جديدة بنفس الفرق</button>`;
+  }
+  if (V.phase !== "lobby" && V.phase !== "end" && V.phase !== "res") side += `<div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>`;
+  app.innerHTML = topBar() + `<div class="wrap"><div class="game"><div class="side">${err ? `<p class="err">${esc(err)}</p>` : ""}${side}</div><div class="mapbox">${mapSVG()}</div></div></div>`;
+  updTimers();
+}
+
+// —— شاشة اللاعب ——
+function renderPlayer() {
+  if (!V) { app.innerHTML = topBar() + `<div class="phone">${err ? `<p class="err">${esc(err)}</p><a class="btn ghost" href="/wahat/">الرجوع</a>` : `<p class="mut center">جارٍ التحميل…</p>`}</div>`; return; }
+  const me = V.me;
+  let body = "";
+  if (!me || QS.get("team") === "1") {
+    const saved = LS.get("wahat:name") || "";
+    body = `<div class="card"><h2>أهلًا بك في الغرفة ${esc(V.code)}</h2><div class="field"><label>اسمك</label><input id="nm" maxlength="24" value="${esc(me ? me.n : saved)}" placeholder="اكتب اسمك"></div>
+      <p class="mut">اختر فريقك:</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${V.cfg.teams.map((tm, t) => `<button class="tbtn" data-join="${t}" style="background:${teamColor(t)}"><span>${esc(tm.n)}</span><span>${AR(V.roster[t].length)} 👤</span></button>`).join("")}</div></div>`;
+  } else {
+    const myT = me.t, C = teamColor(myT);
+    const head = `<div class="chip" style="background:${C};color:#fff"><span>فريق <b style="color:#fff">${esc(teamName(myT))}</b></span><span>${esc(me.n)}</span></div>`;
+    if (V.phase === "lobby") {
+      body = head + `<div class="card center"><p class="big">بانتظار المضيف…</p><p class="mut" style="margin-top:6px">في فريقك: ${V.roster[myT].map(esc).join("، ")}</p><a class="btn ghost" style="display:inline-block;margin-top:12px;text-decoration:none" href="?r=${V.code}&team=1">تغيير الفريق</a></div>`;
+    } else if (V.phase === "pick") {
+      const cur = sel || V.myPick;
+      const groups = [["آبار", "well"], ["مدن الخصوم", "city"], ["القلاع", "castle"], ["الواحة الكبرى", "center"]];
+      const list = groups.map(([g, k]) => {
+        const items = V.nodes.filter((n) => n.k === k && legal(myT, n.id));
+        if (!items.length) return "";
+        return `<div class="grp">${g}</div>` + items.map((n) => `<button class="tgt ${cur === n.id ? "sel" : ""}" data-pick="${n.id}"><span><i class="dot" style="background:${n.o >= 0 ? teamColor(n.o) : "#9aa5b1"}"></i>${esc(nodeName(n))}</span><span class="hp">${hpDots(n)}</span></button>`).join("");
+      }).join("");
+      body = head + `<div class="card"><p class="center mut">اختر هدف فريقك (لا يراه غيركم) — آخر اختيار من أي عضو هو المعتمد</p>${timerBar(phaseTotal())}<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${list}</div></div>`;
+    } else if (V.phase === "reveal") {
+      const id = V.picks[myT];
+      body = head + `<div class="card center"><p class="mut">هدفكم</p><p class="big">${id ? esc(nodeName(byId(id))) : "لم تختاروا هدفًا — يمكنكم الدفاع فقط"}</p><p class="mut" style="margin-top:14px">استعدّوا… السؤال بعد لحظات</p></div><div class="mapbox">${mapSVG()}</div>`;
+    } else if (V.phase === "q") {
+      const mine = V.myAns ? V.myAns.c : -1;
+      body = head + `<div class="card">${timerBar(phaseTotal())}<div class="qhead" style="margin-top:10px"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${V.cur.o.map((o, i) => `<button class="opt ${mine === i ? "mine" : ""}" data-ans="${i}" ${mine >= 0 ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
+        ${mine >= 0 ? `<p class="mut center" style="margin-top:8px">سُجّلت إجابتك في ${AR((V.myAns.ms / 1000).toFixed(1))} ث</p>` : ""}</div>`;
+    } else if (V.phase === "res") {
+      const mine = V.myAns ? V.myAns.c : -1, ok = mine === V.cur.a;
+      const mr = V.last.res.find((x) => x.t === myT);
+      const [h, c] = mr ? resLine(mr) : ["", ""];
+      body = head + `<div class="card center"><p class="big" style="color:${mine < 0 ? "var(--mut)" : ok ? "var(--ok)" : "var(--bad)"}">${mine < 0 ? "لم تُجب" : ok ? "✓ إجابة صحيحة" : "✗ إجابة خاطئة"}</p>
+        ${V.last.fastest === myT ? `<p class="res x2" style="margin-top:8px">⚡ فريقكم الأسرع: ضربة مضاعفة</p>` : ""}
+        <p class="mut" style="margin-top:8px">الجواب: <b>${esc(V.cur.o[V.cur.a])}</b></p></div>
+        ${h ? `<div class="res ${c}">${h}</div>` : ""}
+        <div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>`;
+    } else if (V.phase === "end") {
+      const rk = ranking(), pos = rk.findIndex((x) => x.t === myT) + 1;
+      body = head + `<div class="card center"><p class="big">${pos === 1 ? "🏆 فاز فريقكم!" : "انتهت اللعبة — مركزكم " + AR(pos)}</p></div><div class="card"><div class="podium">${rk.map(({ t, s }, i) => `<div class="chip"><span>${AR(i + 1)}. <i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)}</b></div>`).join("")}</div></div>`;
+    }
+  }
+  app.innerHTML = topBar() + `<div class="phone">${err ? `<p class="err">${esc(err)}</p>` : ""}${body}</div>`;
+  updTimers();
+}
+
+function render() { if (!ROOM) return renderHome(); if (HOST) { if (!hk) { err = "هذه الشاشة للمضيف الذي أنشأ الغرفة"; } return renderHost(); } renderPlayer(); }
+function updTimers() {
+  if (!V || !V.pEnd) return;
+  const left = Math.max(0, V.pEnd - now());
+  document.querySelectorAll(".timer i").forEach((el) => { const tot = Number(el.dataset.total) || 1; el.style.width = Math.min(100, (left / tot) * 100) + "%"; });
+}
+
+// —— الأحداث ——
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest("button, [data-n]"); if (!b) return;
+  const d = b.dataset;
+  if (d.n) { homeN = +d.n; return renderHome(); }
+  if (d.nq) { homeNq = +d.nq; return renderHome(); }
+  if (d.tq) { homeTq = +d.tq; return renderHome(); }
+  if (d.tp) { homeTp = +d.tp; return renderHome(); }
+  if (b.id === "joinGo") { const c = (document.getElementById("jc").value || "").trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) { err = "اكتب الرمز من ٤ خانات"; return renderHome(); } location.href = "/wahat/?r=" + c; return; }
+  if (b.id === "create") {
+    const teams = [...document.querySelectorAll("[data-tn]")].map((i) => i.value.trim());
+    b.disabled = true;
+    try { const j = await post({ a: "create", teams, nq: homeNq, tQ: homeTq, tPick: homeTp }); LS.set("wahat:hk:" + j.code, j.hk); location.href = "/wahat/?host=" + j.code; }
+    catch { err = "تعذّر إنشاء الغرفة"; b.disabled = false; renderHome(); }
+    return;
+  }
+  if (b.id === "copy") { try { await navigator.clipboard.writeText(location.origin + "/wahat/?r=" + V.code); b.textContent = "نُسخ ✓"; } catch {} return; }
+  if (b.id === "start") return act({ a: "start" });
+  if (b.id === "next") return act({ a: "next" });
+  if (b.id === "again") return act({ a: "again" });
+  if (d.join != null) {
+    const nm = (document.getElementById("nm").value || "").trim();
+    if (!nm) { err = "اكتب اسمك أولًا"; return renderPlayer(); }
+    LS.set("wahat:name", nm);
+    try { const j = await post({ a: "join", r: ROOM, n: nm, t: +d.join, pid }); pid = j.pid; LS.set("wahat:pid:" + ROOM, pid); err = ""; if (QS.get("team")) history.replaceState(null, "", "?r=" + ROOM); QS.delete("team"); }
+    catch { err = "تعذّر الدخول"; }
+    return poll(true);
+  }
+  if (d.pick) { sel = d.pick; renderPlayer(); return act({ a: "pick", id: d.pick }); }
+  if (d.ans != null) {
+    document.querySelectorAll("[data-ans]").forEach((x) => (x.disabled = true));
+    b.classList.add("mine");
+    return act({ a: "answer", c: +d.ans });
+  }
+});
+app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "jc") document.getElementById("joinGo").click(); });
+
+setInterval(() => {
+  updTimers();
+  if (!V || !V.pEnd || !["pick", "reveal", "q", "res"].includes(V.phase)) return;
+  const late = now() - V.pEnd;
+  // المضيف يقدّم المراحل عند انتهاء وقتها، واللاعبون احتياطًا إن غابت شاشة المضيف
+  if ((isHost && late > 300) || late > 2500) {
+    if (Date.now() - lastTick > 1200) { lastTick = Date.now(); post({ a: "tick", r: ROOM }).then(() => poll(true)).catch(() => {}); }
+  }
+}, 250);
+if (ROOM) { poll(true); setInterval(poll, 800); }
+render();
+})();
+</script>
+</body>
+</html>
