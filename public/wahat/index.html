@@ -56,6 +56,20 @@ input, select { font: inherit; }
 .opt.ok { background: #e8f5e9; border-color: var(--ok); color: #1b5e20; }
 .opt.no { background: #fdecec; border-color: var(--bad); color: #8e1b1b; }
 .opt.mine { border-color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.status { background: #fff7dc; border-bottom: 2px solid var(--gold); color: var(--navy); font-weight: 700; font-size: 19px; text-align: center; padding: 10px 16px; line-height: 1.5; }
+.status small { display: block; font-weight: 400; font-size: 14px; color: var(--mut); }
+.tcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.tcol { border-radius: 12px; padding: 10px; color: #fff; display: flex; flex-direction: column; gap: 6px; min-height: 96px; }
+.tcol.mine { outline: 4px solid var(--gold); outline-offset: 2px; }
+.tcol h3 { font-size: 17px; display: flex; justify-content: space-between; }
+.tcol .ppl { font-size: 15px; line-height: 1.6; flex: 1; }
+.tcol button { background: rgba(255,255,255,.95); color: var(--navy); border: 0; border-radius: 8px; padding: 7px; font: inherit; font-weight: 700; cursor: pointer; }
+.spec { font-size: 14px; color: var(--mut); margin-top: 8px; }
+details.log { background: var(--card); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.07); padding: 12px 14px; }
+details.log summary { font-weight: 700; cursor: pointer; color: var(--navy); }
+.logbox { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-height: 320px; overflow-y: auto; }
+.logq { font-size: 13px; color: var(--mut); margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.logbox .res { font-size: 14px; padding: 5px 10px; }
 .res { border-radius: 10px; padding: 8px 12px; font-size: 16px; line-height: 1.5; }
 .r-take, .r-hit { background: #e8f5e9; color: #1b5e20; }
 .r-blk { background: #fff4e0; color: #8a5300; }
@@ -138,7 +152,7 @@ async function poll(force) {
 }
 async function act(body) {
   try { await post({ r: ROOM, pid, hk, ...body }); }
-  catch (e) { err = e.message === "phase" ? "انتهى الوقت" : e.message === "target" ? "لا يمكن مهاجمة هذا الهدف" : "تعذّر الإرسال"; render(); }
+  catch (e) { err = e.message === "phase" ? "انتهى الوقت" : e.message === "target" ? "لا يمكن مهاجمة هذا الهدف" : e.message === "locked" ? "لا يمكن تغيير الفريق أثناء اللعب" : e.message === "spectator" ? "انضم لفريق أولًا" : "تعذّر الإرسال"; render(); }
   await poll(true);
 }
 
@@ -223,6 +237,58 @@ const PH = { lobby: "الانتظار", pick: "اختيار الأهداف", rev
 const topBar = () => `<div class="top"><div class="brand">🌴 واحات</div><div class="meta">${V ? `<span>الغرفة <b style="direction:ltr;display:inline-block">${esc(V.code)}</b></span>${V.phase !== "lobby" && V.phase !== "end" ? `<span>السؤال ${AR(V.qi + 1)} من ${AR(V.cfg.nq)}</span>` : ""}<span class="badge">${PH[V.phase] || ""}</span>` : ""}</div></div>`;
 const phaseTotal = () => V.phase === "pick" ? V.cfg.tPick * 1000 : V.phase === "q" ? V.cfg.tQ * 1000 : V.phase === "reveal" ? 3500 : V.phase === "res" ? 9000 : 0;
 
+// —— شريط الحالة: جملة واحدة تقول ما المطلوب الآن ——
+function statusBar(host) {
+  if (!V) return "";
+  const me = V.me, myT = me ? me.t : -1, playing = myT >= 0, sec = (ms) => AR(Math.ceil(ms / 1000));
+  let a = "", b = "";
+  if (V.phase === "lobby") {
+    if (host) { const n = V.roster.reduce((x, r) => x + r.length, 0); a = n ? `${AR(n)} في الفرق — اضغط «ابدأ اللعبة» حين تكتمل` : "بانتظار دخول اللاعبين"; b = "يمكنك توزيعهم عشوائيًا، أو الانضمام لفريق والمشاركة"; }
+    else if (!me) a = "اكتب اسمك للدخول";
+    else if (!playing) a = "اختر فريقًا للانضمام";
+    else { a = `أنت في ${teamName(myT)} — بانتظار المضيف ليبدأ`; b = "تستطيع الانتقال لفريق آخر قبل البدء"; }
+  } else if (V.phase === "pick") {
+    if (playing) { a = V.myPick ? `هدفكم: ${nodeName(byId(V.myPick))}` : "اختاروا هدفكم سرًّا"; b = V.myPick ? "تستطيعون تغييره حتى ينتهي الوقت" : "لا يرى الفرق الأخرى اختياركم"; }
+    else { a = "الفرق تختار أهدافها سرًّا"; b = `اختار ${AR(V.picked.filter(Boolean).length)} من ${AR(V.cfg.teams.length)}`; }
+  } else if (V.phase === "reveal") { a = "انكشفت الأهداف! استعدّوا للسؤال"; }
+  else if (V.phase === "q") {
+    if (playing && V.myAns) { a = "سُجّلت إجابتك — انتظر النتيجة"; }
+    else if (playing) { a = `أجب الآن — حرف «${V.cur.l}»`; b = "أول إجابة صحيحة من فريقك هي التي تُحسب"; }
+    else { a = `السؤال ${AR(V.qi + 1)} — الفرق تجيب`; }
+  } else if (V.phase === "res") {
+    const mr = playing && V.last ? V.last.res.find((x) => x.t === myT) : null;
+    a = mr ? resLine(mr)[0].replace(/<[^>]+>/g, "") : V.last && V.last.fastest >= 0 ? `الأسرع: ${teamName(V.last.fastest)}` : "لم يُجب أحد إجابة صحيحة";
+    b = V.qi + 1 >= V.cfg.nq ? "بعدها النتيجة النهائية" : "السؤال التالي بعد لحظات";
+  } else if (V.phase === "end") { const rk = ranking(); a = `🏆 انتهت اللعبة — الفائز ${teamName(rk[0].t)}`; }
+  if (!playing && me && V.phase !== "lobby" && V.phase !== "end" && !host) b = "أنت تتفرج — تستطيع الانضمام لفريق في أي وقت";
+  return `<div class="status">${esc(a)}${b ? `<small>${esc(b)}</small>` : ""}</div>`;
+}
+// —— الفرق: أعمدة ملوّنة بأسماء اللاعبين وزر الانضمام ——
+function teamsCols() {
+  const me = V.me, open = me && (V.phase === "lobby" || V.phase === "end" || me.t < 0);
+  return `<div class="tcols">${V.cfg.teams.map((tm, t) => `<div class="tcol ${me && me.t === t ? "mine" : ""}" style="background:${teamColor(t)}">
+    <h3><span>${esc(tm.n)}</span><span>${AR(V.roster[t].length)}</span></h3><div class="ppl">${V.roster[t].map(esc).join("<br>") || "—"}</div>
+    ${open && me.t !== t ? `<button data-tjoin="${t}">انضم</button>` : ""}</div>`).join("")}</div>
+    ${V.spec.length ? `<p class="spec">المتفرجون: ${V.spec.map(esc).join("، ")}</p>` : ""}`;
+}
+// —— سجل اللعبة: الأحدث أولًا ——
+let logOpen = null; // يبقى السجل مفتوحًا أو مغلقًا كما تركه اللاعب رغم تحديث الشاشة
+function logBox(open) {
+  if (logOpen != null) open = logOpen;
+  if (!V.log || !V.log.length) return "";
+  const items = V.log.slice().reverse().map((e) => `<div class="logq">السؤال ${AR(e.qi + 1)} • حرف «${esc(e.l)}» • الجواب: ${esc(e.a)}</div>` +
+    e.res.filter((x) => x.r !== "none").map((x) => { const [h, c] = resLine(x); return `<div class="res ${c}">${h}</div>`; }).join("")).join("");
+  return `<details class="log" ${open ? "open" : ""}><summary>سجل اللعبة (${AR(V.log.length)})</summary><div class="logbox">${items}</div></details>`;
+}
+function pickList(myT, cur) {
+  const groups = [["آبار", "well"], ["مدن الخصوم", "city"], ["القلاع", "castle"], ["الواحة الكبرى", "center"]];
+  return groups.map(([g, k]) => {
+    const items = V.nodes.filter((n) => n.k === k && legal(myT, n.id));
+    if (!items.length) return "";
+    return `<div class="grp">${g}</div>` + items.map((n) => `<button class="tgt ${cur === n.id ? "sel" : ""}" data-pick="${n.id}"><span><i class="dot" style="background:${n.o >= 0 ? teamColor(n.o) : "#9aa5b1"}"></i>${esc(nodeName(n))}</span><span class="hp">${hpDots(n)}</span></button>`).join("");
+  }).join("");
+}
+const nameForm = (btn) => `<div class="field"><label>اسمك</label><input id="nm" maxlength="24" value="${esc(LS.get("wahat:name") || "")}" placeholder="اكتب اسمك"></div><button class="btn gold wide" id="enter">${btn}</button>`;
 // —— الصفحة الرئيسية ——
 let homeN = 4, homeNq = 20, homeTq = 15, homeTp = 10;
 function renderHome() {
@@ -247,6 +313,7 @@ function renderHome() {
   </div>`;
 }
 
+const cfgSeg = (k, vals, cur, fmt) => `<div class="seg">${vals.map((v) => `<button data-${k}="${v}" class="${v === cur ? "on" : ""}">${fmt(v)}</button>`).join("")}</div>`;
 // —— شاشة المضيف ——
 function renderHost() {
   if (!V) { app.innerHTML = topBar() + `<div class="wrap">${err ? `<p class="err">${esc(err)}</p>` : `<p class="mut">جارٍ التحميل…</p>`}</div>`; return; }
@@ -258,18 +325,25 @@ function renderHost() {
     const withP = V.roster.filter((r) => r.length).length;
     side = `<div class="card"><h2>ادخلوا من جوالاتكم</h2><div class="code">${esc(V.code)}</div><p class="mut center" style="direction:ltr">${esc(url)}</p>${qr ? `<div class="qr">${qr}</div>` : ""}
       <div class="row" style="margin-top:10px"><button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
-      <div class="card"><h2>الفرق</h2><div class="teams">${V.cfg.teams.map((tm, t) => `<div class="team" style="background:${teamColor(t)}"><h3>${esc(tm.n)} (${AR(V.roster[t].length)})</h3><div>${V.roster[t].map(esc).join("، ") || "—"}</div></div>`).join("")}</div></div>
+      <div class="card"><h2>الفرق</h2>${teamsCols()}
+        <div class="row" style="margin-top:10px"><button class="btn ghost" id="shuffle">توزيع عشوائي</button><button class="btn ghost" id="reset">إعادة الفرق</button></div></div>
+      <div class="card"><h2>إعدادات المباراة</h2>
+        <div class="field"><label>عدد الأسئلة</label>${cfgSeg("cq", [5, 10, 15, 20, 30], V.cfg.nq, AR)}</div>
+        <div class="field"><label>وقت السؤال</label>${cfgSeg("ct", [10, 15, 20, 30], V.cfg.tQ, (v) => AR(v) + " ث")}</div>
+        <div class="field"><label>وقت اختيار الهدف</label>${cfgSeg("cp", [8, 10, 15, 20], V.cfg.tPick, (v) => AR(v) + " ث")}</div></div>
+      ${V.me ? "" : `<div class="card"><h2>العب أنت أيضًا</h2><p class="mut" style="margin-bottom:8px">ادخل باسمك ثم اختر فريقك من الأعمدة أعلاه</p>${nameForm("دخول")}</div>`}
       <button class="btn gold wide" id="start" ${withP < 1 ? "disabled" : ""}>ابدأ اللعبة</button>
       ${withP < 2 ? `<p class="mut center">يُفضّل أن يدخل لاعب واحد على الأقل في فريقين</p>` : ""}`;
   } else if (V.phase === "pick") {
     side = `<div class="card"><h2>الفرق تختار أهدافها سرًّا</h2>${timerBar(phaseTotal())}<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><b>${V.roster[t].length ? (V.picked[t] ? "✓ اختار" : "…") : "—"}</b></div>`).join("")}</div></div>`;
+    if (V.me && V.me.t >= 0) side += `<div class="card"><h2>هدف فريقك (${esc(teamName(V.me.t))})</h2><div style="display:flex;flex-direction:column;gap:8px">${pickList(V.me.t, sel || V.myPick)}</div></div>`;
   } else if (V.phase === "reveal") {
     const lines = Object.entries(V.picks).map(([t, id]) => `<div class="res r-none"><b>${esc(teamName(+t))}</b> ← ${esc(nodeName(byId(id)))}</div>`);
     const pairs = Object.entries(V.picks).filter(([t, id]) => { const n = byId(id); return n && n.o >= 0 && V.picks[n.o] && byId(V.picks[n.o]).o === +t && +t < n.o; });
     side = `<div class="card"><h2>انكشفت الأهداف!</h2>${pairs.map(([t, id]) => `<div class="res r-blk">⚔️ ${esc(teamName(+t))} و${esc(teamName(byId(id).o))} يهاجمان بعضهما</div>`).join("")}<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${lines.join("") || `<p class="mut">لم يختر أحد هدفًا</p>`}</div><p class="mut center" style="margin-top:8px">استعدّوا… السؤال قادم</p></div>`;
   } else if (V.phase === "q") {
     side = `<div class="card"><div class="qhead"><div class="letter">${esc(V.cur.l)}</div><div class="qtext">${esc(V.cur.q)}</div></div>
-      <div class="opts">${V.cur.o.map((o) => `<div class="opt">${esc(o)}</div>`).join("")}</div><div style="margin-top:12px">${timerBar(phaseTotal())}</div></div>
+      <div class="opts">${V.me && V.me.t >= 0 ? V.cur.o.map((o, i) => `<button class="opt ${V.myAns && V.myAns.c === i ? "mine" : ""}" data-ans="${i}" ${V.myAns ? "disabled" : ""}>${esc(o)}</button>`).join("") : V.cur.o.map((o) => `<div class="opt">${esc(o)}</div>`).join("")}</div><div style="margin-top:12px">${timerBar(phaseTotal())}</div></div>
       <div class="card"><h2>من أجاب؟</h2><div style="display:flex;flex-direction:column;gap:6px">${V.cfg.teams.map((tm, t) => `<div class="chip"><span><i class="dot" style="background:${teamColor(t)}"></i>${esc(tm.n)}</span><b>${AR(V.answered[t])} من ${AR(V.roster[t].length)}</b></div>`).join("")}</div><p class="mut center" style="margin-top:6px">لا تظهر الإجابات حتى ينتهي الوقت</p></div>`;
   } else if (V.phase === "res") {
     const fast = V.last.fastest >= 0 ? `<div class="res x2">⚡ الأسرع: <b>${esc(teamName(V.last.fastest))}</b> (${AR((V.last.tt[V.last.fastest] / 1000).toFixed(1))} ث)</div>` : `<div class="res r-none">لم يُجب أحد إجابة صحيحة</div>`;
@@ -284,7 +358,8 @@ function renderHost() {
       <button class="btn gold wide" id="again">لعبة جديدة بنفس الفرق</button>`;
   }
   if (V.phase !== "lobby" && V.phase !== "end" && V.phase !== "res") side += `<div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>`;
-  app.innerHTML = topBar() + `<div class="wrap"><div class="game"><div class="side">${err ? `<p class="err">${esc(err)}</p>` : ""}${side}</div><div class="mapbox">${mapSVG()}</div></div></div>`;
+  if (V.phase !== "lobby") side += logBox(V.phase === "end");
+  app.innerHTML = topBar() + statusBar(true) + `<div class="wrap"><div class="game"><div class="side">${err ? `<p class="err">${esc(err)}</p>` : ""}${side}</div><div class="mapbox">${mapSVG()}</div></div></div>`;
   updTimers();
 }
 
@@ -293,23 +368,19 @@ function renderPlayer() {
   if (!V) { app.innerHTML = topBar() + `<div class="phone">${err ? `<p class="err">${esc(err)}</p><a class="btn ghost" href="/wahat/">الرجوع</a>` : `<p class="mut center">جارٍ التحميل…</p>`}</div>`; return; }
   const me = V.me;
   let body = "";
-  if (!me || QS.get("team") === "1") {
-    const saved = LS.get("wahat:name") || "";
-    body = `<div class="card"><h2>أهلًا بك في الغرفة ${esc(V.code)}</h2><div class="field"><label>اسمك</label><input id="nm" maxlength="24" value="${esc(me ? me.n : saved)}" placeholder="اكتب اسمك"></div>
-      <p class="mut">اختر فريقك:</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${V.cfg.teams.map((tm, t) => `<button class="tbtn" data-join="${t}" style="background:${teamColor(t)}"><span>${esc(tm.n)}</span><span>${AR(V.roster[t].length)} 👤</span></button>`).join("")}</div></div>`;
+  if (!me) {
+    body = `<div class="card"><h2>أهلًا بك في الغرفة ${esc(V.code)}</h2>${nameForm("دخول")}</div><div class="card"><h2>الفرق</h2>${teamsCols()}</div>`;
+  } else if (me.t < 0) {
+    body = `<div class="chip"><span>${esc(me.n)}</span><span>متفرج</span></div><div class="card"><h2>اختر فريقك</h2>${teamsCols()}</div>` +
+      (V.phase !== "lobby" ? `<div class="card"><h2>النقاط</h2><div style="display:flex;flex-direction:column;gap:6px">${scoreChips()}</div></div>` : "");
   } else {
     const myT = me.t, C = teamColor(myT);
     const head = `<div class="chip" style="background:${C};color:#fff"><span>فريق <b style="color:#fff">${esc(teamName(myT))}</b></span><span>${esc(me.n)}</span></div>`;
     if (V.phase === "lobby") {
-      body = head + `<div class="card center"><p class="big">بانتظار المضيف…</p><p class="mut" style="margin-top:6px">في فريقك: ${V.roster[myT].map(esc).join("، ")}</p><a class="btn ghost" style="display:inline-block;margin-top:12px;text-decoration:none" href="?r=${V.code}&team=1">تغيير الفريق</a></div>`;
+      body = head + `<div class="card"><h2>الفرق</h2>${teamsCols()}</div>`;
     } else if (V.phase === "pick") {
       const cur = sel || V.myPick;
-      const groups = [["آبار", "well"], ["مدن الخصوم", "city"], ["القلاع", "castle"], ["الواحة الكبرى", "center"]];
-      const list = groups.map(([g, k]) => {
-        const items = V.nodes.filter((n) => n.k === k && legal(myT, n.id));
-        if (!items.length) return "";
-        return `<div class="grp">${g}</div>` + items.map((n) => `<button class="tgt ${cur === n.id ? "sel" : ""}" data-pick="${n.id}"><span><i class="dot" style="background:${n.o >= 0 ? teamColor(n.o) : "#9aa5b1"}"></i>${esc(nodeName(n))}</span><span class="hp">${hpDots(n)}</span></button>`).join("");
-      }).join("");
+      const list = pickList(myT, cur);
       body = head + `<div class="card"><p class="center mut">اختر هدف فريقك (لا يراه غيركم) — آخر اختيار من أي عضو هو المعتمد</p>${timerBar(phaseTotal())}<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${list}</div></div>`;
     } else if (V.phase === "reveal") {
       const id = V.picks[myT];
@@ -333,7 +404,8 @@ function renderPlayer() {
       body = head + `<div class="card center"><p class="big">${pos === 1 ? "🏆 فاز فريقكم!" : "انتهت اللعبة — مركزكم " + AR(pos)}</p></div><div class="card"><div class="podium">${rk.map(({ t, s }, i) => `<div class="chip"><span>${AR(i + 1)}. <i class="dot" style="background:${teamColor(t)}"></i>${esc(teamName(t))}</span><b>${AR(s)}</b></div>`).join("")}</div></div>`;
     }
   }
-  app.innerHTML = topBar() + `<div class="phone">${err ? `<p class="err">${esc(err)}</p>` : ""}${body}</div>`;
+  if (me && V.phase !== "lobby") body += logBox(false);
+  app.innerHTML = topBar() + statusBar(false) + `<div class="phone">${err ? `<p class="err">${esc(err)}</p>` : ""}${body}</div>`;
   updTimers();
 }
 
@@ -364,21 +436,28 @@ app.addEventListener("click", async (e) => {
   if (b.id === "start") return act({ a: "start" });
   if (b.id === "next") return act({ a: "next" });
   if (b.id === "again") return act({ a: "again" });
-  if (d.join != null) {
+  if (b.id === "enter") {
     const nm = (document.getElementById("nm").value || "").trim();
-    if (!nm) { err = "اكتب اسمك أولًا"; return renderPlayer(); }
+    if (!nm) { err = "اكتب اسمك أولًا"; return render(); }
     LS.set("wahat:name", nm);
-    try { const j = await post({ a: "join", r: ROOM, n: nm, t: +d.join, pid }); pid = j.pid; LS.set("wahat:pid:" + ROOM, pid); err = ""; if (QS.get("team")) history.replaceState(null, "", "?r=" + ROOM); QS.delete("team"); }
+    try { const j = await post({ a: "join", r: ROOM, n: nm, pid }); pid = j.pid; LS.set("wahat:pid:" + ROOM, pid); err = ""; }
     catch { err = "تعذّر الدخول"; }
     return poll(true);
   }
-  if (d.pick) { sel = d.pick; renderPlayer(); return act({ a: "pick", id: d.pick }); }
+  if (d.tjoin != null) return act({ a: "team", t: +d.tjoin });
+  if (b.id === "shuffle") return act({ a: "shuffle" });
+  if (b.id === "reset") return act({ a: "reset" });
+  if (d.cq) return act({ a: "cfg", nq: +d.cq });
+  if (d.ct) return act({ a: "cfg", tQ: +d.ct });
+  if (d.cp) return act({ a: "cfg", tPick: +d.cp });
+  if (d.pick) { sel = d.pick; render(); return act({ a: "pick", id: d.pick }); }
   if (d.ans != null) {
     document.querySelectorAll("[data-ans]").forEach((x) => (x.disabled = true));
     b.classList.add("mine");
     return act({ a: "answer", c: +d.ans });
   }
 });
+app.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("details.log")) logOpen = e.target.open; }, true);
 app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "jc") document.getElementById("joinGo").click(); });
 
 setInterval(() => {

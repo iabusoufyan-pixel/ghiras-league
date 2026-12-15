@@ -6,6 +6,8 @@
 // POST /api/wahat {a:"pick", r, pid, id}                       → هدف فريق اللاعب
 // POST /api/wahat {a:"answer", r, pid, c}                      → إجابة اللاعب (مرة واحدة)
 // POST /api/wahat {a:"tick", r}                                → تقديم المرحلة إن انتهى وقتها
+// POST /api/wahat {a:"team", r, pid, t}                         → تغيير فريق اللاعب (t=-1 متفرج)
+// POST /api/wahat {a:"shuffle"|"reset"|"cfg", r, hk, ...}       (للمضيف في الانتظار)
 import crypto from "node:crypto";
 import { R, hobj } from "./_wahat/redis.js";
 import { buildMap, legal, scores, nextQuestion, resolve, NAMES, COLORS } from "./_wahat/game.js";
@@ -79,6 +81,7 @@ async function advance(st, now, force) {
         if (x.c === st.cur.a && (tt[p.t] == null || x.ms < tt[p.t])) tt[p.t] = x.ms;
       }
       st.last = resolve(st, st.picks || {}, tt, answered);
+      st.log = (st.log || []).concat({ qi: st.qi, l: st.cur.l, a: st.cur.o[st.cur.a], f: st.last.fastest, res: st.last.res }).slice(-80);
       st.phase = "res"; st.pEnd = now + RES_MS;
     } else if (st.phase === "res") {
       if (st.qi + 1 >= st.cfg.nq) { st.phase = "end"; st.pEnd = 0; }
@@ -96,6 +99,8 @@ async function view(st, pid, now) {
     code: r, cfg: st.cfg, phase: st.phase, qi: st.qi, pEnd: st.pEnd, now, nodes: st.nodes, scores: scores(st),
     roster: st.cfg.teams.map((_, t) => Object.values(pl).filter((p) => p.t === t).map((p) => p.n)),
     me: me ? { n: me.n, t: me.t } : null,
+    spec: Object.values(pl).filter((p) => p.t < 0).map((p) => p.n),
+    log: (st.log || []).slice(-40),
   };
   if (st.phase === "pick") {
     const pk = hobj(await R(["HGETALL", K.pk(r, qk(st))]));
@@ -158,14 +163,36 @@ export default async function handler(req, res) {
     const host = typeof b.hk === "string" && b.hk === st.hk;
 
     if (b.a === "join") {
-      const t = Number(b.t), name = clean(b.n, 24);
-      if (!name || !(t >= 0 && t < st.cfg.teams.length)) return res.status(400).json({ error: "bad" });
+      // من لا يحدد فريقًا يدخل متفرجًا، ثم يختار فريقه
+      const t = b.t == null ? -1 : Number(b.t), name = clean(b.n, 24);
+      if (!name || !(t >= -1 && t < st.cfg.teams.length)) return res.status(400).json({ error: "bad" });
       const pid = okPid(b.pid) ? b.pid : rnd(12, "abcdefghijklmnopqrstuvwxyz0123456789");
       if ((await R(["HLEN", K.p(r)])) >= 60 && !okPid(b.pid)) return res.status(409).json({ error: "full" });
       await R(["HSET", K.p(r), pid, JSON.stringify({ n: name, t })]);
       await R(["EXPIRE", K.p(r), TTL]);
       await bump(r);
       return res.json({ pid });
+    }
+    if (b.a === "shuffle" || b.a === "reset" || b.a === "cfg") {
+      if (!host) return res.status(403).json({ error: "host" });
+      if (st.phase !== "lobby") return res.status(409).json({ error: "phase" });
+      if (b.a === "cfg") {
+        const pick = (x, arr, d) => (arr.includes(Number(x)) ? Number(x) : d);
+        st.cfg.nq = pick(b.nq, [5, 10, 15, 20, 30], st.cfg.nq);
+        st.cfg.tQ = pick(b.tQ, [10, 15, 20, 30], st.cfg.tQ);
+        st.cfg.tPick = pick(b.tPick, [8, 10, 15, 20], st.cfg.tPick);
+        await save(st);
+        return res.json({ ok: true });
+      }
+      const pl = await players(r), ids = Object.keys(pl), n = st.cfg.teams.length;
+      for (let i = ids.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+      // التوزيع العشوائي يبدأ من فريق عشوائي حتى لا يكون الفريق الأول دائمًا الأكبر
+      const s0 = crypto.randomInt(n);
+      const args = [];
+      ids.forEach((id, i) => { args.push(id, JSON.stringify({ ...pl[id], t: b.a === "reset" ? -1 : (s0 + i) % n })); });
+      if (args.length) await R(["HSET", K.p(r), ...args]);
+      await bump(r);
+      return res.json({ ok: true });
     }
     if (b.a === "tick") { await advance(st, now); return res.json({ ok: true }); }
     if (b.a === "start" || b.a === "next" || b.a === "again") {
@@ -174,7 +201,7 @@ export default async function handler(req, res) {
       else if (b.a === "next" && st.phase === "res") await advance(st, now, true);
       else if (b.a === "again" && st.phase === "end") {
         // مفاتيح الأسئلة تُبنى برقم السؤال، فنبدأ العدّ من رقم جديد حتى لا تختلط باللعبة السابقة
-        Object.assign(st, { phase: "lobby", qi: 0, pEnd: 0, nodes: buildMap(st.cfg.teams.length), picks: {}, cur: null, last: null, qBase: (st.qBase || 0) + 1000 });
+        Object.assign(st, { phase: "lobby", qi: 0, pEnd: 0, nodes: buildMap(st.cfg.teams.length), picks: {}, cur: null, last: null, log: [], qBase: (st.qBase || 0) + 1000 });
         await save(st);
       }
       return res.json({ ok: true });
@@ -182,8 +209,18 @@ export default async function handler(req, res) {
     const pl = await players(r);
     const me = okPid(b.pid) ? pl[b.pid] : null;
     if (!me) return res.status(403).json({ error: "player" });
+    if (b.a === "team") {
+      const t = Number(b.t);
+      if (!(t >= -1 && t < st.cfg.teams.length)) return res.status(400).json({ error: "bad" });
+      // أثناء اللعب: المتفرج ينضم لأي فريق، أما من في فريق فلا ينتقل حتى لا يعرف أهداف فريقين
+      if (st.phase !== "lobby" && st.phase !== "end" && me.t >= 0) return res.status(409).json({ error: "locked" });
+      await R(["HSET", K.p(r), b.pid, JSON.stringify({ ...me, t })]);
+      await bump(r);
+      return res.json({ ok: true });
+    }
     if (b.a === "pick") {
       if (st.phase !== "pick" || now > st.pEnd + GRACE) return res.status(409).json({ error: "phase" });
+      if (me.t < 0) return res.status(403).json({ error: "spectator" });
       if (!legal(st, me.t, String(b.id))) return res.status(400).json({ error: "target" });
       await R(["HSET", K.pk(r, qk(st)), String(me.t), String(b.id)]);
       await R(["EXPIRE", K.pk(r, qk(st)), TTL]);
@@ -194,6 +231,7 @@ export default async function handler(req, res) {
     if (b.a === "answer") {
       const c = Number(b.c);
       if (st.phase !== "q" || now > st.pEnd + GRACE || !(c >= 0 && c < 4)) return res.status(409).json({ error: "phase" });
+      if (me.t < 0) return res.status(403).json({ error: "spectator" });
       const ok = await R(["HSETNX", K.an(r, qk(st)), b.pid, JSON.stringify({ c, ms: now - st.qStart })]);
       await R(["EXPIRE", K.an(r, qk(st)), TTL]);
       if (ok) { await bump(r); await advance(st, now); }
