@@ -34,6 +34,11 @@ button { font-family: inherit; cursor: pointer; }
 .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1vh; height: 100%; aspect-ratio: 1; max-width: 100%; }
 .cell { position: relative; border-radius: 1.4vh; background: #fdfbf6; border: 0.4vh solid transparent; display: flex; align-items: center; justify-content: center; padding: 10%; transition: transform .12s; overflow: hidden; }
 .cell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.cell .word { color: #1b2533; font-weight: 900; font-size: 3.6vh; text-align: center; line-height: 1.2; }
+.cell.open .word { opacity: .3; }
+.lead .cell .word { background: #fdfbf6; border-radius: 6px; font-size: 15px; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.themes { background: var(--panel); border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.9; margin-top: 8px; }
+.themes b { font-weight: 900; }
 .host .cell:not(.open):hover { transform: scale(1.04); border-color: var(--gold); }
 .cell.open img { opacity: .28; }
 .cell .tag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 2.1vh; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
@@ -104,6 +109,7 @@ let S = null, lastFlash = null, timerInt = null;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const img = (cp) => `img/${cp}.svg`;
+const item = (x) => S.mode === "word" ? `<span class="word">${esc(x)}</span>` : `<img src="${img(x)}" alt="">`;
 const famC = (f) => S.fams[f].c;
 const num = (n) => String(n);
 
@@ -148,13 +154,15 @@ async function poll() {
 function home() {
   app.innerHTML = `<div class="home">
     <h1>صور السر</h1>
-    <p>لوحة من ٣٦ صورة لأربع أسر. القائد يرى الخريطة السرية في جواله، ويلمّح لأسرته بكلمة واحدة ورقم، والأسرة تختار الصور.</p>
-    <button class="btn gold" id="mk" style="font-size:22px;padding:14px 34px">لعبة جديدة</button>
+    <p>لوحة من ٣٦ صورة أو كلمة لأربع أسر. القائد يرى الخريطة السرية في جواله، ويلمّح لأسرته بكلمة واحدة ورقم، والأسرة تختار.</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
+      <button class="btn gold" data-mk="img" style="font-size:22px;padding:14px 34px">لعبة الصور</button>
+      <button class="btn gold" data-mk="word" style="font-size:22px;padding:14px 34px">لعبة الكلمات</button></div>
     <p style="font-size:14px">افتح هذه الصفحة على جهاز العرض.</p></div>`;
-  document.getElementById("mk").onclick = async () => {
-    const j = await api({ a: "create" });
+  document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = async () => {
+    const j = await api({ a: "create", mode: b.dataset.mk });
     location.href = `?r=${j.code}&h=${j.hk}`;
-  };
+  });
 }
 
 /* ───── شاشة العرض ───── */
@@ -171,13 +179,14 @@ function famsHtml(cls) {
       <span class="sc">${num(S.score[i])}</span></div>`).join("");
 }
 
+const U = () => (S.mode === "word" ? "كلمة" : "صورة");
 const MSG = {
-  ok: (f) => `✔ صورة لأسرة ${S.fams[f].n}`,
-  shared: (f) => `⭐ صورة مشتركة لأسرة ${S.fams[f].n}: نقطتان`,
-  sharedOther: () => `صورة مشتركة لأسرتين أخريين: نقطة لكل منهما`,
-  neutral: () => `صورة محايدة: انتهى الدور`,
+  ok: (f) => `✔ ${U()} لأسرة ${S.fams[f].n}`,
+  shared: (f) => `⭐ ${U()} مشتركة لأسرة ${S.fams[f].n}: نقطتان`,
+  sharedOther: () => `${U()} مشتركة لأسرتين أخريين: نقطة لكل منهما`,
+  neutral: () => `${U()} محايدة: انتهى الدور`,
   trap: (f) => `💣 الفخ! خصم ٣ نقاط من ${S.fams[f].n}`,
-  gift: (f, k) => `أهديتم صورة لأسرة ${S.fams[+k].n}`,
+  gift: (f, k) => `أهديتم ${U()} لأسرة ${S.fams[+k].n}`,
 };
 
 function renderHost() {
@@ -186,14 +195,14 @@ function renderHost() {
     const k = S.open[i];
     const open = k !== undefined;
     return `<div class="cell ${open ? "open" : ""} ${S.last && S.last.i === i && lastFlash !== S.last.at ? "flash" : ""}" data-i="${i}" style="${open ? bgFor(k) : ""}">
-      <img src="${img(cp)}" alt="">${open ? `<span class="tag">${labelFor(k)}</span>` : ""}</div>`;
+      ${item(cp)}${open ? `<span class="tag">${labelFor(k)}</span>` : ""}</div>`;
   }).join("");
   if (S.last) lastFlash = S.last.at;
   const m = S.last ? MSG[S.last.msg](S.last.f, S.last.k) : "";
   app.innerHTML = `<div class="host">
     <div class="boardWrap"><div class="board">${cells}</div></div>
     <div class="side">
-      <div class="title"><b>صور السر</b><span>الجولة ${num(S.round)} · رمز اللعبة ${S.code}</span></div>
+      <div class="title"><b>صور السر</b><span>${S.mode === "word" ? "كلمات" : "صور"} · الجولة ${num(S.round)} · رمز اللعبة ${S.code}</span></div>
       ${famsHtml()}
       ${S.tLen && !S.over ? `<div class="timer" id="tm">--</div>` : ""}
       <div class="msg">${esc(m)}</div>
@@ -202,8 +211,9 @@ function renderHost() {
         <button class="btn" id="undo" ${S.canUndo && !S.counted ? "" : "disabled"}>تراجع</button>
         <button class="btn" id="links">رابط القادة</button>
         <button class="btn" id="tmr">المؤقت: ${S.tLen ? num(S.tLen) + "ث" : "متوقف"}</button>
-        <button class="btn" id="end" ${S.counted ? "disabled" : ""}>إنهاء الجولة</button>
-        <button class="btn gold" id="next">جولة جديدة</button>
+        <button class="btn wide" id="end" ${S.counted ? "disabled" : ""}>إنهاء الجولة</button>
+        <button class="btn gold" id="nextImg">جولة صور</button>
+        <button class="btn gold" id="nextWord">جولة كلمات</button>
         <button class="btn wide" id="rules">القواعد</button>
       </div>`}
       <div class="foot">الرسوم من Twemoji (CC-BY 4.0)</div>
@@ -220,7 +230,7 @@ function overDlg() {
     <h2>${S.winner !== null && S.winner !== undefined ? `🏆 ${esc(S.fams[S.winner].n)} كشفت كل صورها` : "انتهت الجولة"}</h2>
     <table class="res"><tr><th>الأسرة</th><th>هذه الجولة</th><th>المجموع</th></tr>
     ${rows.map((r) => `<tr><td style="color:${r.f.c};font-weight:900">${esc(r.f.n)}</td><td>${num(r.s)}</td><td><b>${num(r.t)}</b></td></tr>`).join("")}</table>
-    ${MODE === "host" ? `<button class="btn gold" id="next2">جولة جديدة</button> <button class="btn" id="close">عرض اللوحة</button>` : ""}
+    ${MODE === "host" ? `<button class="btn gold" id="n2i">جولة صور</button> <button class="btn gold" id="n2w">جولة كلمات</button> <button class="btn" id="close">عرض اللوحة</button>` : ""}
   </div></div>`;
 }
 
@@ -236,8 +246,10 @@ function bindHost() {
   on("pass", () => act("pass"));
   on("undo", () => act("undo"));
   on("end", () => { if (confirm("ننهي الجولة ونحسب نقاطها؟")) act("end"); });
-  on("next", () => { if (confirm("نبدأ جولة جديدة بلوحة جديدة؟")) act("round"); });
-  on("next2", () => act("round"));
+  on("nextImg", () => { if (confirm("نبدأ جولة صور جديدة؟")) act("round", { mode: "img" }); });
+  on("nextWord", () => { if (confirm("نبدأ جولة كلمات جديدة؟")) act("round", { mode: "word" }); });
+  on("n2i", () => act("round", { mode: "img" }));
+  on("n2w", () => act("round", { mode: "word" }));
   on("close", () => document.getElementById("ovl").remove());
   on("tmr", () => { const L = [120, 180, 0, 60, 90]; act("timer", { s: L[(L.indexOf(S.tLen) + 1) % L.length] }); });
   on("links", showLinks);
@@ -294,15 +306,16 @@ function renderLead() {
     const k = S.key[i], done = S.open[i] !== undefined;
     const bg = k === "n" ? "#d8d2c6" : k === "x" ? "#2a2a2a" : k[0] === "s" ? `linear-gradient(135deg, ${famC(+k[1])} 50%, ${famC(+k[2])} 50%)` : famC(+k);
     return `<div class="cell ${done ? "done" : ""}" style="background:${bg};border-color:transparent">
-      <img src="${img(cp)}" alt="">${k === "x" ? `<span class="mark">💣</span>` : ""}${done ? `<span class="tag" style="color:#111;text-shadow:none;font-size:20px">✓</span>` : ""}</div>`;
+      ${item(cp)}${k === "x" ? `<span class="mark">💣</span>` : ""}${done ? `<span class="tag" style="color:#111;text-shadow:none;font-size:20px">✓</span>` : ""}</div>`;
   }).join("");
   app.innerHTML = `<div class="lead">
     <h2>الخريطة السرية · الجولة ${num(S.round)}</h2>
-    <p class="hint">لا تُرِ هذه الشاشة لأحد. لون المربع = صاحب الصورة، واللونان = صورة مشتركة. الصورة المكشوفة تبهت.</p>
+    <p class="hint">لا تُرِ هذه الشاشة لأحد. لون المربع = صاحبه، واللونان = مشتركة. المكشوف يبهت.</p>
     <div class="mini">${S.fams.map((f, i) => `<span class="${S.turn === i && !S.over ? "on" : ""}" style="color:${f.c}">${esc(f.n)} ${num(S.score[i])}</span>`).join("")}</div>
     <div class="board">${cells}</div>
     <div class="keyleg">${S.fams.map((f) => `<span><i style="background:${f.c}"></i>${esc(f.n)}</span>`).join("")}
       <span><i style="background:#c9c2b4"></i>محايدة</span><span><i style="background:#111"></i>الفخ 💣</span></div>
+    ${S.themes ? `<div class="themes">💡 <b>مجموعات تساعدك في التلميح:</b><br>${S.fams.map((f, i) => `<span style="color:${f.c};font-weight:900">${esc(f.n)}:</span> ${S.themes[i].map(esc).join(" · ")}`).join("<br>")}</div>` : ""}
     <div class="foot">الرسوم من Twemoji (CC-BY 4.0)</div></div>`;
 }
 
