@@ -57,7 +57,10 @@ body.hostMode::before { content: ""; position: fixed; inset: 0; pointer-events: 
 .toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 2vh 4vh; border-radius: 2vh; font-weight: 900; font-size: 4vh; color: #fff; text-align: center; box-shadow: 0 2vh 5vh rgba(0,0,0,.5); pointer-events: none; animation: toast 2.8s ease forwards; z-index: 5; white-space: nowrap; }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.8); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%); } }
 
-.side { display: flex; flex-direction: column; gap: 1.3vh; min-height: 0; }
+.side { display: flex; flex-direction: column; gap: 1.1vh; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.side > * { flex-shrink: 0; }
+.side .fam { padding-top: .9vh; padding-bottom: .9vh; }
+.ring { width: 11vh !important; height: 11vh !important; }
 .title { text-align: center; padding-top: .4vh; }
 .title b { font-size: 5vh; font-weight: 900; display: block; line-height: 1.1; font-family: "ThD", "ThS", "Tajawal", sans-serif; background: linear-gradient(180deg, #fff3cf, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .title span { color: var(--mut); font-size: 1.8vh; }
@@ -75,6 +78,16 @@ body.hostMode::before { content: ""; position: fixed; inset: 0; pointer-events: 
 .ring.low .t { color: #ff7a6b; }
 .ctrlBar { margin-top: auto; display: flex; flex-direction: column; gap: .8vh; }
 .quick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8vh; }
+.clue { background: rgba(255,255,255,.05); border-radius: 1.4vh; padding: 1vh; text-align: center; }
+.clue .lbl { color: var(--mut); font-size: 1.6vh; margin-bottom: .7vh; }
+.clue .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7vh; }
+.clue .nums .btn { font-size: 2.8vh; padding: .7vh 0; font-weight: 900; }
+.clue .nums .btn.on { background: var(--tc); border-color: #fff; color: #fff; }
+.clue .left { font-weight: 900; font-size: 2.2vh; margin-top: .8vh; }
+.clue .left b { font-size: 3.4vh; color: var(--gold); }
+.clue .left .dots { display: flex; justify-content: center; gap: .6vh; margin-top: .5vh; }
+.clue .left .dots i { width: 1.6vh; height: 1.6vh; border-radius: 50%; background: var(--tc); }
+.clue .left .dots i.used { background: rgba(255,255,255,.15); }
 .zoom { display: grid; grid-template-columns: auto 1fr auto; gap: .8vh; align-items: center; }
 .zoom span { text-align: center; color: var(--mut); font-size: 1.6vh; }
 .zoom .btn { width: 6vh; font-size: 2.6vh; padding: .4vh 0; line-height: 1; }
@@ -240,7 +253,7 @@ function renderHost() {
       ${item(cp)}${open ? `<span class="tag">${labelFor(k)}</span>` : ""}</div>`;
   }).join("");
   const tc = S.over ? "var(--gold)" : famC(S.turn);
-  const m = fresh ? MSG[S.last.msg](S.last.f, S.last.k) : "";
+  const m = fresh ? MSG[S.last.msg](S.last.f, S.last.k) + (S.last.done ? " · اكتمل العدد" : "") : "";
   const toastBg = fresh ? (TOASTC[S.last.msg] || famC(S.last.f)) : "";
   if (S.last) lastFlash = S.last.at;
   app.innerHTML = `<div class="host">
@@ -252,6 +265,7 @@ function renderHost() {
     <div class="side">
       <div class="title"><b>صور السر</b><span>${S.mode === "word" ? "كلمات" : "صور"} · الجولة ${num(S.round)} · ${S.code}</span></div>
       ${famsHtml()}
+      ${!S.over && !view ? clueHtml(tc) : !S.over && S.clue ? clueHtml(tc) : ""}
       ${S.tLen && !S.over ? `<div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/><circle id="rc" cx="50" cy="50" r="44" fill="none" stroke="${tc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="t" id="tm">--</div></div>` : ""}
       ${view ? "" : `<div class="ctrlBar">
         <div class="zoom"><button class="btn" id="zin">+</button><span>حجم اللوحة ${Math.round(Z * 100)}٪</span><button class="btn" id="zout">−</button></div>
@@ -275,6 +289,17 @@ function renderHost() {
   if (!view) bindHost();
   runTimer();
   if (S.over && S.winner !== null && S.winner !== undefined && !document.querySelector(".confetti")) confetti();
+}
+
+function clueHtml(tc) {
+  const c = S.clue, view = MODE === "view";
+  const total = c ? c.n + 1 : 0, used = c ? total - c.left : 0;
+  return `<div class="clue" style="--tc:${tc}">
+    ${view ? "" : `<div class="lbl">رقم التلميح الذي قاله القائد</div>
+    <div class="nums">${[1, 2, 3, 4].map((n) => `<button class="btn ${c && c.n === n ? "on" : ""}" data-clue="${n}">${n}</button>`).join("")}</div>`}
+    ${c ? `<div class="left">التلميح ${c.n} · بقي <b>${c.left}</b> من ${total}
+      <div class="dots">${Array.from({ length: total }, (_, k) => `<i class="${k < used ? "used" : ""}"></i>`).join("")}</div></div>` : ""}
+  </div>`;
 }
 
 function confetti() {
@@ -320,6 +345,7 @@ function bindHost() {
   on("links", showLinks);
   const zset = (d) => { Z = Math.min(1, Math.max(0.5, Math.round((Z + d) * 100) / 100)); localStorage.setItem("suratZ", Z); renderHost(); };
   on("zin", () => zset(0.05));
+  document.querySelectorAll("[data-clue]").forEach((el) => el.onclick = () => act("clue", { n: S.clue && S.clue.n === +el.dataset.clue ? 0 : +el.dataset.clue }));
   on("zout", () => zset(-0.05));
   on("more", () => { showCtrl = !showCtrl; renderHost(); });
   on("fs", () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); });
@@ -361,6 +387,7 @@ function showRules() {
   d.innerHTML = `<div class="dlg" style="text-align:right"><h2 style="text-align:center">قواعد صور السر</h2>
     <p>• في اللوحة ٣٦ صورة: ٦ صور لكل أسرة، و٤ صور <b>مشتركة</b> بين أسرتين، و٧ محايدة، و<b>فخ</b> واحد.</p>
     <p>• قائد كل أسرة يرى الخريطة السرية في جواله، ويقول في دوره <b>كلمة واحدة ورقمًا</b>، مثل «صحراء ٢».</p>
+    <p>• يضغط المقدّم الرقم الذي قاله القائد، فيحق للأسرة عدده <b>وبطاقة زائدة</b>، وينتهي الدور تلقائيًا إذا اكتمل. ولها أن تكتفي قبل ذلك.</p>
     <p>• تختار الأسرة صورة صورة، ويقوم فرد مختلف كل مرة ليشير إليها.</p>
     <p>• صورتكم: نقطة وتكملون. المشتركة: نقطتان لمن يسبق إليها وتكملون.</p>
     <p>• صورة أسرة أخرى: تُحسب لصاحبها وينتهي دوركم. المحايدة: ينتهي دوركم. الفخ: خصم ٣ نقاط وينتهي دوركم.</p>

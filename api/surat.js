@@ -80,15 +80,16 @@ function newBoard(st) {
   st.turn = st.start;
   st.tAt = Date.now();
   st.last = null;
+  st.clue = null;
 }
 
 function partners(k) { return k[0] === "s" ? [Number(k[1]), Number(k[2])] : null; }
 
 function snapshot(st) {
-  return JSON.stringify({ rev: st.rev, score: st.score, turn: st.turn, over: st.over, winner: st.winner, last: st.last, tAt: st.tAt });
+  return JSON.stringify({ rev: st.rev, score: st.score, turn: st.turn, over: st.over, winner: st.winner, last: st.last, tAt: st.tAt, clue: st.clue || null });
 }
 
-function nextTurn(st) { st.turn = (st.turn + 1) % 4; st.tAt = Date.now(); }
+function nextTurn(st) { st.turn = (st.turn + 1) % 4; st.tAt = Date.now(); st.clue = null; }
 
 // هل كشفت أسرة كل صورها الست؟
 function checkOver(st) {
@@ -115,6 +116,8 @@ function reveal(st, i) {
   else { st.score[Number(k)] += 1; end = true; msg = "gift"; }
   st.last = { i, f, k, msg, at: Date.now() };
   checkOver(st);
+  // رقم التلميح: يحق للأسرة عدده وبطاقة زائدة، فإذا اكتمل انتهى الدور
+  if (!end && st.clue) { st.clue.left -= 1; if (st.clue.left <= 0) { end = true; st.last.done = true; } }
   if (end && !st.over) nextTurn(st);
 }
 
@@ -130,7 +133,7 @@ function publicState(st, withKey, isHost) {
   const o = {
     code: st.code, mode: st.mode || "img", fams: FAMS, round: st.round, turn: st.turn, board: st.board, rev: st.rev,
     score: st.score, totals: st.totals, rounds: st.rounds, over: st.over, winner: st.winner,
-    counted: !!st.counted, last: st.last, tAt: st.tAt, tLen: st.tLen, v: st.v, now: Date.now(),
+    counted: !!st.counted, clue: st.clue || null, last: st.last, tAt: st.tAt, tLen: st.tLen, v: st.v, now: Date.now(),
     canUndo: st.hist.length > 0,
   };
   // الصور المكشوفة يُعرف نوعها للجميع
@@ -175,7 +178,8 @@ export default async function handler(req, res) {
     switch (b.a) {
       case "reveal": reveal(st, Number(b.i)); break;
       case "pass": if (!st.over) { st.hist.push(snapshot(st)); nextTurn(st); } break;
-      case "turn": if (b.f >= 0 && b.f < 4) { st.turn = Number(b.f); st.tAt = Date.now(); } break;
+      case "turn": if (b.f >= 0 && b.f < 4) { st.turn = Number(b.f); st.tAt = Date.now(); st.clue = null; } break;
+      case "clue": { const n = Number(b.n); st.clue = n >= 1 && n <= 4 ? { n, left: n + 1 } : null; break; }
       case "undo": {
         const s = st.hist.pop();
         if (s && !st.counted) Object.assign(st, JSON.parse(s));
