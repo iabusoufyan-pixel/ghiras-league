@@ -7,9 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
+@font-face { font-family: "ThS"; font-weight: 400; src: local("thmanyah sans Regular"), local("thmanyahsans-Regular"); }
+@font-face { font-family: "ThS"; font-weight: 500; src: local("thmanyah sans Medium"), local("thmanyahsans-Medium"); }
+@font-face { font-family: "ThS"; font-weight: 700; src: local("thmanyah sans Bold"), local("thmanyahsans-Bold"); }
+@font-face { font-family: "ThS"; font-weight: 900; src: local("thmanyah sans Black"), local("thmanyahsans-Black"); }
+@font-face { font-family: "ThD"; font-weight: 700; src: local("thmanyah serif display Bold"), local("thmanyahserifdisplay-Bold"); }
+@font-face { font-family: "ThD"; font-weight: 900; src: local("thmanyah serif display Black"), local("thmanyahserifdisplay-Black"); }
+/* خط ثمانية يُستعمل إن كان مثبّتًا على الجهاز فقط، لأن ترخيصه لا يسمح برفع ملفاته */
 :root { --bg: #0f1d2e; --panel: #172a40; --line: #2a4562; --ink: #f2f5f9; --mut: #9fb2c8; --gold: #e2b54f; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Tajawal", system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "ThS", "Tajawal", system-ui, sans-serif; }
 button { font-family: inherit; cursor: pointer; }
 .btn { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-size: 16px; font-weight: 700; }
 .btn:hover { border-color: var(--gold); }
@@ -18,7 +25,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* البداية */
 .home { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
-.home h1 { font-size: 56px; margin: 0; font-weight: 900; }
+.home h1 { font-size: 56px; margin: 0; font-weight: 900; font-family: "ThD", "ThS", "Tajawal", sans-serif; }
 .home p { color: var(--mut); font-size: 18px; margin: 0; max-width: 560px; line-height: 1.7; }
 
 /* شاشة العرض */
@@ -35,7 +42,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .side { display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; overflow-y: auto; }
 .title { text-align: center; }
-.title b { font-size: 3.4vh; font-weight: 900; display: block; }
+.title b { font-size: 3.8vh; font-weight: 900; display: block; font-family: "ThD", "ThS", "Tajawal", sans-serif; }
 .title span { color: var(--mut); font-size: 1.8vh; }
 .fam { display: flex; align-items: center; gap: 1vh; background: var(--panel); border: 0.3vh solid transparent; border-radius: 1.4vh; padding: 1.1vh 1.4vh; }
 .fam .dot { width: 2.2vh; height: 2.2vh; border-radius: 50%; flex: none; }
@@ -55,7 +62,7 @@ button { font-family: inherit; cursor: pointer; }
 /* نافذة */
 .ovl { position: fixed; inset: 0; background: rgba(5,12,22,.82); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
 .dlg { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px; max-width: 640px; width: 100%; text-align: center; }
-.dlg h2 { margin: 0 0 8px; font-size: 30px; }
+.dlg h2 { margin: 0 0 8px; font-size: 30px; font-family: "ThD", "ThS", "Tajawal", sans-serif; }
 .dlg p { color: var(--mut); line-height: 1.7; }
 #qr { display: inline-block; background: #fff; padding: 12px; border-radius: 12px; margin: 8px 0; }
 .link { direction: ltr; font-size: 15px; word-break: break-all; color: var(--gold); }
@@ -165,12 +172,12 @@ function famsHtml(cls) {
 }
 
 const MSG = {
-  ok: (f) => `✔ صورة لـ${S.fams[f].n}`,
-  shared: (f) => `⭐ صورة مشتركة لـ${S.fams[f].n}: نقطتان`,
+  ok: (f) => `✔ صورة لأسرة ${S.fams[f].n}`,
+  shared: (f) => `⭐ صورة مشتركة لأسرة ${S.fams[f].n}: نقطتان`,
   sharedOther: () => `صورة مشتركة لأسرتين أخريين: نقطة لكل منهما`,
   neutral: () => `صورة محايدة: انتهى الدور`,
   trap: (f) => `💣 الفخ! خصم ٣ نقاط من ${S.fams[f].n}`,
-  gift: (f, k) => `أهديتم صورة لـ${S.fams[+k].n}`,
+  gift: (f, k) => `أهديتم صورة لأسرة ${S.fams[+k].n}`,
 };
 
 function renderHost() {
@@ -223,7 +230,7 @@ function bindHost() {
     act("reveal", { i: +el.dataset.i });
   });
   document.querySelectorAll("[data-turn]").forEach((el) => el.onclick = () => {
-    if (confirm(`نجعل الدور لـ${S.fams[+el.dataset.turn].n}؟`)) act("turn", { f: +el.dataset.turn });
+    if (confirm(`نجعل الدور لأسرة ${S.fams[+el.dataset.turn].n}؟`)) act("turn", { f: +el.dataset.turn });
   });
   const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
   on("pass", () => act("pass"));
