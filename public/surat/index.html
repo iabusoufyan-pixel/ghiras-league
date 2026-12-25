@@ -28,50 +28,74 @@ button { font-family: inherit; cursor: pointer; }
 .home h1 { font-size: 56px; margin: 0; font-weight: 900; font-family: "ThD", "ThS", "Tajawal", sans-serif; }
 .home p { color: var(--mut); font-size: 18px; margin: 0; max-width: 560px; line-height: 1.7; }
 
-/* شاشة العرض */
-.host { height: 100vh; display: grid; grid-template-columns: 1fr minmax(260px, 22vw); gap: 1.6vh; padding: 1.6vh; }
-.boardWrap { display: flex; align-items: center; justify-content: center; min-height: 0; }
-.board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1vh; height: 100%; aspect-ratio: 1; max-width: 100%; }
-.cell { position: relative; border-radius: 1.4vh; background: #fdfbf6; border: 0.4vh solid transparent; display: flex; align-items: center; justify-content: center; padding: 10%; transition: transform .12s; overflow: hidden; }
-.cell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.cell .word { color: #1b2533; font-weight: 900; font-size: 3.6vh; text-align: center; line-height: 1.2; }
-.cell.open .word { opacity: .3; }
-.lead .cell .word { background: #fdfbf6; border-radius: 6px; font-size: 15px; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-.themes { background: var(--panel); border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.9; margin-top: 8px; }
-.themes b { font-weight: 900; }
-.host .cell:not(.open):hover { transform: scale(1.04); border-color: var(--gold); }
-.cell.open img { opacity: .28; }
-.cell .tag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 2.1vh; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
-.cell.flash { animation: fl 1s ease; }
-@keyframes fl { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* شاشة العرض: كل المقاسات نسبية لارتفاع الشاشة وعرضها، فتبقى اللوحة والقائمة متناسقتين */
+body.hostMode { overflow: hidden; background:
+  radial-gradient(ellipse at 70% 0%, #1d3a5c 0%, transparent 60%),
+  radial-gradient(ellipse at 0% 100%, #1a2f4a 0%, transparent 55%), var(--bg); }
+body.hostMode::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23e2b54f' stroke-width='1.2'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3C/svg%3E"); }
+.host { position: relative; height: 100vh; display: grid; grid-template-columns: 1fr 25vw; gap: 2vh; padding: 2vh 2.2vh; }
+.stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vh; min-height: 0; }
+.turnPill { display: inline-flex; align-items: center; gap: 1.2vh; padding: .7vh 2.6vh; border-radius: 99px; font-weight: 900; font-size: 2.8vh; color: #fff; box-shadow: 0 .6vh 2vh rgba(0,0,0,.35); }
+.turnPill i { width: 1.6vh; height: 1.6vh; border-radius: 50%; background: #fff; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.frame { position: relative; padding: 1.4vh; border-radius: 2.6vh; background: rgba(255,255,255,.04); border: .35vh solid var(--tc, var(--gold)); box-shadow: 0 0 4vh -1vh var(--tc, var(--gold)), inset 0 0 0 .1vh rgba(255,255,255,.05); height: calc(100% - 6vh); aspect-ratio: 1; max-width: 100%; transition: border-color .4s, box-shadow .4s; }
+.board { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); gap: 1.1vh; width: 100%; height: 100%; }
+.cell { position: relative; border-radius: 1.6vh; background: linear-gradient(160deg, #ffffff 0%, #f3eee3 100%); display: flex; align-items: center; justify-content: center; padding: 12%; overflow: hidden; box-shadow: 0 .5vh 0 #c9bfa9, 0 1vh 2vh rgba(0,0,0,.25); transition: transform .15s, box-shadow .15s; }
+.cell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 .4vh .3vh rgba(0,0,0,.15)); }
+.cell .word { color: #1b2533; font-weight: 900; font-size: 3.7vh; text-align: center; line-height: 1.15; }
+.host .cell:not(.open):hover { transform: translateY(-.5vh); box-shadow: 0 1vh 0 #c9bfa9, 0 1.6vh 2.6vh rgba(0,0,0,.3); outline: .35vh solid var(--gold); }
+.cell.open { box-shadow: 0 .5vh 0 rgba(0,0,0,.35), 0 1vh 2vh rgba(0,0,0,.25); padding: 0; }
+.cell.open img, .cell.open .word { position: absolute; top: 8%; left: 8%; width: 30%; height: 30%; opacity: .85; font-size: 1.6vh; color: #fff; filter: none; }
+.cell.open .word { width: auto; height: auto; opacity: .75; }
+.cell .tag { position: relative; display: flex; flex-direction: column; align-items: center; gap: .4vh; font-weight: 900; color: #fff; font-size: 2.3vh; text-align: center; text-shadow: 0 .2vh .4vh rgba(0,0,0,.35); }
+.cell .tag em { font-style: normal; font-size: 3.6vh; line-height: 1; }
+.cell.flip { animation: flip .6s ease; }
+@keyframes flip { 0% { transform: rotateY(90deg) scale(1.1); } 60% { transform: rotateY(-10deg) scale(1.08); } 100% { transform: none; } }
+.cell.trap.flip { animation: flip .6s ease, shake .5s .6s; }
+@keyframes shake { 20%,60% { transform: translateX(-.6vh); } 40%,80% { transform: translateX(.6vh); } }
+.toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 2vh 4vh; border-radius: 2vh; font-weight: 900; font-size: 4vh; color: #fff; text-align: center; box-shadow: 0 2vh 5vh rgba(0,0,0,.5); pointer-events: none; animation: toast 2.8s ease forwards; z-index: 5; white-space: nowrap; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.8); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%); } }
 
-.side { display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; overflow-y: auto; }
-.title { text-align: center; }
-.title b { font-size: 3.8vh; font-weight: 900; display: block; font-family: "ThD", "ThS", "Tajawal", sans-serif; }
+.side { display: flex; flex-direction: column; gap: 1.3vh; min-height: 0; }
+.title { text-align: center; padding-top: .4vh; }
+.title b { font-size: 5vh; font-weight: 900; display: block; line-height: 1.1; font-family: "ThD", "ThS", "Tajawal", sans-serif; background: linear-gradient(180deg, #fff3cf, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .title span { color: var(--mut); font-size: 1.8vh; }
-.fam { display: flex; align-items: center; gap: 1vh; background: var(--panel); border: 0.3vh solid transparent; border-radius: 1.4vh; padding: 1.1vh 1.4vh; }
-.fam .dot { width: 2.2vh; height: 2.2vh; border-radius: 50%; flex: none; }
-.fam .nm { flex: 1; font-weight: 900; font-size: 2.5vh; }
-.fam .sc { font-weight: 900; font-size: 3.4vh; min-width: 4vh; text-align: center; }
-.fam .tot { color: var(--mut); font-size: 1.5vh; display: block; font-weight: 500; }
-.fam.on { border-color: var(--gold); box-shadow: 0 0 0 0.3vh rgba(226,181,79,.25); }
-.fam.on .nm::after { content: " ◀ دورهم"; color: var(--gold); font-size: 1.6vh; }
-.timer { text-align: center; font-size: 4.2vh; font-weight: 900; background: var(--panel); border-radius: 1.4vh; padding: .6vh; }
-.timer.low { color: #ff7a6b; }
-.msg { text-align: center; font-weight: 900; font-size: 2.2vh; min-height: 3.4vh; color: var(--gold); }
-.ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: .8vh; }
-.ctrls .btn { font-size: 1.7vh; padding: 1vh; }
+.fam { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; background: linear-gradient(90deg, rgba(255,255,255,.02), rgba(255,255,255,.07)); border-radius: 1.6vh; padding: 1.2vh 1.8vh 1.2vh 1.6vh; border-right: 1vh solid var(--fc); overflow: hidden; cursor: default; transition: transform .2s; }
+.fam .nm { font-weight: 900; font-size: 2.8vh; }
+.fam .tot { color: var(--mut); font-size: 1.5vh; display: block; font-weight: 500; margin-top: .2vh; }
+.fam .sc { font-weight: 900; font-size: 5vh; line-height: 1; color: #fff; min-width: 5vh; text-align: center; }
+.pips { display: flex; gap: .5vh; margin-top: .7vh; }
+.pips i { width: 1.5vh; height: 1.5vh; border-radius: .4vh; background: rgba(255,255,255,.12); }
+.pips i.on { background: var(--fc); box-shadow: 0 0 .8vh var(--fc); }
+.fam.on { transform: scale(1.03); background: linear-gradient(90deg, rgba(255,255,255,.04), color-mix(in srgb, var(--fc) 45%, transparent)); box-shadow: 0 0 0 .3vh var(--fc), 0 1vh 3vh rgba(0,0,0,.35); }
+.ring { position: relative; width: 13vh; height: 13vh; margin: .4vh auto 0; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 3.6vh; }
+.ring.low .t { color: #ff7a6b; }
+.ctrlBar { margin-top: auto; display: flex; flex-direction: column; gap: .8vh; }
+.quick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8vh; }
+.ctrls { display: none; grid-template-columns: 1fr 1fr; gap: .8vh; }
+.ctrls.show { display: grid; }
+.host .btn { font-size: 1.8vh; padding: 1.1vh .6vh; border-radius: 1.2vh; }
 .ctrls .wide { grid-column: span 2; }
-.legend { color: var(--mut); font-size: 1.45vh; line-height: 1.7; background: var(--panel); border-radius: 1.4vh; padding: 1vh 1.4vh; }
+.foot { color: #5f748c; font-size: 1.2vh; text-align: center; }
 
 /* نافذة */
 .ovl { position: fixed; inset: 0; background: rgba(5,12,22,.82); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
-.dlg { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px; max-width: 640px; width: 100%; text-align: center; }
+.dlg { background: linear-gradient(180deg, #1c324d, var(--panel)); border: 1px solid var(--line); border-radius: 18px; padding: 24px; max-width: 640px; width: 100%; text-align: center; }
 .dlg h2 { margin: 0 0 8px; font-size: 30px; font-family: "ThD", "ThS", "Tajawal", sans-serif; }
 .dlg p { color: var(--mut); line-height: 1.7; }
 #qr { display: inline-block; background: #fff; padding: 12px; border-radius: 12px; margin: 8px 0; }
 .link { direction: ltr; font-size: 15px; word-break: break-all; color: var(--gold); }
 .res { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 20px; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 18px 0 8px; }
+.podium div { width: 120px; border-radius: 12px 12px 4px 4px; color: #fff; font-weight: 900; padding: 10px 6px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.podium b { font-size: 34px; line-height: 1; }
+.podium small { font-weight: 500; opacity: .85; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 11; }
+.confetti i { position: absolute; top: -3vh; width: 1.2vh; height: 2vh; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 .res td, .res th { padding: 8px; border-bottom: 1px solid var(--line); }
 
 /* جوال القائد */
@@ -92,8 +116,9 @@ button { font-family: inherit; cursor: pointer; }
 .foot { color: #5f748c; font-size: 11px; text-align: center; margin-top: 10px; }
 
 @media (max-aspect-ratio: 1/1) {
+  body.hostMode { overflow: auto; }
   .host { grid-template-columns: 1fr; height: auto; }
-  .board { height: auto; width: 100%; }
+  .frame { height: auto; width: 100%; }
 }
 </style>
 </head>
@@ -105,7 +130,7 @@ const Q = new URLSearchParams(location.search);
 const R = (Q.get("r") || "").toUpperCase(), HK = Q.get("h"), KK = Q.get("k");
 const MODE = !R ? "home" : HK ? "host" : KK ? "lead" : "view";
 const app = document.getElementById("app");
-let S = null, lastFlash = null, timerInt = null;
+let S = null, lastFlash = null, timerInt = null, showCtrl = false;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const img = (cp) => `img/${cp}.svg`;
@@ -121,10 +146,16 @@ function bgFor(k) {
   return `background:${famC(+k)}`;
 }
 function labelFor(k) {
-  if (k === "n") return "محايدة";
-  if (k === "x") return "الفخ 💣";
-  if (k[0] === "s") return "مشتركة";
-  return S.fams[+k].n;
+  if (k === "n") return `<em>·</em>محايدة`;
+  if (k === "x") return `<em>💣</em>الفخ`;
+  if (k[0] === "s") return `<em>⭐</em>مشتركة`;
+  return `<em>✔</em>${esc(S.fams[+k].n)}`;
+}
+function bgOpen(k) {
+  if (k === "n") return "background:repeating-linear-gradient(45deg,#b9b1a1 0 1.2vh,#aaa291 1.2vh 2.4vh)";
+  if (k === "x") return "background:radial-gradient(circle,#7a1a1a,#1a0606)";
+  if (k[0] === "s") return `background:linear-gradient(135deg, ${famC(+k[1])} 50%, ${famC(+k[2])} 50%)`;
+  return `background:linear-gradient(160deg, ${famC(+k)}, color-mix(in srgb, ${famC(+k)} 70%, #000))`;
 }
 
 async function api(body) {
@@ -172,11 +203,15 @@ function render() {
   renderHost();
 }
 
-function famsHtml(cls) {
-  return S.fams.map((f, i) => `<div class="fam ${S.turn === i && !S.over ? "on" : ""}" ${MODE === "host" ? `data-turn="${i}"` : ""}>
-      <span class="dot" style="background:${f.c}"></span>
-      <span class="nm">${esc(f.n)}<span class="tot">مجموع الجولات: ${num(S.totals[i] + (S.counted ? 0 : S.score[i]))}</span></span>
-      <span class="sc">${num(S.score[i])}</span></div>`).join("");
+function famsHtml() {
+  return S.fams.map((f, i) => {
+    const found = Object.values(S.open).filter((k) => k === String(i)).length;
+    return `<div class="fam ${S.turn === i && !S.over ? "on" : ""}" style="--fc:${f.c}" ${MODE === "host" ? `data-turn="${i}"` : ""}>
+      <div><span class="nm">${esc(f.n)}</span>
+        <div class="pips">${Array.from({ length: 6 }, (_, n) => `<i class="${n < found ? "on" : ""}"></i>`).join("")}</div>
+        <span class="tot">المجموع: ${num(S.totals[i] + (S.counted ? 0 : S.score[i]))}</span></div>
+      <span class="sc">${num(S.score[i])}</span></div>`;
+  }).join("");
 }
 
 const U = () => (S.mode === "word" ? "كلمة" : "صورة");
@@ -189,48 +224,74 @@ const MSG = {
   gift: (f, k) => `أهديتم ${U()} لأسرة ${S.fams[+k].n}`,
 };
 
+const TOASTC = { ok: null, shared: "#b8860b", sharedOther: "#5b6b80", neutral: "#6d6455", trap: "#8b1c1c", gift: "#5b6b80" };
+
 function renderHost() {
+  document.body.classList.add("hostMode");
   const view = MODE === "view";
+  const fresh = S.last && lastFlash !== S.last.at;
   const cells = S.board.map((cp, i) => {
     const k = S.open[i];
     const open = k !== undefined;
-    return `<div class="cell ${open ? "open" : ""} ${S.last && S.last.i === i && lastFlash !== S.last.at ? "flash" : ""}" data-i="${i}" style="${open ? bgFor(k) : ""}">
+    return `<div class="cell ${open ? "open" : ""} ${k === "x" ? "trap" : ""} ${fresh && S.last.i === i ? "flip" : ""}" data-i="${i}" style="${open ? bgOpen(k) : ""}">
       ${item(cp)}${open ? `<span class="tag">${labelFor(k)}</span>` : ""}</div>`;
   }).join("");
+  const tc = S.over ? "var(--gold)" : famC(S.turn);
+  const m = fresh ? MSG[S.last.msg](S.last.f, S.last.k) : "";
+  const toastBg = fresh ? (TOASTC[S.last.msg] || famC(S.last.f)) : "";
   if (S.last) lastFlash = S.last.at;
-  const m = S.last ? MSG[S.last.msg](S.last.f, S.last.k) : "";
   app.innerHTML = `<div class="host">
-    <div class="boardWrap"><div class="board">${cells}</div></div>
+    <div class="stage">
+      ${S.over ? `<div class="turnPill" style="background:var(--gold);color:#1b1407">انتهت الجولة</div>` : `<div class="turnPill" style="background:${tc}"><i></i>دور أسرة ${esc(S.fams[S.turn].n)}</div>`}
+      <div class="frame" style="--tc:${tc}"><div class="board">${cells}</div>
+        ${m ? `<div class="toast" style="background:${toastBg}">${esc(m)}</div>` : ""}</div>
+    </div>
     <div class="side">
-      <div class="title"><b>صور السر</b><span>${S.mode === "word" ? "كلمات" : "صور"} · الجولة ${num(S.round)} · رمز اللعبة ${S.code}</span></div>
+      <div class="title"><b>صور السر</b><span>${S.mode === "word" ? "كلمات" : "صور"} · الجولة ${num(S.round)} · ${S.code}</span></div>
       ${famsHtml()}
-      ${S.tLen && !S.over ? `<div class="timer" id="tm">--</div>` : ""}
-      <div class="msg">${esc(m)}</div>
-      ${view ? "" : `<div class="ctrls">
-        <button class="btn" id="pass" ${S.over ? "disabled" : ""}>إنهاء الدور</button>
-        <button class="btn" id="undo" ${S.canUndo && !S.counted ? "" : "disabled"}>تراجع</button>
-        <button class="btn" id="links">رابط القادة</button>
-        <button class="btn" id="tmr">المؤقت: ${S.tLen ? num(S.tLen) + "ث" : "متوقف"}</button>
-        <button class="btn wide" id="end" ${S.counted ? "disabled" : ""}>إنهاء الجولة</button>
-        <button class="btn gold" id="nextImg">جولة صور</button>
-        <button class="btn gold" id="nextWord">جولة كلمات</button>
-        <button class="btn wide" id="rules">القواعد</button>
-      </div>`}
-      <div class="foot">الرسوم من Twemoji (CC-BY 4.0)</div>
-      <div class="legend">صورة الأسرة: نقطة · المشتركة: نقطتان لمن يسبق · صورة غيركم تُحسب لصاحبها · الفخ: خصم ٣ · اضغط اسم أسرة لتجعل الدور لها.</div>
+      ${S.tLen && !S.over ? `<div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/><circle id="rc" cx="50" cy="50" r="44" fill="none" stroke="${tc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="t" id="tm">--</div></div>` : ""}
+      ${view ? "" : `<div class="ctrlBar">
+        <div class="quick">
+          <button class="btn" id="pass" ${S.over ? "disabled" : ""}>إنهاء الدور</button>
+          <button class="btn" id="undo" ${S.canUndo && !S.counted ? "" : "disabled"}>تراجع</button>
+          <button class="btn" id="more">${showCtrl ? "إخفاء ▲" : "المزيد ▼"}</button>
+        </div>
+        <div class="ctrls ${showCtrl ? "show" : ""}">
+          <button class="btn" id="links">رابط القادة</button>
+          <button class="btn" id="tmr">المؤقت: ${S.tLen ? num(S.tLen) + "ث" : "متوقف"}</button>
+          <button class="btn gold" id="nextImg">جولة صور</button>
+          <button class="btn gold" id="nextWord">جولة كلمات</button>
+          <button class="btn" id="end" ${S.counted ? "disabled" : ""}>إنهاء الجولة</button>
+          <button class="btn" id="rules">القواعد</button>
+          <button class="btn wide" id="fs">ملء الشاشة</button>
+        </div>
+        <div class="foot">الرسوم من Twemoji (CC-BY 4.0)</div></div>`}
     </div></div>
     ${S.over ? overDlg() : ""}`;
   if (!view) bindHost();
   runTimer();
+  if (S.over && S.winner !== null && S.winner !== undefined && !document.querySelector(".confetti")) confetti();
+}
+
+function confetti() {
+  const c = document.createElement("div"); c.className = "confetti";
+  const cols = S.fams.map((f) => f.c).concat(["#e2b54f", "#fff"]);
+  for (let n = 0; n < 90; n++) {
+    const i = document.createElement("i");
+    i.style.left = Math.random() * 100 + "vw"; i.style.background = cols[n % cols.length];
+    i.style.animationDuration = 2.5 + Math.random() * 2.5 + "s"; i.style.animationDelay = Math.random() * .8 + "s";
+    c.appendChild(i);
+  }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 6000);
 }
 
 function overDlg() {
   const rows = S.fams.map((f, i) => ({ i, f, s: S.score[i], t: S.totals[i] + (S.counted ? 0 : S.score[i]) })).sort((a, b) => b.t - a.t);
+  const H = [150, 115, 90, 70], order = [1, 0, 2, 3];
   return `<div class="ovl" id="ovl"><div class="dlg">
-    <h2>${S.winner !== null && S.winner !== undefined ? `🏆 ${esc(S.fams[S.winner].n)} كشفت كل صورها` : "انتهت الجولة"}</h2>
-    <table class="res"><tr><th>الأسرة</th><th>هذه الجولة</th><th>المجموع</th></tr>
-    ${rows.map((r) => `<tr><td style="color:${r.f.c};font-weight:900">${esc(r.f.n)}</td><td>${num(r.s)}</td><td><b>${num(r.t)}</b></td></tr>`).join("")}</table>
-    ${MODE === "host" ? `<button class="btn gold" id="n2i">جولة صور</button> <button class="btn gold" id="n2w">جولة كلمات</button> <button class="btn" id="close">عرض اللوحة</button>` : ""}
+    <h2>${S.winner !== null && S.winner !== undefined ? `🏆 أسرة ${esc(S.fams[S.winner].n)} كشفت كل ${S.mode === "word" ? "كلماتها" : "صورها"}` : "انتهت الجولة"}</h2>
+    <div class="podium">${order.map((r) => rows[r] ? `<div style="height:${H[r]}px;background:${rows[r].f.c}"><small>${r + 1}</small>${esc(rows[r].f.n)}<b>${num(rows[r].t)}</b><small>هذه الجولة ${num(rows[r].s)}</small></div>` : "").join("")}</div>
+    ${MODE === "host" ? `<p><button class="btn gold" id="n2i">جولة صور</button> <button class="btn gold" id="n2w">جولة كلمات</button> <button class="btn" id="close">عرض اللوحة</button></p>` : ""}
   </div></div>`;
 }
 
@@ -253,6 +314,8 @@ function bindHost() {
   on("close", () => document.getElementById("ovl").remove());
   on("tmr", () => { const L = [120, 180, 0, 60, 90]; act("timer", { s: L[(L.indexOf(S.tLen) + 1) % L.length] }); });
   on("links", showLinks);
+  on("more", () => { showCtrl = !showCtrl; renderHost(); });
+  on("fs", () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); });
   on("rules", showRules);
 }
 
@@ -264,7 +327,8 @@ function runTimer() {
   const tick = () => {
     const left = Math.max(0, Math.ceil((S.tAt + S.tLen * 1000 - (Date.now() - skew)) / 1000));
     el.textContent = `${num(Math.floor(left / 60))}:${num(String(left % 60).padStart(2, "0"))}`;
-    el.classList.toggle("low", left <= 15);
+    const rc = document.getElementById("rc"); if (rc) rc.setAttribute("stroke-dashoffset", String(276.5 * (1 - left / S.tLen)));
+    document.getElementById("ring")?.classList.toggle("low", left <= 15);
   };
   tick(); timerInt = setInterval(tick, 500);
 }
