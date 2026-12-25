@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صور السر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0f1d2e; --panel: #172a40; --line: #2a4562; --ink: #f2f5f9; --mut: #9fb2c8; --gold: #e2b54f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Tajawal", system-ui, sans-serif; }
+button { font-family: inherit; cursor: pointer; }
+.btn { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-size: 16px; font-weight: 700; }
+.btn:hover { border-color: var(--gold); }
+.btn.gold { background: var(--gold); color: #1b1407; border-color: var(--gold); }
+.btn:disabled { opacity: .4; cursor: default; }
+
+/* البداية */
+.home { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+.home h1 { font-size: 56px; margin: 0; font-weight: 900; }
+.home p { color: var(--mut); font-size: 18px; margin: 0; max-width: 560px; line-height: 1.7; }
+
+/* شاشة العرض */
+.host { height: 100vh; display: grid; grid-template-columns: 1fr minmax(260px, 22vw); gap: 1.6vh; padding: 1.6vh; }
+.boardWrap { display: flex; align-items: center; justify-content: center; min-height: 0; }
+.board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1vh; height: 100%; aspect-ratio: 1; max-width: 100%; }
+.cell { position: relative; border-radius: 1.4vh; background: #fdfbf6; border: 0.4vh solid transparent; display: flex; align-items: center; justify-content: center; padding: 10%; transition: transform .12s; overflow: hidden; }
+.cell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.host .cell:not(.open):hover { transform: scale(1.04); border-color: var(--gold); }
+.cell.open img { opacity: .28; }
+.cell .tag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 2.1vh; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.cell.flash { animation: fl 1s ease; }
+@keyframes fl { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+.side { display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; overflow-y: auto; }
+.title { text-align: center; }
+.title b { font-size: 3.4vh; font-weight: 900; display: block; }
+.title span { color: var(--mut); font-size: 1.8vh; }
+.fam { display: flex; align-items: center; gap: 1vh; background: var(--panel); border: 0.3vh solid transparent; border-radius: 1.4vh; padding: 1.1vh 1.4vh; }
+.fam .dot { width: 2.2vh; height: 2.2vh; border-radius: 50%; flex: none; }
+.fam .nm { flex: 1; font-weight: 900; font-size: 2.5vh; }
+.fam .sc { font-weight: 900; font-size: 3.4vh; min-width: 4vh; text-align: center; }
+.fam .tot { color: var(--mut); font-size: 1.5vh; display: block; font-weight: 500; }
+.fam.on { border-color: var(--gold); box-shadow: 0 0 0 0.3vh rgba(226,181,79,.25); }
+.fam.on .nm::after { content: " ◀ دورهم"; color: var(--gold); font-size: 1.6vh; }
+.timer { text-align: center; font-size: 4.2vh; font-weight: 900; background: var(--panel); border-radius: 1.4vh; padding: .6vh; }
+.timer.low { color: #ff7a6b; }
+.msg { text-align: center; font-weight: 900; font-size: 2.2vh; min-height: 3.4vh; color: var(--gold); }
+.ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: .8vh; }
+.ctrls .btn { font-size: 1.7vh; padding: 1vh; }
+.ctrls .wide { grid-column: span 2; }
+.legend { color: var(--mut); font-size: 1.45vh; line-height: 1.7; background: var(--panel); border-radius: 1.4vh; padding: 1vh 1.4vh; }
+
+/* نافذة */
+.ovl { position: fixed; inset: 0; background: rgba(5,12,22,.82); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.dlg { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px; max-width: 640px; width: 100%; text-align: center; }
+.dlg h2 { margin: 0 0 8px; font-size: 30px; }
+.dlg p { color: var(--mut); line-height: 1.7; }
+#qr { display: inline-block; background: #fff; padding: 12px; border-radius: 12px; margin: 8px 0; }
+.link { direction: ltr; font-size: 15px; word-break: break-all; color: var(--gold); }
+.res { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 20px; }
+.res td, .res th { padding: 8px; border-bottom: 1px solid var(--line); }
+
+/* جوال القائد */
+.lead { padding: 10px; max-width: 720px; margin: 0 auto; }
+.lead h2 { margin: 6px 0; text-align: center; font-size: 22px; }
+.lead .hint { color: var(--mut); text-align: center; font-size: 14px; margin: 0 0 8px; }
+.lead .board { height: auto; width: 100%; gap: 5px; }
+.lead .cell { border-radius: 9px; border-width: 0; padding: 9%; }
+.lead .cell img { background: #fdfbf6; border-radius: 6px; padding: 8%; }
+.lead .cell .tag { font-size: 11px; }
+.lead .cell.done { filter: grayscale(.6); opacity: .45; }
+.lead .cell .mark { position: absolute; bottom: 1px; left: 3px; font-size: 13px; }
+.keyleg { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 13px; margin: 10px 0; }
+.keyleg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-left: 4px; }
+.mini { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+.mini span { background: var(--panel); border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: 700; border: 2px solid transparent; }
+.mini span.on { border-color: var(--gold); }
+.foot { color: #5f748c; font-size: 11px; text-align: center; margin-top: 10px; }
+
+@media (max-aspect-ratio: 1/1) {
+  .host { grid-template-columns: 1fr; height: auto; }
+  .board { height: auto; width: 100%; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="qrcode.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const R = (Q.get("r") || "").toUpperCase(), HK = Q.get("h"), KK = Q.get("k");
+const MODE = !R ? "home" : HK ? "host" : KK ? "lead" : "view";
+const app = document.getElementById("app");
+let S = null, lastFlash = null, timerInt = null;
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const img = (cp) => `img/${cp}.svg`;
+const famC = (f) => S.fams[f].c;
+const num = (n) => String(n);
+
+function bgFor(k) {
+  if (k === undefined) return "";
+  if (k === "n") return "background:#c9c2b4";
+  if (k === "x") return "background:#111";
+  if (k[0] === "s") return `background:linear-gradient(135deg, ${famC(+k[1])} 50%, ${famC(+k[2])} 50%)`;
+  return `background:${famC(+k)}`;
+}
+function labelFor(k) {
+  if (k === "n") return "محايدة";
+  if (k === "x") return "الفخ 💣";
+  if (k[0] === "s") return "مشتركة";
+  return S.fams[+k].n;
+}
+
+async function api(body) {
+  const r = await fetch("/api/surat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+async function act(a, extra) {
+  try { S = await api({ a, r: R, hk: HK, ...(extra || {}) }); render(); } catch (e) { alert("تعذّر التنفيذ: " + e.message); }
+}
+
+async function poll() {
+  try {
+    const qs = new URLSearchParams({ r: R });
+    if (HK) qs.set("h", HK); else if (KK) qs.set("k", KK);
+    if (S) qs.set("since", S.v);
+    const r = await fetch("/api/surat?" + qs);
+    if (r.status === 404) { app.innerHTML = `<div class="home"><h1>صور السر</h1><p>لم أجد هذه اللعبة. تأكد من الرابط.</p></div>`; return; }
+    const j = await r.json();
+    if (!j.same) { S = j; render(); }
+  } catch (e) {}
+  setTimeout(poll, MODE === "host" ? 2500 : 1500);
+}
+
+/* ───── البداية ───── */
+function home() {
+  app.innerHTML = `<div class="home">
+    <h1>صور السر</h1>
+    <p>لوحة من ٣٦ صورة لأربع أسر. القائد يرى الخريطة السرية في جواله، ويلمّح لأسرته بكلمة واحدة ورقم، والأسرة تختار الصور.</p>
+    <button class="btn gold" id="mk" style="font-size:22px;padding:14px 34px">لعبة جديدة</button>
+    <p style="font-size:14px">افتح هذه الصفحة على جهاز العرض.</p></div>`;
+  document.getElementById("mk").onclick = async () => {
+    const j = await api({ a: "create" });
+    location.href = `?r=${j.code}&h=${j.hk}`;
+  };
+}
+
+/* ───── شاشة العرض ───── */
+function render() {
+  if (!S) return;
+  if (MODE === "lead") return renderLead();
+  renderHost();
+}
+
+function famsHtml(cls) {
+  return S.fams.map((f, i) => `<div class="fam ${S.turn === i && !S.over ? "on" : ""}" ${MODE === "host" ? `data-turn="${i}"` : ""}>
+      <span class="dot" style="background:${f.c}"></span>
+      <span class="nm">${esc(f.n)}<span class="tot">مجموع الجولات: ${num(S.totals[i] + (S.counted ? 0 : S.score[i]))}</span></span>
+      <span class="sc">${num(S.score[i])}</span></div>`).join("");
+}
+
+const MSG = {
+  ok: (f) => `✔ صورة لـ${S.fams[f].n}`,
+  shared: (f) => `⭐ صورة مشتركة لـ${S.fams[f].n}: نقطتان`,
+  sharedOther: () => `صورة مشتركة لأسرتين أخريين: نقطة لكل منهما`,
+  neutral: () => `صورة محايدة: انتهى الدور`,
+  trap: (f) => `💣 الفخ! خصم ٣ نقاط من ${S.fams[f].n}`,
+  gift: (f, k) => `أهديتم صورة لـ${S.fams[+k].n}`,
+};
+
+function renderHost() {
+  const view = MODE === "view";
+  const cells = S.board.map((cp, i) => {
+    const k = S.open[i];
+    const open = k !== undefined;
+    return `<div class="cell ${open ? "open" : ""} ${S.last && S.last.i === i && lastFlash !== S.last.at ? "flash" : ""}" data-i="${i}" style="${open ? bgFor(k) : ""}">
+      <img src="${img(cp)}" alt="">${open ? `<span class="tag">${labelFor(k)}</span>` : ""}</div>`;
+  }).join("");
+  if (S.last) lastFlash = S.last.at;
+  const m = S.last ? MSG[S.last.msg](S.last.f, S.last.k) : "";
+  app.innerHTML = `<div class="host">
+    <div class="boardWrap"><div class="board">${cells}</div></div>
+    <div class="side">
+      <div class="title"><b>صور السر</b><span>الجولة ${num(S.round)} · رمز اللعبة ${S.code}</span></div>
+      ${famsHtml()}
+      ${S.tLen && !S.over ? `<div class="timer" id="tm">--</div>` : ""}
+      <div class="msg">${esc(m)}</div>
+      ${view ? "" : `<div class="ctrls">
+        <button class="btn" id="pass" ${S.over ? "disabled" : ""}>إنهاء الدور</button>
+        <button class="btn" id="undo" ${S.canUndo && !S.counted ? "" : "disabled"}>تراجع</button>
+        <button class="btn" id="links">رابط القادة</button>
+        <button class="btn" id="tmr">المؤقت: ${S.tLen ? num(S.tLen) + "ث" : "متوقف"}</button>
+        <button class="btn" id="end" ${S.counted ? "disabled" : ""}>إنهاء الجولة</button>
+        <button class="btn gold" id="next">جولة جديدة</button>
+        <button class="btn wide" id="rules">القواعد</button>
+      </div>`}
+      <div class="foot">الرسوم من Twemoji (CC-BY 4.0)</div>
+      <div class="legend">صورة الأسرة: نقطة · المشتركة: نقطتان لمن يسبق · صورة غيركم تُحسب لصاحبها · الفخ: خصم ٣ · اضغط اسم أسرة لتجعل الدور لها.</div>
+    </div></div>
+    ${S.over ? overDlg() : ""}`;
+  if (!view) bindHost();
+  runTimer();
+}
+
+function overDlg() {
+  const rows = S.fams.map((f, i) => ({ i, f, s: S.score[i], t: S.totals[i] + (S.counted ? 0 : S.score[i]) })).sort((a, b) => b.t - a.t);
+  return `<div class="ovl" id="ovl"><div class="dlg">
+    <h2>${S.winner !== null && S.winner !== undefined ? `🏆 ${esc(S.fams[S.winner].n)} كشفت كل صورها` : "انتهت الجولة"}</h2>
+    <table class="res"><tr><th>الأسرة</th><th>هذه الجولة</th><th>المجموع</th></tr>
+    ${rows.map((r) => `<tr><td style="color:${r.f.c};font-weight:900">${esc(r.f.n)}</td><td>${num(r.s)}</td><td><b>${num(r.t)}</b></td></tr>`).join("")}</table>
+    ${MODE === "host" ? `<button class="btn gold" id="next2">جولة جديدة</button> <button class="btn" id="close">عرض اللوحة</button>` : ""}
+  </div></div>`;
+}
+
+function bindHost() {
+  document.querySelectorAll(".host .cell:not(.open)").forEach((el) => el.onclick = () => {
+    if (S.over) return;
+    act("reveal", { i: +el.dataset.i });
+  });
+  document.querySelectorAll("[data-turn]").forEach((el) => el.onclick = () => {
+    if (confirm(`نجعل الدور لـ${S.fams[+el.dataset.turn].n}؟`)) act("turn", { f: +el.dataset.turn });
+  });
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+  on("pass", () => act("pass"));
+  on("undo", () => act("undo"));
+  on("end", () => { if (confirm("ننهي الجولة ونحسب نقاطها؟")) act("end"); });
+  on("next", () => { if (confirm("نبدأ جولة جديدة بلوحة جديدة؟")) act("round"); });
+  on("next2", () => act("round"));
+  on("close", () => document.getElementById("ovl").remove());
+  on("tmr", () => { const L = [120, 180, 0, 60, 90]; act("timer", { s: L[(L.indexOf(S.tLen) + 1) % L.length] }); });
+  on("links", showLinks);
+  on("rules", showRules);
+}
+
+function runTimer() {
+  clearInterval(timerInt);
+  const el = document.getElementById("tm");
+  if (!el) return;
+  const skew = Date.now() - S.now;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((S.tAt + S.tLen * 1000 - (Date.now() - skew)) / 1000));
+    el.textContent = `${num(Math.floor(left / 60))}:${num(String(left % 60).padStart(2, "0"))}`;
+    el.classList.toggle("low", left <= 15);
+  };
+  tick(); timerInt = setInterval(tick, 500);
+}
+
+function showLinks() {
+  // رابط القائد يرى الخريطة السرية فقط، ولا يتحكم في اللعبة
+  const url = `${location.origin}${location.pathname}?r=${R}&k=${S.kk}`;
+  const d = document.createElement("div");
+  d.className = "ovl";
+  d.innerHTML = `<div class="dlg"><h2>رابط القادة</h2>
+    <p>يصوّر كل قائد الرمز بجواله، فيرى الخريطة السرية. لا تعرض هذا على الشاشة والأسر تنظر إليها إلا لحظة التصوير.</p>
+    <div id="qr"></div><div class="link">${esc(url)}</div>
+    <p><button class="btn" id="cp">نسخ الرابط</button> <button class="btn gold" id="cl">إغلاق</button></p></div>`;
+  document.body.appendChild(d);
+  try { const q = qrcode(0, "M"); q.addData(url); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2 }); } catch (e) {}
+  d.querySelector("#cp").onclick = () => navigator.clipboard && navigator.clipboard.writeText(url);
+  d.querySelector("#cl").onclick = () => d.remove();
+}
+
+function showRules() {
+  const d = document.createElement("div");
+  d.className = "ovl";
+  d.innerHTML = `<div class="dlg" style="text-align:right"><h2 style="text-align:center">قواعد صور السر</h2>
+    <p>• في اللوحة ٣٦ صورة: ٦ صور لكل أسرة، و٤ صور <b>مشتركة</b> بين أسرتين، و٧ محايدة، و<b>فخ</b> واحد.</p>
+    <p>• قائد كل أسرة يرى الخريطة السرية في جواله، ويقول في دوره <b>كلمة واحدة ورقمًا</b>، مثل «صحراء ٢».</p>
+    <p>• تختار الأسرة صورة صورة، ويقوم فرد مختلف كل مرة ليشير إليها.</p>
+    <p>• صورتكم: نقطة وتكملون. المشتركة: نقطتان لمن يسبق إليها وتكملون.</p>
+    <p>• صورة أسرة أخرى: تُحسب لصاحبها وينتهي دوركم. المحايدة: ينتهي دوركم. الفخ: خصم ٣ نقاط وينتهي دوركم.</p>
+    <p>• تنتهي الجولة حين تكشف أسرة صورها الست كلها. ويتغيّر القائد في كل جولة.</p>
+    <p style="text-align:center"><button class="btn gold" id="cl">فهمنا</button></p></div>`;
+  document.body.appendChild(d);
+  d.querySelector("#cl").onclick = () => d.remove();
+}
+
+/* ───── جوال القائد ───── */
+function renderLead() {
+  if (!S.key) { app.innerHTML = `<div class="home"><h1>صور السر</h1><p>الرابط غير صحيح.</p></div>`; return; }
+  const cells = S.board.map((cp, i) => {
+    const k = S.key[i], done = S.open[i] !== undefined;
+    const bg = k === "n" ? "#d8d2c6" : k === "x" ? "#2a2a2a" : k[0] === "s" ? `linear-gradient(135deg, ${famC(+k[1])} 50%, ${famC(+k[2])} 50%)` : famC(+k);
+    return `<div class="cell ${done ? "done" : ""}" style="background:${bg};border-color:transparent">
+      <img src="${img(cp)}" alt="">${k === "x" ? `<span class="mark">💣</span>` : ""}${done ? `<span class="tag" style="color:#111;text-shadow:none;font-size:20px">✓</span>` : ""}</div>`;
+  }).join("");
+  app.innerHTML = `<div class="lead">
+    <h2>الخريطة السرية · الجولة ${num(S.round)}</h2>
+    <p class="hint">لا تُرِ هذه الشاشة لأحد. لون المربع = صاحب الصورة، واللونان = صورة مشتركة. الصورة المكشوفة تبهت.</p>
+    <div class="mini">${S.fams.map((f, i) => `<span class="${S.turn === i && !S.over ? "on" : ""}" style="color:${f.c}">${esc(f.n)} ${num(S.score[i])}</span>`).join("")}</div>
+    <div class="board">${cells}</div>
+    <div class="keyleg">${S.fams.map((f) => `<span><i style="background:${f.c}"></i>${esc(f.n)}</span>`).join("")}
+      <span><i style="background:#c9c2b4"></i>محايدة</span><span><i style="background:#111"></i>الفخ 💣</span></div>
+    <div class="foot">الرسوم من Twemoji (CC-BY 4.0)</div></div>`;
+}
+
+if (MODE === "home") home(); else poll();
+</script>
+</body>
+</html>
