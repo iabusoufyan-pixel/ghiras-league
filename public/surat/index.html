@@ -34,12 +34,12 @@ body.hostMode { overflow: hidden; background:
   radial-gradient(ellipse at 0% 100%, #1a2f4a 0%, transparent 55%), var(--bg); }
 body.hostMode::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .06;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23e2b54f' stroke-width='1.2'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3C/svg%3E"); }
-.host { position: relative; height: 100vh; display: grid; grid-template-columns: 1fr 25vw; gap: 2vh; padding: 2vh 2.2vh; }
+.host { position: relative; height: 100vh; height: 100dvh; display: grid; grid-template-columns: 1fr 25vw; gap: 2vh; padding: 2vh 2.2vh; }
 .stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vh; min-height: 0; }
 .turnPill { display: inline-flex; align-items: center; gap: 1.2vh; padding: .7vh 2.6vh; border-radius: 99px; font-weight: 900; font-size: 2.8vh; color: #fff; box-shadow: 0 .6vh 2vh rgba(0,0,0,.35); }
 .turnPill i { width: 1.6vh; height: 1.6vh; border-radius: 50%; background: #fff; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
-.frame { position: relative; padding: 1.4vh; border-radius: 2.6vh; background: rgba(255,255,255,.04); border: .35vh solid var(--tc, var(--gold)); box-shadow: 0 0 4vh -1vh var(--tc, var(--gold)), inset 0 0 0 .1vh rgba(255,255,255,.05); height: calc(100% - 6vh); aspect-ratio: 1; max-width: 100%; transition: border-color .4s, box-shadow .4s; }
+.frame { position: relative; padding: 1.4vh; border-radius: 2.6vh; background: rgba(255,255,255,.04); border: .35vh solid var(--tc, var(--gold)); box-shadow: 0 0 4vh -1vh var(--tc, var(--gold)), inset 0 0 0 .1vh rgba(255,255,255,.05); height: calc((100% - 6vh) * var(--z, 1)); aspect-ratio: 1; max-width: 100%; transition: border-color .4s, box-shadow .4s; }
 .board { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); gap: 1.1vh; width: 100%; height: 100%; }
 .cell { position: relative; border-radius: 1.6vh; background: linear-gradient(160deg, #ffffff 0%, #f3eee3 100%); display: flex; align-items: center; justify-content: center; padding: 12%; overflow: hidden; box-shadow: 0 .5vh 0 #c9bfa9, 0 1vh 2vh rgba(0,0,0,.25); transition: transform .15s, box-shadow .15s; }
 .cell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 .4vh .3vh rgba(0,0,0,.15)); }
@@ -75,6 +75,9 @@ body.hostMode::before { content: ""; position: fixed; inset: 0; pointer-events: 
 .ring.low .t { color: #ff7a6b; }
 .ctrlBar { margin-top: auto; display: flex; flex-direction: column; gap: .8vh; }
 .quick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8vh; }
+.zoom { display: grid; grid-template-columns: auto 1fr auto; gap: .8vh; align-items: center; }
+.zoom span { text-align: center; color: var(--mut); font-size: 1.6vh; }
+.zoom .btn { width: 6vh; font-size: 2.6vh; padding: .4vh 0; line-height: 1; }
 .ctrls { display: none; grid-template-columns: 1fr 1fr; gap: .8vh; }
 .ctrls.show { display: grid; }
 .host .btn { font-size: 1.8vh; padding: 1.1vh .6vh; border-radius: 1.2vh; }
@@ -130,7 +133,7 @@ const Q = new URLSearchParams(location.search);
 const R = (Q.get("r") || "").toUpperCase(), HK = Q.get("h"), KK = Q.get("k");
 const MODE = !R ? "home" : HK ? "host" : KK ? "lead" : "view";
 const app = document.getElementById("app");
-let S = null, lastFlash = null, timerInt = null, showCtrl = false;
+let S = null, lastFlash = null, timerInt = null, showCtrl = false, Z = +(localStorage.getItem("suratZ") || 1);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const img = (cp) => `img/${cp}.svg`;
@@ -243,7 +246,7 @@ function renderHost() {
   app.innerHTML = `<div class="host">
     <div class="stage">
       ${S.over ? `<div class="turnPill" style="background:var(--gold);color:#1b1407">انتهت الجولة</div>` : `<div class="turnPill" style="background:${tc}"><i></i>دور أسرة ${esc(S.fams[S.turn].n)}</div>`}
-      <div class="frame" style="--tc:${tc}"><div class="board">${cells}</div>
+      <div class="frame" style="--tc:${tc};--z:${Z}"><div class="board">${cells}</div>
         ${m ? `<div class="toast" style="background:${toastBg}">${esc(m)}</div>` : ""}</div>
     </div>
     <div class="side">
@@ -251,6 +254,7 @@ function renderHost() {
       ${famsHtml()}
       ${S.tLen && !S.over ? `<div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/><circle id="rc" cx="50" cy="50" r="44" fill="none" stroke="${tc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="t" id="tm">--</div></div>` : ""}
       ${view ? "" : `<div class="ctrlBar">
+        <div class="zoom"><button class="btn" id="zin">+</button><span>حجم اللوحة ${Math.round(Z * 100)}٪</span><button class="btn" id="zout">−</button></div>
         <div class="quick">
           <button class="btn" id="pass" ${S.over ? "disabled" : ""}>إنهاء الدور</button>
           <button class="btn" id="undo" ${S.canUndo && !S.counted ? "" : "disabled"}>تراجع</button>
@@ -314,6 +318,9 @@ function bindHost() {
   on("close", () => document.getElementById("ovl").remove());
   on("tmr", () => { const L = [120, 180, 0, 60, 90]; act("timer", { s: L[(L.indexOf(S.tLen) + 1) % L.length] }); });
   on("links", showLinks);
+  const zset = (d) => { Z = Math.min(1, Math.max(0.5, Math.round((Z + d) * 100) / 100)); localStorage.setItem("suratZ", Z); renderHost(); };
+  on("zin", () => zset(0.05));
+  on("zout", () => zset(-0.05));
   on("more", () => { showCtrl = !showCtrl; renderHost(); });
   on("fs", () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); });
   on("rules", showRules);
